@@ -569,6 +569,7 @@ function render() {
   // where the tile(s) in the white box sit right now: a discard that leaves the box flies from there
   const boxRects = new Map([...document.querySelectorAll("#bar [data-fly-id]")].map((e) => [+e.dataset.flyId, e.getBoundingClientRect()]));
   freshDiscards = [];
+  const pileBefore = pileRects();
   renderStatus();
   renderSettings();
   for (const p of [1, 2, 3]) renderSeat(p);
@@ -587,6 +588,45 @@ function render() {
     flyToBox(ldBox.id, seatTileRect(ldBox.from), true);
   }
   flyDiscards(boxRects);
+  slidePile(pileBefore);
+}
+
+/* Where each pile entry sits on screen, keyed by what it is: the wall, a kind (Autosort on: one entry per kind) or
+   a tile (Autosort off). Taken before the pile is redrawn, so slidePile can move each entry on from there. */
+function pileKey(el) {
+  if (el.classList.contains("wall")) return "wall";
+  const first = +String(el.dataset.tileId || el.querySelector("[data-tile-id]")?.dataset.tileId || "").split(" ")[0];
+  return Number.isNaN(first) ? null : prefs.autoSort ? `k${kindOf(first)}` : `t${first}`;
+}
+function pileRects() {
+  const m = new Map();
+  for (const el of $("discards")?.children || []) { const k = pileKey(el); if (k) m.set(k, el.getBoundingClientRect()); }
+  return m;
+}
+/* When a discard slots in between tiles already in the pile, the ones after it slide over (and down to the next row
+   if they wrap) to make room, in time with the throw, instead of jumping. */
+function slidePile(before) {
+  if (!before.size || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease").trim() || "ease-out";
+  for (const el of $("discards").children) {
+    const was = before.get(pileKey(el));
+    if (!was) continue;  // new to the pile: it's the one being thrown
+    const now = el.getBoundingClientRect(), dx = was.left - now.left, dy = was.top - now.top;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+    if (Math.abs(dy) < 2) {
+      el.animate([{ transform: `translate(${dx}px, 0)` }, { transform: "none" }], { duration: 420, easing });
+      continue;
+    }
+    // wrapping to the next row goes the short way: it slides on out past the end of its row, fading, and in from
+    // the start of the next, rather than cutting diagonally back across the pile
+    const step = now.width + 4;
+    el.animate([
+      { transform: `translate(${dx}px, ${dy}px)`, opacity: 1 },
+      { transform: `translate(${dx + step * 0.6}px, ${dy}px)`, opacity: 0, offset: 0.45 },
+      { transform: `translate(${-step * 0.6}px, 0)`, opacity: 0, offset: 0.55 },
+      { transform: "none", opacity: 1 },
+    ], { duration: 460, easing: "ease-in-out" });
+  }
 }
 
 /* A new discard flies into the discard pile: from the white box if it was showing there (your discard, or one
