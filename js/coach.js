@@ -635,9 +635,17 @@ export function hint(state) {
     // half a run: say why the rest of your hand is better to keep, with the numbers from the list below
     const others = ranked.list.filter((r) => r.k !== best.k && r.shanten === best.shanten);
     const o = others[0];
+    // with two or more pairs already, a lone tile beside one of them is simply the spare: say that, it's the clearest
+    // reason. Pairs are counted in the hand's best split, so two of a tile that sit in finished runs don't count.
+    // (on the hand that's left after the throw: with the spare still in, its half-run can hide one of the pairs)
+    const after = ranked.counts.slice(); after[best.k]--;
+    const split = shapeGroups(after, state.players[0].melds.length);
+    const pairs = (split.pair !== null ? 1 : 0) + split.parts.filter((g) => g.tiles[0] === g.tiles[1]).length;
     const why = equal.length < 2 && role.kind === "shape" && o
       ? best.ukeire > o.ukeire
-        ? `<p>Your other tiles have more ways to make groups, so throwing it leaves you the most useful tiles.</p>`
+        ? pairs >= 2 && ranked.counts[best.k] === 1
+          ? `<p>You already have ${["", "", "two", "three", "four", "five", "six", "seven"][pairs]} pairs, so it's your spare tile, and throwing it keeps the most tiles that can help you.</p>`
+          : `<p>Your other tiles have more ways to make groups, so throwing it leaves you the most useful tiles.</p>`
         : best.ukeire === o.ukeire ? `<p>Throwing ${t(o.k)} instead would leave you just as many useful tiles, so either is fine.</p>` : ""
       : "";
     let html = `${lead}${why}${pairNote}${keptHtml}`
