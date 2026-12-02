@@ -1077,3 +1077,7 @@ html, body { transition: background-color .5s ease; }
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) {
   html.native { min-height: 100%; }
 }
+
+/* A thrown discard's shadow on the table (ui.js flyDiscards): soft and round, spreading and fading as the tile rises */
+.fly-shadow { position: fixed; z-index: 40; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(40, 32, 20, .22), rgba(40, 32, 20, 0)); }

@@ -6,7 +6,7 @@ import * as Coach from "./coach.js";
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml } from "./coach-art.js";
 import { dealAnimation, introDeal } from "./deal-anim.js";
-import { setSoundEnabled } from "./sound.js";
+import { setSoundEnabled, clack } from "./sound.js";
 import { tileConfetti } from "./confetti.js";
 import { setLang, zh, term, callChar, localize } from "./lang.js";
 import { swipeToClose } from "./swipe.js";
@@ -586,6 +586,15 @@ function render() {
 /* A new discard flies into the discard pile: from the white box if it was showing there (your discard, or one
    you just passed on), otherwise from the player who threw it. The tile in the pile stays hidden until it lands. */
 let freshDiscards = [];  // [{ id, from }] added to the pile in this render
+// Each discard lies a little crooked in the pile (in the order they were thrown; the sorted pile stays tidy). The
+// tilt comes from the tile's id, so it's the same every time the pile is drawn.
+const tiltOf = (id) => (((id * 7919) % 97) / 96 - 0.5) * 2.6;   // -1.3° to 1.3°
+const rand = (a, b) => a + Math.random() * (b - a);
+
+/* A discard is thrown onto the pile: it leaves the white box (your discard, or one you could have called) or a tile
+   in that player's row, rises in an arc that's higher the further it goes and turns a little in the air, its shadow
+   spreading and fading as it climbs. It touches down just short of its place (the clack, and a tap in the app, come
+   then), skids the rest of the way and settles, slightly crooked. Speed, height and spin vary a little every time. */
 function flyDiscards(boxRects) {
   if (!freshDiscards.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   for (const { id, from } of freshDiscards) {
@@ -594,26 +603,67 @@ function flyDiscards(boxRects) {
     const to = target.getBoundingClientRect();
     let src = boxRects.get(id);
     if (!src || !src.width) {
-      const seat = from === 0 ? $("hand") : document.querySelector(`.seat[data-p="${from}"] .line`) || document.querySelector(`.seat[data-p="${from}"]`);
-      if (!seat) continue;
-      const r = seat.getBoundingClientRect();
-      if (!r.width) continue;
+      // from one of that player's tiles (any one: a hand letting go), or the middle of your hand
+      const row = from === 0 ? [$("hand")] : [...document.querySelectorAll(`.seat[data-p="${from}"] .tile`)];
+      const pick = row.length ? row[Math.floor(Math.random() * row.length)] : null;
+      const r = pick?.getBoundingClientRect();
+      if (!r || !r.width) continue;
       src = { left: r.left + r.width / 2 - to.width / 2, top: r.top + r.height / 2 - to.height / 2, width: to.width, height: to.height };
     }
+    const tidy = prefs.autoSort;
+    const endRot = tidy ? 0 : tiltOf(id);
+    // centre to centre, so the tile can turn about its middle
+    const sx = src.left + src.width / 2, sy = src.top + src.height / 2, tx = to.left + to.width / 2, ty = to.top + to.height / 2;
+    const dist = Math.hypot(tx - sx, ty - sy);
+    if (dist < 2) continue;
+    const ux = (tx - sx) / dist, uy = (ty - sy) / dist;
+    const skid = Math.min(10, 3 + dist * 0.02) * rand(0.8, 1.2);      // how far it slides after touching down
+    const lx = tx - ux * skid, ly = ty - uy * skid;                   // where it touches down
+    const lift = Math.min(70, 12 + dist * 0.16) * rand(0.85, 1.15);  // the arc's height
+    const spin = rand(6, 14) * (Math.random() < 0.5 ? -1 : 1);        // the turn in the air, mostly unwound on landing
+    const fly = Math.min(620, 300 + dist * 0.45) * rand(0.92, 1.08);  // ms in the air
+    const slide = 150 + skid * 8;                                    // ms skidding and settling
+    const sc = src.width / to.width;
+
     const ghost = target.cloneNode(true);
     ghost.classList.remove("fresh", "last");
-    Object.assign(ghost.style, { position: "fixed", left: `${to.left}px`, top: `${to.top}px`, margin: "0", zIndex: 40, pointerEvents: "none" });
+    ghost.removeAttribute("data-tile-id");
+    Object.assign(ghost.style, { position: "fixed", left: `${to.left}px`, top: `${to.top}px`, margin: "0", zIndex: 41, pointerEvents: "none", rotate: "" });
     ghost.style.setProperty("--w", `${to.width}px`);  // keep the pile's tile size outside the pile
-    document.body.appendChild(ghost);
+    // its shadow on the table: a soft round patch under the tile (a gradient, not a blur filter)
+    const shadow = document.createElement("span");
+    shadow.className = "fly-shadow";
+    Object.assign(shadow.style, { left: `${tx - to.width * 0.6}px`, top: `${to.bottom - to.width * 0.2}px`, width: `${to.width * 1.2}px`, height: `${to.width * 0.5}px` });
+    document.body.append(shadow, ghost);
     target.style.visibility = "hidden";
-    const dx = src.left - to.left, dy = src.top - to.top, sc = src.width / to.width;
-    ghost.animate([
-      { transform: `translate(${dx}px, ${dy}px) scale(${sc})`, transformOrigin: "top left" },
-      { transform: "none", transformOrigin: "top left" },
-    ], { duration: 480, easing: "cubic-bezier(.2, .8, .2, 1)" }).finished.then(() => {
-      ghost.remove();
+
+    // the flight, sampled into keyframes: forward motion eases off a little; the arc is a parabola
+    const N = 22, frames = [], shade = [], total = fly + slide;
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, f = 1 - Math.pow(1 - u, 1.6), h = 4 * u * (1 - u);
+      const x = sx + (lx - sx) * f, y = sy + (ly - sy) * f;
+      const s = sc + (1 - sc) * f;
+      frames.push({ offset: (u * fly) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty - lift * h).toFixed(2)}px) rotate(${(endRot * f + spin * Math.sin(Math.PI * u) * (1 - 0.25 * u)).toFixed(2)}deg) scale(${(s * (1 + 0.08 * h)).toFixed(3)})` });
+      shade.push({ offset: (u * fly) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty + lift * h * 0.12).toFixed(2)}px) scale(${(s * (1 + 0.5 * h)).toFixed(3)})`, opacity: (0.9 - 0.65 * h).toFixed(3) });
+    }
+    // the skid: decelerating to rest, with a last small wobble of the turn
+    const S = 8;
+    for (let i = 1; i <= S; i++) {
+      const u = i / S, f = 1 - Math.pow(1 - u, 2.4);
+      const x = lx + (tx - lx) * f, y = ly + (ty - ly) * f;
+      const wob = spin * 0.08 * Math.sin(Math.PI * u) * (1 - u);
+      frames.push({ offset: (fly + u * slide) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty).toFixed(2)}px) rotate(${(endRot + wob).toFixed(2)}deg) scale(1)` });
+      shade.push({ offset: (fly + u * slide) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty).toFixed(2)}px) scale(1)`, opacity: (0.9 * (1 - u)).toFixed(3) });  // the tile's own shadow takes over
+    }
+    ghost.style.transformOrigin = "50% 50%";
+    const opts = { duration: total, easing: "linear", fill: "both" };
+    ghost.animate(frames, opts).finished.then(() => {
+      ghost.remove(); shadow.remove();
       target.style.visibility = "";
     });
+    shadow.animate(shade, opts);
+    // touchdown: a clack as loud as the throw was long, and (your own throws, in the app) a light tap
+    setTimeout(() => { clack(0, Math.min(0.7, 0.3 + dist / 900)); if (from === 0) haptic(); }, fly);
   }
 }
 
@@ -754,7 +804,7 @@ function renderPools() {
     $("discards").innerHTML = wall + all.map((d) => {
       const fresh = !shownDiscards.has(d.id);
       shownDiscards.add(d.id);
-      return tileHtml(kindOf(d.id), { size: "lg", cls: `${d.id === lastShown ? "last" : ""}` }).replace('<span class="tile', `<span data-tile-id="${d.id}" class="tile`);
+      return tileHtml(kindOf(d.id), { size: "lg", cls: `${d.id === lastShown ? "last" : ""}` }).replace('<span class="tile', `<span data-tile-id="${d.id}" style="rotate: ${tiltOf(d.id).toFixed(2)}deg" class="tile`);
     }).join("");
     return;
   }
