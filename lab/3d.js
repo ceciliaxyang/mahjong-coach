@@ -186,21 +186,19 @@ function dieCanvas(n) {
   function resinMaterial() {
     const m = new THREE.MeshPhysicalMaterial({ color: "#f4f7f2", roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06,
       transmission: 0.14, thickness: 0.3, ior: 1.5, attenuationColor: new THREE.Color("#eef6ee"), attenuationDistance: 0.8 });
-    const g = new THREE.Color("#0a6a34");  // a deep, saturated green (stored linear, as the shader wants it)
-    // Layers through the tile's thickness, from the back (0) to the face (1): a deep green back to ~0.36, fading
-    // into a white band, then a thinner green stripe around 0.56-0.66, then white up to the face. Soft edges, no lines.
-    const B = { backEnd: 0.3, backFade: 0.46, stripeIn0: 0.5, stripeIn1: 0.58, stripeOut0: 0.62, stripeOut1: 0.72 };
-    const f = (x) => x.toFixed(3);
+    // Layers through the tile's thickness, from the back (0) to the face (1): a dark green back, a brighter green
+    // layer above it, then the white body up to the face. Each fades softly into the next, no lines.
+    const dark = new THREE.Color("#0b5a2e"), bright = new THREE.Color("#21a259");  // (stored linear, as the shader wants)
+    const B = { darkEnd: 0.2, brightIn: 0.3, brightEnd: 0.4, whiteIn: 0.52 };
+    const f = (x) => x.toFixed(3), v3 = (c) => `vec3(${f(c.r)}, ${f(c.g)}, ${f(c.b)})`;
     m.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vTileY;")
         .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTileY = position.y;");
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vTileY;")
         .replace("#include <color_fragment>", `#include <color_fragment>
           float tt = (vTileY + ${f(TT / 2)}) / ${f(TT)};
-          float back = 1.0 - smoothstep(${f(B.backEnd)}, ${f(B.backFade)}, tt);
-          float stripe = smoothstep(${f(B.stripeIn0)}, ${f(B.stripeIn1)}, tt) * (1.0 - smoothstep(${f(B.stripeOut0)}, ${f(B.stripeOut1)}, tt));
-          float greenness = max(back, stripe * 0.85);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${g.r.toFixed(4)}, ${g.g.toFixed(4)}, ${g.b.toFixed(4)}), greenness);`);
+          vec3 green = mix(${v3(dark)}, ${v3(bright)}, smoothstep(${f(B.darkEnd)}, ${f(B.brightIn)}, tt));
+          diffuseColor.rgb = mix(green, diffuseColor.rgb, smoothstep(${f(B.brightEnd)}, ${f(B.whiteIn)}, tt));`);
     };
     m.customProgramCacheKey = () => "resin";
     return m;
