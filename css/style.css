@@ -699,6 +699,7 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
   /* a little tighter on phones, so most cards fit without scrolling */
   .compare-card { gap: 8px; padding: 14px 12px 12px; }
   .hint-list li { padding: 10px 0; }
+  .hint-list { margin-bottom: 0; }  /* the divider below sits 26px under the last choice (its row's padding + the divider's margin) */
   .pane-body .pane-foot { margin-top: 16px; }
   .pane-body { display: flex; flex-direction: column; }
   .pane-body > .pane-actions { margin-top: auto; }
