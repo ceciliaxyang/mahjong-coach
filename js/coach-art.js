@@ -2,6 +2,7 @@
 // a full face with downcast eyes, and fine blue-grey lines that taper like real brush strokes (drawn thick
 // enough to read at button size). A gold halo glows behind her only when the coach has something to say.
 // The first portrait is kept in coach-art-guanyin-v1.js.
+// Settings → Coach can swap her for Grandma (GRANDMA below), drawn the same way.
 
 const LINE = "#6f86a1";   // hood and fold lines
 const INK = "#141414";    // hair, brows, eyes
@@ -76,15 +77,65 @@ const FIGURE = (() => {
   return f;
 })();
 
+/* Grandma: a smiling Asian grandmother in the same brush-line style and the same 80x80 box. A short silver perm,
+   round gold glasses over eyes closed in a smile, rosy cheeks, pearl earrings, and a jade jacket with a mandarin
+   collar and two cream frog buttons. */
+const JADE = "#3f7f62", JADE_D = "#2c6049", SILVER = "#dcdce2", CURL = "#9c9ca8", CREAM = "#f4e9cf";
+const GRANDMA = (() => {
+  let f = "";
+  // jacket and collar
+  f += `<path d="M2 86 C6 71 16 63 30 60 L50 60 C64 63 74 71 78 86Z" fill="${JADE}"/>`;
+  f += st([[30, 61], [20, 64], [11, 71], [6, 84]], 0.5, JADE_D, 0.2, 0.4) + st([[50, 61], [60, 64], [69, 71], [74, 84]], 0.5, JADE_D, 0.2, 0.4);
+  f += `<path d="M36.2 49 L36 57 L44 57 L43.8 49Z" fill="${SKIN}"/>`;
+  f += `<path d="M31.6 56.2 C35 59.4 45 59.4 48.4 56.2 L49.2 61.2 C45.2 64.4 34.8 64.4 30.8 61.2Z" fill="${JADE_D}"/>`;
+  f += st([[40, 63.2], [40.2, 70], [39.8, 78], [40, 86]], 0.45, JADE_D, 0.1, 0.1);
+  [68.5, 76].forEach((y) => {
+    f += `<rect x="35.6" y="${y - 0.9}" width="8.8" height="1.8" rx=".9" fill="${CREAM}"/><circle cx="35.4" cy="${y}" r="1.35" fill="${CREAM}"/><circle cx="44.6" cy="${y}" r="1.35" fill="${CREAM}"/>`;
+  });
+  // the perm: a soft silver cloud of curls round her head, each curl with a grey brush line
+  const curls = [[27.8, 37.5, 3.6], [27, 31, 3.9], [29.4, 24.8, 4.1], [34, 19.8, 4.3], [40, 17.8, 4.5], [46, 19.8, 4.3], [50.6, 24.8, 4.1], [53, 31, 3.9], [52.2, 37.5, 3.6]];
+  f += `<ellipse cx="40" cy="30" rx="13.5" ry="12.5" fill="${SILVER}"/>`;
+  curls.forEach(([x, y, r]) => { f += `<circle cx="${X(x)}" cy="${y}" r="${r}" fill="${SILVER}"/>`; });
+  curls.forEach(([x, y, r]) => { f += st([[X(x) - r * 0.6, y + r * 0.3], [X(x) - r * 0.5, y - r * 0.6], [X(x) + r * 0.5, y - r * 0.6], [X(x) + r * 0.55, y + r * 0.2]], 0.32, CURL, 0.2, 0.3); });
+  // ears with pearls
+  f += `<ellipse cx="${X(31.4)}" cy="39.6" rx="1.7" ry="2.6" fill="${SKIN}"/><ellipse cx="${X(48.6)}" cy="39.6" rx="1.7" ry="2.6" fill="${SKIN}"/>`;
+  f += `<circle cx="${X(31.2)}" cy="43.4" r="1.25" fill="#fff" stroke="#c7c2b8" stroke-width=".35"/><circle cx="${X(48.8)}" cy="43.4" r="1.25" fill="#fff" stroke="#c7c2b8" stroke-width=".35"/>`;
+  // a round face, fuller at the cheeks, with a fine painted outline
+  f += `<path d="${wide("M32 31 C31 38 32 44.5 35 48 C36.6 49.8 38.3 50.4 40 50.5 C41.7 50.4 43.4 49.8 45 48 C48 44.5 49 38 48 31 C46 28.4 43.2 27.6 40 27.7 C36.8 27.6 34 28.4 32 31Z")}" fill="${SKIN}"/>`;
+  [[[32.1, 33], [31.5, 40], [32.4, 45.5], [35, 48.3]], [[47.9, 33], [48.5, 40], [47.6, 45.5], [45, 48.3]], [[35, 48.3], [37, 50.2], [43, 50.2], [45, 48.3]]]
+    .forEach((c, i) => { f += st(P(c), i === 2 ? 0.3 : 0.32, SHADE, 0.15, 0.15); });
+  // a fringe of small curls over her forehead
+  [[33.6, 28.6, 2.6], [37.4, 27.2, 2.7], [41.2, 26.9, 2.7], [45, 27.6, 2.6], [47.6, 29.6, 2.2]].forEach(([x, y, r]) => {
+    f += `<circle cx="${X(x)}" cy="${y}" r="${r}" fill="${SILVER}"/>`;
+    f += st([[X(x) - r * 0.6, y + r * 0.35], [X(x) - r * 0.5, y - r * 0.55], [X(x) + r * 0.5, y - r * 0.55], [X(x) + r * 0.55, y + r * 0.25]], 0.28, CURL, 0.2, 0.3);
+  });
+  // rosy cheeks, soft grey brows, eyes closed in a smile with laugh lines, glasses
+  f += `<ellipse cx="${X(34.8)}" cy="43" rx="2.8" ry="1.6" fill="#f0a89c" opacity=".6"/><ellipse cx="${X(45.2)}" cy="43" rx="2.8" ry="1.6" fill="#f0a89c" opacity=".55"/>`;
+  f += st(P([[34, 33.4], [35.3, 32.6], [37, 32.6], [38.3, 33.2]]), 0.42, CURL, 0.25, 0.5) + st(P([[41.7, 33.2], [43, 32.6], [44.7, 32.6], [46, 33.4]]), 0.4, CURL, 0.25, 0.5);
+  f += st(P([[34.2, 38.4], [35.2, 36.6], [37.6, 36.6], [38.6, 38.4]]), 0.62, INK, 0.2, 0.25) + st(P([[41.4, 38.4], [42.4, 36.6], [44.8, 36.6], [45.8, 38.4]]), 0.6, INK, 0.2, 0.25);
+  f += st(P([[33.3, 38.6], [32.6, 39.2], [32.3, 39.8], [32.1, 40.2]]), 0.26, SHADE, 0.2, 0.4) + st(P([[46.7, 38.6], [47.4, 39.2], [47.7, 39.8], [47.9, 40.2]]), 0.26, SHADE, 0.2, 0.4);
+  f += `<circle cx="${X(36.4)}" cy="38" r="3.7" fill="#fff" fill-opacity=".12" stroke="${GOLD}" stroke-width=".8"/><circle cx="${X(43.6)}" cy="38" r="3.7" fill="#fff" fill-opacity=".12" stroke="${GOLD}" stroke-width=".8"/>`;
+  f += `<path d="M${X(39.2)} 37.4 C${X(39.7)} 36.8 ${X(40.3)} 36.8 ${X(40.8)} 37.4" fill="none" stroke="${GOLD}" stroke-width=".7"/>`;
+  // nose, laugh lines and a wide smile
+  f += st([[40.4, 39.8], [40.7, 41.6], [41, 42.6], [40.2, 43.1]], 0.32, SHADE, 0.3, 0.4);
+  f += st(P([[35.8, 42.6], [35.6, 44.2], [36, 45.4], [36.7, 46.2]]), 0.24, SHADE, 0.3, 0.4) + st(P([[44.2, 42.6], [44.4, 44.2], [44, 45.4], [43.3, 46.2]]), 0.24, SHADE, 0.3, 0.4);
+  f += `<path d="${wide("M37.4 45.2 C38.6 47.6 41.4 47.6 42.6 45.2 C41.4 46 38.6 46 37.4 45.2Z")}" fill="#b5463c"/>`;
+  return f;
+})();
+
 // gradients are referenced by id, so each drawing on the page gets its own
 let uid = 0;
+// who the coach is: "guanyin" (the default) or "grandma" (Settings → Coach)
+let who = "guanyin";
+export function setCoachFigure(name) { who = name === "grandma" ? "grandma" : "guanyin"; }
 function guanyinSvg(cls, viewBox, haloR = 33, haloY = 30, haloK = 1) {
   const id = ++uid;
   // haloK sets how strong the gold is (1 = full)
   const defs = `<defs>
     <radialGradient id="gyHalo${id}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff3c4" stop-opacity="${haloK}"/><stop offset=".45" stop-color="#ffd76a" stop-opacity="${haloK}"/><stop offset=".75" stop-color="#f3ae2a" stop-opacity="${0.85 * haloK}"/><stop offset="1" stop-color="#e8961a" stop-opacity="0"/></radialGradient>
     <radialGradient id="gyShade${id}" cx="50%" cy="46%" r="50%"><stop offset=".55" stop-color="#c9d3df" stop-opacity=".6"/><stop offset="1" stop-color="#c9d3df" stop-opacity="0"/></radialGradient></defs>`;
-  return `<svg class="${cls}" viewBox="${viewBox}" aria-hidden="true">${defs}<circle class="gy-halo" cx="40" cy="${haloY}" r="${haloR}" fill="url(#gyHalo${id})"/>${FIGURE.replace("url(#gyShade)", `url(#gyShade${id})`)}</svg>`;
+  const figure = who === "grandma" ? GRANDMA : FIGURE.replace("url(#gyShade)", `url(#gyShade${id})`);
+  return `<svg class="${cls}" viewBox="${viewBox}" aria-hidden="true">${defs}<circle class="gy-halo" cx="40" cy="${haloY}" r="${haloR}" fill="url(#gyHalo${id})"/>${figure}</svg>`;
 }
 
 /* The Coach button: a small porcelain tile, floating, with Guanyin painted on its face as a bust. Its parts:

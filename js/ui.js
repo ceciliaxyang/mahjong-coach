@@ -4,7 +4,7 @@ import * as G from "./game.js";
 import * as St from "./strategy.js";
 import * as Coach from "./coach.js";
 import { kindOf, isSuited, RULES } from "./engine.js";
-import { coachTileHtml, coachPortraitHtml } from "./coach-art.js";
+import { coachTileHtml, coachPortraitHtml, setCoachFigure } from "./coach-art.js";
 import { dealAnimation, introDeal } from "./deal-anim.js";
 import { setSoundEnabled } from "./sound.js";
 import { tileConfetti } from "./confetti.js";
@@ -26,7 +26,8 @@ const PREFS = TEST ? "mahjong-coach:test-prefs" : "mahjong-coach:prefs";
 // before that switch was remembered as a choice carry "mandarin" just because it was the old default).
 const savedPrefs = loadPrefs();
 if (!savedPrefs.langChosen) delete savedPrefs.lang;
-const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: true, noFlowers: true, specialHands: false, lang: "cantonese", ...savedPrefs };
+const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: true, noFlowers: true, specialHands: false, lang: "cantonese", coach: "guanyin", ...savedPrefs };
+setCoachFigure(prefs.coach);  // Guanyin or Grandma on the Coach tile and in the coach panel
 // specialHands: seven pairs and thirteen orphans also win (off by default: a win is always four sets and a pair)
 RULES.special = prefs.specialHands;
 setLang(prefs.lang);
@@ -562,6 +563,7 @@ function renderSettings() {
   setSoundEnabled(prefs.sound);
   document.querySelectorAll("[data-diff]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.diff === prefs.difficulty)));
   document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.lang === prefs.lang)));
+  document.querySelectorAll("[data-coach]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.coach === prefs.coach)));
 }
 function toggleSettings(open = $("settings").hidden) {
   $("settings").hidden = !open;
@@ -1270,6 +1272,17 @@ new MutationObserver((list) => {
   }
 }).observe(document.body, { childList: true, subtree: true, characterData: true });
 localize(document.body);
+/* Coach: Guanyin or Grandma. Swaps the drawing on the Coach tile and in the coach panel's header straight away. */
+document.querySelectorAll("[data-coach]").forEach((b) => b.addEventListener("click", () => {
+  prefs.coach = b.dataset.coach;
+  setCoachFigure(prefs.coach);
+  savePrefs();
+  const tile = $("coach").querySelector(".coach-tile");
+  if (tile) tile.outerHTML = coachTileHtml();
+  const pav = $("paneAv");
+  if (pav && pav.firstChild) pav.outerHTML = coachPortraitHtml().replace('class="coach-portrait"', 'id="paneAv" class="coach-portrait head"');
+  render();
+}));
 document.querySelectorAll("[data-diff]").forEach((b) => b.addEventListener("click", () => {
   prefs.difficulty = b.dataset.diff;
   savePrefs();
