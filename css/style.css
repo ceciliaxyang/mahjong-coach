@@ -849,10 +849,12 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
   .discards { transition: --dw .35s var(--ease); }
   /* the sheet is a thick material: white, just slightly see-through (92%), blurring whatever passes behind it */
   .sheet { background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(30px) saturate(1.3); backdrop-filter: blur(30px) saturate(1.3); }
-  /* iPhone Safari colours the strip under its see-through toolbar after a solid fixed element touching the screen's
-     bottom edge, and the sheet is now see-through. So while the sheet is up, a thin solid white strip sits on that
-     edge just behind it (hidden behind the sheet's own white) and Safari carries the white on under its toolbar. */
-  body:has(#sheet:not(.away))::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; height: 2px; background: #fff; pointer-events: none; }
+  /* iPhone Safari colours the strip under its see-through toolbar after a solid fixed element at the screen's bottom
+     edge, and the sheet is see-through, so Safari won't carry it on. While the sheet is up, a solid white strip sits
+     along that edge IN FRONT of the sheet's bottom (Safari on a real iPhone looks a little above the edge, where a strip
+     behind the sheet was hidden by it). It's 12px, inside the sheet's own bottom padding, and the sheet there is already
+     all but white (92% white over the beige), so it can't be seen. */
+  body:has(#sheet:not(.away))::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; height: 12px; background: #fff; pointer-events: none; }
 }
 
 /* New-game transition (deal-anim.js): labels and buttons fade, real tiles hide under flying stand-ins */
