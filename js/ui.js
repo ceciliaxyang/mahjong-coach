@@ -372,9 +372,9 @@ function placeSheet() {
       const peek = Math.round(me.offsetTop + me.offsetHeight + 16);
       sheet.style.setProperty("--sheet-peek", `${peek}px`);
       document.documentElement.style.setProperty("--sheet-h", `${peek}px`);
-      growTable(peek);
+      if (!tableByHand) growTable(peek);
     } else {
-      shrinkTable();
+      if (!tableByHand) shrinkTable();
       sheet.style.removeProperty("--sheet-peek");
       document.documentElement.style.setProperty("--sheet-h", `${sheet.offsetHeight}px`);
     }
@@ -415,7 +415,8 @@ function growPool(peek) {
    side columns, which start just below it), with their flowers and called sets on a row below; the discards fit in
    what's left (growPool). The sizes are
    worked out with the end layout in place, then set from where they were, so they grow in step with the sheet. */
-function growTable(peek) {
+let tableByHand = false;  // true while a drag (or its settle) sets the table's sizes itself, frame by frame
+function growTable(peek, apply = true) {
   const table = $("table"), pool = $("discards"), center = document.querySelector(".center"), fab = document.querySelector(".fab");
   const leftSeat = document.querySelector(".seat-left");
   if (!table || !pool || !center || !leftSeat) return;
@@ -425,6 +426,7 @@ function growTable(peek) {
   const limit = innerHeight - peek - 17 - (fab ? fab.offsetHeight : 40) - 12;  // 12px clear of the buttons
   const VARS = ["--side-w", "--top-w", "--pull", "--drop"];
   const was = VARS.map((v) => table.style.getPropertyValue(v)).concat(pool.style.getPropertyValue("--dw"));
+  const wasRoomy = table.classList.contains("roomy"), wasMeasuring = table.classList.contains("measuring");
   table.classList.add("measuring", "roomy");  // no transitions while trying sizes
   const n = table.querySelectorAll(".seat-top .backs .tile").length || 13;
   const tableGap = parseFloat(getComputedStyle(table).columnGap) || 8;
@@ -455,9 +457,36 @@ function growTable(peek) {
     vals[4] ? pool.style.setProperty("--dw", vals[4]) : pool.style.removeProperty("--dw");
   };
   put(was);
+  if (!apply) {  // just finding out: leave everything as it was
+    if (!wasRoomy) table.classList.remove("roomy");
+    if (!wasMeasuring) table.classList.remove("measuring");
+    return end.map((v) => parseFloat(v) || 0);
+  }
   void table.offsetWidth;
   table.classList.remove("measuring");
   put(end);
+}
+
+/* While you drag the sheet, the table's sizes follow it: at 0 (open) everything is its normal size, at 1 (tucked
+   away) the sizes growTable works out, and in between in proportion. Set directly each frame (no transitions). */
+function tableRange(peek) {
+  const rootCs = getComputedStyle(document.documentElement);
+  const opp = parseFloat(rootCs.getPropertyValue("--opp")) || 18;
+  const handTile = $("hand").querySelector(".tile");
+  const dw = handTile ? handTile.getBoundingClientRect().width : opp;
+  const end = growTable(peek, false) || [opp, opp, 0, 0, dw];
+  if (!end[4]) end[4] = dw;
+  return { from: [opp, opp, 0, 0, dw], to: end };
+}
+function tableAt(range, p) {
+  const table = $("table"), pool = $("discards");
+  if (!table || !pool || !range) return;
+  p = Math.max(0, Math.min(1, p));
+  table.classList.add("measuring");
+  table.classList.toggle("roomy", p > 0.001);
+  const v = range.from.map((a, i) => a + (range.to[i] - a) * p);
+  ["--side-w", "--top-w", "--pull", "--drop"].forEach((name, i) => table.style.setProperty(name, `${v[i].toFixed(2)}px`));
+  pool.style.setProperty("--dw", `${v[4].toFixed(2)}px`);
 }
 function shrinkTable() {
   const table = $("table");
@@ -502,14 +531,30 @@ function setSheet(collapsed) {
     sheet.style.transform = ""; sheet.style.transition = "";
     riders().forEach((r) => { r.style.translate = ""; r.style.transition = ""; });
   };
+  // the table's sizes, open to tucked away, for this drag (worked out once, when it starts)
+  let range = null, rangeMax = 1;
+  const startSizing = () => {
+    if (range) return;
+    rangeMax = travel() || 1;
+    range = tableRange(sheet.offsetHeight - rangeMax);
+    tableByHand = true;
+  };
+  const sizeTo = (pos) => tableAt(range, pos / rangeMax);
   function settleTo(toCollapsed, from, velocity) {
+    startSizing();
     if (toCollapsed !== collapsed()) setSheet(toCollapsed);
     if (toCollapsed) lastPeek = parseFloat(sheet.style.getPropertyValue("--sheet-peek")) || lastPeek;
     const target = toCollapsed ? travel() : 0;
-    draw(from, target);
+    draw(from, target); sizeTo(from);
     settle = spring({ from, to: target, velocity, stiffness: 420, damping: 36,
-      onUpdate: (v) => draw(v, target),
-      onDone: () => { settle = null; release(); } });
+      onUpdate: (v) => { draw(v, target); sizeTo(v); },
+      onDone: () => {
+        settle = null; release();
+        // hand the sizes back: placeSheet sets the exact end sizes (the same as where the drag left them)
+        range = null; tableByHand = false;
+        $("table").classList.remove("measuring");
+        placeSheet();
+      } });
   }
   const begin = (e) => {
     if (!PHONE.matches || e.button > 0 || sheet.classList.contains("away")) return;
@@ -527,6 +572,7 @@ function setSheet(collapsed) {
     g.samples.push([e.timeStamp, e.clientY]);
     if (g.samples.length > 6) g.samples.shift();
     draw(g.pos, g.rest);
+    startSizing(); sizeTo(g.pos);
   };
   const end = (e) => {
     if (!g || e.pointerId !== g.id) return;
