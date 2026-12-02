@@ -191,16 +191,26 @@ function dieCanvas(n) {
     // green back (nearly half the tile), lightening into a band of brighter green where it thins, then milky white
     // to the face. Each fades softly into the next, no lines.
     const dark = new THREE.Color("#0b6232"), bright = new THREE.Color("#2fa863");  // (stored linear, as the shader wants)
-    const B = { darkEnd: 0.36, brightIn: 0.47, brightEnd: 0.5, whiteIn: 0.58 };
+    const B = { darkEnd: 0.36, brightIn: 0.46, brightEnd: 0.52, whiteIn: 0.6 };
+    const glow = new THREE.Color("#3fc07a");  // the light that comes back out of thin green
     const f = (x) => x.toFixed(3), v3 = (c) => `vec3(${f(c.r)}, ${f(c.g)}, ${f(c.b)})`;
     m.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vTileY;")
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTileY = position.y;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vTileY;")
+      // vTileEdge: 1 on the rounded edges and corners (their normals lie between the box's axes), 0 on flat faces
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vTileY;\nvarying float vTileEdge;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTileY = position.y;\nvec3 an = abs(normalize(normal));\nvTileEdge = 1.0 - smoothstep(0.9, 0.995, max(an.x, max(an.y, an.z)));");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vTileY;\nvarying float vTileEdge;")
         .replace("#include <color_fragment>", `#include <color_fragment>
           float tt = (vTileY + ${f(TT / 2)}) / ${f(TT)};
           vec3 green = mix(${v3(dark)}, ${v3(bright)}, smoothstep(${f(B.darkEnd)}, ${f(B.brightIn)}, tt));
-          diffuseColor.rgb = mix(green, diffuseColor.rgb, smoothstep(${f(B.brightEnd)}, ${f(B.whiteIn)}, tt));`);
+          float tileWhite = smoothstep(${f(B.brightEnd)}, ${f(B.whiteIn)}, tt);
+          float tileGreen = 1.0 - tileWhite;
+          // the bright band, where the green thins into the white
+          float tileBand = smoothstep(${f(B.darkEnd)}, ${f(B.brightIn)}, tt) * (1.0 - smoothstep(${f(B.brightEnd)}, ${f(B.whiteIn) }, tt));
+          diffuseColor.rgb = mix(green, diffuseColor.rgb, tileWhite);`)
+        // Resin lets light through: thin green glows from inside, on the rounded edges (where it's thinnest) and in
+        // the band where it meets the white. The flat back stays a deep, even green.
+        .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+          totalEmissiveRadiance += ${v3(glow)} * (tileGreen * vTileEdge * 0.28 + tileBand * 0.16);`);
     };
     m.customProgramCacheKey = () => "resin";
     return m;
