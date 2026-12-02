@@ -134,8 +134,9 @@ function dieCanvas(n) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(OFF("dpr1") ? 1 : Math.min(devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  // Neutral keeps colours true (ACES greyed the greens)
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = !OFF("noshadow");
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -150,8 +151,8 @@ function dieCanvas(n) {
   let view = "seated";
   const placeCamera = () => { camera.position.copy(VIEWS[view][0]); camera.lookAt(VIEWS[view][1]); };
 
-  scene.add(new THREE.HemisphereLight("#fffaf0", "#b8b0a0", 0.7));
-  const sun = new THREE.DirectionalLight("#fff6e6", 2.2);
+  scene.add(new THREE.HemisphereLight("#ffffff", "#bdb8ae", 0.7));  // neutral light: the whites stay a cool milky white
+  const sun = new THREE.DirectionalLight("#ffffff", 2.2);
   sun.position.set(-3, 4.2, -2.6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -160,7 +161,7 @@ function dieCanvas(n) {
   scene.add(sun);
 
   // a warm beige table, darker than the tiles' white so the faces stand out
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: "#c9bea6", roughness: 0.95 }));
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: "#c7bda9", roughness: 0.95 }));
   table.rotation.x = -Math.PI / 2;
   table.receiveShadow = true;
   scene.add(table);
@@ -184,12 +185,13 @@ function dieCanvas(n) {
      glossy green at the back (no line between them), glassy, and lit a little from within. The fade is done in the
      material's shader by height within the tile (local y: -TT/2 is the back, +TT/2 the face). */
   function resinMaterial() {
-    const m = new THREE.MeshPhysicalMaterial({ color: "#f4f7f2", roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06,
+    const m = new THREE.MeshPhysicalMaterial({ color: "#eef2ec", roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06,
       transmission: 0.14, thickness: 0.3, ior: 1.5, attenuationColor: new THREE.Color("#eef6ee"), attenuationDistance: 0.8 });
-    // Layers through the tile's thickness, from the back (0) to the face (1): a dark green back, a brighter green
-    // layer above it, then the white body up to the face. Each fades softly into the next, no lines.
-    const dark = new THREE.Color("#0b5a2e"), bright = new THREE.Color("#21a259");  // (stored linear, as the shader wants)
-    const B = { darkEnd: 0.2, brightIn: 0.3, brightEnd: 0.4, whiteIn: 0.52 };
+    // Layers through the tile's thickness, from the back (0) to the face (1), after the reference photos: a thick deep
+    // green back (nearly half the tile), lightening into a band of brighter green where it thins, then milky white
+    // to the face. Each fades softly into the next, no lines.
+    const dark = new THREE.Color("#0b6232"), bright = new THREE.Color("#2fa863");  // (stored linear, as the shader wants)
+    const B = { darkEnd: 0.36, brightIn: 0.47, brightEnd: 0.5, whiteIn: 0.58 };
     const f = (x) => x.toFixed(3), v3 = (c) => `vec3(${f(c.r)}, ${f(c.g)}, ${f(c.b)})`;
     m.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vTileY;")
@@ -204,7 +206,7 @@ function dieCanvas(n) {
     return m;
   }
   mats.resin = { body: resinMaterial() };
-  const bodyGeo = new RoundedBoxGeometry(TW, TT, TL, 3, 0.014);  // crisp edges with a small bevel
+  const bodyGeo = new RoundedBoxGeometry(TW, TT, TL, 3, 0.018);  // crisp edges with a small bevel
   let mat = mats.resin;
   const ivoryGeo = new RoundedBoxGeometry(TW, ivH, TL, 3, 0.03);
   const greenGeo = new RoundedBoxGeometry(TW, grH, TL, 3, 0.03);
@@ -380,6 +382,16 @@ function dieCanvas(n) {
     wake();
   });
   $("resetBtn").addEventListener("click", reset);
+  // a wall as in the photos: face-down tiles side by side, stacked two high
+  $("wallBtn").addEventListener("click", () => {
+    clear();
+    const n = 9, gap = 0.004;
+    for (let level = 0; level < 2; level++) for (let i = 0; i < n; i++) {
+      addTile(KINDS[(i + level) % KINDS.length], [(i - (n - 1) / 2) * (TW + gap), TT / 2 + level * (TT + 0.001) + 0.001, 0.2], [Math.PI, 0, 0]);
+    }
+    for (let i = 0; i < 5; i++) addTile(KINDS[i], [(i - 2) * (TW + gap) - 0.4, TT / 2 + 0.001, -1.1], [Math.PI, 0.35, 0]);
+    wake();
+  });
   $("viewSel").addEventListener("change", (e) => { view = e.target.value; placeCamera(); drawOnce(); });
   $("matSel").addEventListener("change", (e) => {
     mat = mats[e.target.value];
