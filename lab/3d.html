@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" data-tile-material="stone">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Mahjong Coach · 3D test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Klee+One:wght@600&display=swap&text=%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E4%B8%83%E5%85%AB%E4%B9%9D%E6%9D%B1%E5%8D%97%E8%A5%BF%E5%8C%97%E4%B8%AD%E7%99%BC%E6%A2%85%E8%98%AD%E8%8F%8A%E7%AB%B9%E6%98%A5%E5%A4%8F%E7%A7%8B%E5%86%AC%E7%A2%B0%E6%A7%93%E5%90%83%E4%B8%9C%E5%8F%91%E5%85%B0%E6%9D%A0%E8%90%AC">
+<link rel="stylesheet" href="../css/tile-materials.css">
+<link rel="stylesheet" href="../css/style.css?v=6">
+<link rel="stylesheet" href="3d.css?v=3">
+<!-- Three.js and Rapier come from the jsDelivr CDN on this test page only; the game doesn't load them -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"
+} }
+</script>
+</head>
+<body class="lab3d">
+  <div id="fps" class="fps" aria-live="off">— fps</div>
+  <header class="lab-head">
+    <h1>3D test</h1>
+    <p>The same tiles three ways. Judge the look, then the motion, on your phone. The badge in the corner shows how many frames a second the page draws, and its slowest recent frame.</p>
+  </header>
+
+  <section class="lab-sec">
+    <h2>1 · Now (CSS)</h2>
+    <p class="note">The game's tiles as they are: flat light, drawn from straight above.</p>
+    <div class="row" id="nowRow"></div>
+  </section>
+
+  <section class="lab-sec">
+    <h2>2 · CSS, pushed further</h2>
+    <p class="note">The same tiles with a table that tilts with your phone (or drag across it), a sheen that follows the light, shadows that shift, and tiny differences between tiles.</p>
+    <div class="tiltwrap" id="tiltWrap"><div class="tiltplate" id="tiltPlate"><div class="row" id="tiltRow"></div></div></div>
+    <div class="btns"><button type="button" class="lab-btn" id="gyroBtn">Tilt with my phone</button></div>
+  </section>
+
+  <section class="lab-sec">
+    <h2>3 · Three.js + Rapier</h2>
+    <p class="note">Real tiles with bevelled edges, light and shadow, and physics. Throw a tile into the pile, mix a pile like hands on the table, or roll the dice. It only draws while something moves.</p>
+    <div class="stage"><canvas id="gl"></canvas><div class="loading" id="loading">Loading Three.js and Rapier…</div></div>
+    <div class="btns">
+      <button type="button" class="lab-btn" id="throwBtn">Throw a tile</button>
+      <button type="button" class="lab-btn" id="shuffleBtn">Shuffle</button>
+      <button type="button" class="lab-btn" id="diceBtn">Roll dice</button>
+      <button type="button" class="lab-btn quiet" id="resetBtn">Reset</button>
+    </div>
+    <div class="opts">
+      <label><span>View</span><select id="viewSel"><option value="seated">Seated</option><option value="top">From above</option></select></label>
+      <label><span>Stone</span><select id="matSel"><option value="solid">Polished</option><option value="glass">See-through (heavier)</option></select></label>
+      <label><span>Shadows</span><select id="shadowSel"><option value="on">On</option><option value="off">Off</option></select></label>
+    </div>
+    <p class="stats" id="stats"></p>
+  </section>
+  <script type="module" src="3d.js?v=3"></script>
+</body>
+</html>
