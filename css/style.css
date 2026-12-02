@@ -1043,3 +1043,10 @@ html, body { transition: background-color .5s ease; }
    Otherwise iPhone Safari shows its white through the see-through toolbar at the bottom of the screen. It slides
    away first, then hides; it shows again the moment it starts sliding back up. */
 .sheet.away { visibility: hidden; transition: transform .35s var(--ease), visibility 0s .35s; }
+
+/* The iPhone app (js/native-boot.js marks it .native). There's no Safari toolbar to tuck away, so the phone-sideways
+   page is exactly the screen's height (no extra pixel to swipe); the notch and home bar are already kept clear by
+   the safe-area insets used throughout. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) {
+  html.native { min-height: 100%; }
+}

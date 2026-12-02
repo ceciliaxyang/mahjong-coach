@@ -1,0 +1,10 @@
+{
+  "appId": "com.ceciliayang.mahjongcoach",
+  "appName": "Mahjong Coach",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f4f2ec"
+  },
+  "backgroundColor": "#f4f2ec"
+}

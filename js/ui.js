@@ -10,6 +10,7 @@ import { setSoundEnabled } from "./sound.js";
 import { tileConfetti } from "./confetti.js";
 import { setLang, zh, term, callChar, localize } from "./lang.js";
 import { swipeToClose } from "./swipe.js";
+import { haptic } from "./native.js";
 import { tileHtml, backHtml, tileName, WINDS, WIND_EN } from "./tiles.js";
 
 // ?autoplay and ?sandbox are for testing: they save to their own slot so your real game is untouched.
@@ -170,6 +171,7 @@ function act(action) {
   const before = clone(state);
   remember(before, action.type !== "tsumo");
   const n = Coach.reviewAct(before, action);
+  haptic(action.type === "tsumo" ? "win" : "firm");
   if (action.type === "discard") {
     G.discard(state, 0, action.id);
     moves.push({ type: "discard", ok: !n, away: Coach.distance(state) });
@@ -204,6 +206,7 @@ function claim(resp) {
   const n = Coach.reviewClaim(before, resp);
   nudge = null;
   callPick = [];
+  if (resp.type !== "pass") haptic(resp.type === "win" ? "win" : "firm");
   G.respond(state, 0, resp);
   // a real choice (you could have taken it, and didn't win with it) counts towards the summary
   if (!before.claim.options[0].none && resp.type !== "win") moves.push({ type: "claim", ok: !n, away: Coach.distance(state) });
@@ -1074,6 +1077,7 @@ $("hand").addEventListener("click", (e) => {
     const id = +b.dataset.id;
     callPick = callPick.includes(id) ? callPick.filter((x) => x !== id) : callPick.length < 3 ? [...callPick, id] : callPick;
     nudge = null;
+    haptic();
     return render();
   }
   if (!b || !myTurn()) return;
@@ -1084,6 +1088,7 @@ $("hand").addEventListener("click", (e) => {
   // more of the tile you've lifted go up with it, but only when you hold all four (a kong you can declare)
   else if (selected !== null && kindOf(id) === kindOf(selected) && G.actOptions(state, 0).kongs.some((x) => x.type === "concealed" && x.k === kindOf(id))) extra.push(id);
   else { selected = id; extra = []; }
+  haptic();
   render();
 });
 

@@ -65,3 +65,18 @@ until you reload.
 flow and the coach's notes.
 `?sandbox` is a normal game for manual testing. Both test modes save to their own slot, so they
 never touch your real game or your settings.
+
+## The iPhone app
+
+The same files, wrapped with Capacitor 8 (`ios/`, bundle id `com.ceciliayang.mahjongcoach`, iPhone only).
+`scripts/build-app.sh` copies the game into `www/` with bundled fonts and adds `js/native-boot.js`, which marks
+the page `.native` and backs up every save to the app's own storage (restored if iOS clears the web view's).
+`js/native.js` adds haptics. On the website neither does anything.
+
+```bash
+export PATH=$HOME/.local/node/bin:$PATH DEVELOPER_DIR=$HOME/Downloads/Xcode.app/Contents/Developer
+npm run build:app && npx cap sync ios
+xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath ios/DerivedData build
+```
+
+The app icon is a placeholder (`ios/App/App/Assets.xcassets/AppIcon.appiconset`).
