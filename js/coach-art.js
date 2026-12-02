@@ -87,9 +87,9 @@ const FIGURE = (() => {
 })();
 
 /* Grandma: a smiling Asian grandmother in the same brush-line style and the same 80x80 box. A short silver perm,
-   round gold glasses over eyes closed in a smile, rosy cheeks, pearl earrings, and a jade jacket with a mandarin
-   collar and two cream frog buttons. */
-const JADE = "#3f7f62", JADE_D = "#2c6049", SILVER = "#dcdce2", CURL = "#9c9ca8", CREAM = "#f4e9cf";
+   round gold glasses over eyes closed in a smile, rosy cheeks, pearl earrings, and a red jacket (it stands out from
+   the green tiles) with a mandarin collar and two cream frog buttons. */
+const JADE = "#b8302f", JADE_D = "#8c2024", SILVER = "#dcdce2", CURL = "#9c9ca8", CREAM = "#f4e9cf";
 const GRANDMA = (() => {
   let f = "";
   // jacket and collar
