@@ -376,7 +376,7 @@ export function reviewAct(before, action) {
   return note(before, {
     kind: "discard",
     title: `${tileName(best.k)} was the better tile to throw away`,
-    bubble: worseShape ? `That threw you back a step.` : `There was a better tile to throw.`,
+    bubble: worseShape ? `That took you back a step.` : `There was a better tile to throw.`,
     compare: worseShape
       ? { mine: { k, label: "You threw", sub: toWin(mine.shanten) }, best: { k: best.k, label: "Better", sub: toWin(best.shanten) } }
       : { mine: { k, label: "You threw", sub: helps(mine.ukeire) }, best: { k: best.k, label: "Better", sub: helps(best.ukeire) } },
