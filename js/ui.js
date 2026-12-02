@@ -387,7 +387,7 @@ function placeSheet() {
 }
 PHONE.addEventListener("change", () => render());
 
-/* Phones, sheet dragged down: the discards take the biggest tile size (up to 1.8× your hand's, 48px at most) at
+/* Phones, sheet dragged down: the discards take the biggest tile size (up to 1.4× your hand's, 36px at most) at
    which every one of them still fits between the top of the pile and the floating buttons above the sheet.
    Worked out from the pile's width and count, not measured, so it's right before the tiles have grown. */
 function growPool(peek) {
@@ -400,7 +400,7 @@ function growPool(peek) {
   const top = pool.getBoundingClientRect().top + scrollY;
   const limit = innerHeight - peek - 17 - (fab ? fab.offsetHeight : 40) - 12;  // 12px clear of the buttons
   let best = base;
-  for (let w = Math.min(base * 1.8, 48); w > base; w -= 1) {
+  for (let w = Math.min(base * 1.4, 36); w > base; w -= 1) {
     const cols = Math.max(1, Math.floor((width + colGap) / (w + colGap)));
     const rows = Math.ceil(n / cols);
     if (top + rows * (w * (tileR + depth) + 1) + (rows - 1) * rowGap <= limit) { best = w; break; }

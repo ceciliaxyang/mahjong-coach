@@ -267,6 +267,10 @@ span.scope { cursor: default; }
   transition: background .25s ease, color .25s ease;
 }
 .plate.circle { width: var(--tag-size); height: var(--tag-size); border-radius: 50%; }
+/* The seat winds (東 南 西 北): SF Pro has no Chinese, and the system font's own fallback can draw empty boxes
+   (the iOS Simulator does), so PingFang, Apple's Chinese companion to SF Pro, is named directly. Then Hiragino Sans,
+   Noto Sans on Android, Microsoft JhengHei on Windows. The labels hold only the character, so no Latin is affected. */
+.plate .wind { font-family: "PingFang HK", "PingFang TC", "PingFang SC", "Hiragino Sans", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", -apple-system, sans-serif; }
 /* a bot that's thinking: three dots pulse in its wind circle until it moves */
 .plate .dots { display: inline-flex; gap: calc(var(--tag-size) * .07); }
 .plate .dots i { width: calc(var(--tag-size) * .11); height: calc(var(--tag-size) * .11); border-radius: 50%; background: currentColor; animation: think 1s ease-in-out infinite; }
