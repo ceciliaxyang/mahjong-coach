@@ -146,7 +146,7 @@ function dieCanvas(n) {
   scene.environmentIntensity = 0.55;
 
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-  const VIEWS = { seated: [new THREE.Vector3(0, 3.4, 4.0), new THREE.Vector3(0, 0, 0.25)], top: [new THREE.Vector3(0, 6.2, 0.01), new THREE.Vector3(0, 0, 0)] };
+  const VIEWS = { close: [new THREE.Vector3(1.1, 1.15, 1.55), new THREE.Vector3(0.15, 0, 0.1)], seated: [new THREE.Vector3(0, 3.4, 4.0), new THREE.Vector3(0, 0, 0.25)], top: [new THREE.Vector3(0, 6.2, 0.01), new THREE.Vector3(0, 0, 0)] };
   let view = "seated";
   const placeCamera = () => { camera.position.copy(VIEWS[view][0]); camera.lookAt(VIEWS[view][1]); };
 
@@ -170,9 +170,13 @@ function dieCanvas(n) {
       ivory: new THREE.MeshPhysicalMaterial({ color: "#f6f2e8", roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.18 }),
       green: new THREE.MeshPhysicalMaterial({ color: "#13704c", roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.15 }),
     },
+    // translucent stone: light passes into the tile and comes out tinted, so edges glow, neighbours and shadows
+    // show faintly through, and the green back reads like jade
     glass: {
-      ivory: new THREE.MeshPhysicalMaterial({ color: "#f6f2e8", roughness: 0.3, clearcoat: 0.6, transmission: 0.35, thickness: 0.15, ior: 1.5, attenuationColor: new THREE.Color("#efe4cc"), attenuationDistance: 0.4 }),
-      green: new THREE.MeshPhysicalMaterial({ color: "#1d8a5e", roughness: 0.22, clearcoat: 0.8, transmission: 0.55, thickness: 0.1, ior: 1.5, attenuationColor: new THREE.Color("#0b5a3a"), attenuationDistance: 0.12 }),
+      ivory: new THREE.MeshPhysicalMaterial({ color: "#fffaf0", roughness: 0.5, clearcoat: 0.8, clearcoatRoughness: 0.08, transmission: 0.7, thickness: 0.4, ior: 1.5,
+        attenuationColor: new THREE.Color("#e6d2aa"), attenuationDistance: 0.45 }),
+      green: new THREE.MeshPhysicalMaterial({ color: "#a2ebc8", roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.05, transmission: 1, thickness: 0.3, ior: 1.55,
+        attenuationColor: new THREE.Color("#2a9a68"), attenuationDistance: 0.3 }),
     },
   };
   let mat = mats.solid;
