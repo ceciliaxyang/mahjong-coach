@@ -140,7 +140,7 @@ function dieCanvas(n) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#ece8de");
+  scene.background = new THREE.Color("#ddd3bf");
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.55;
@@ -159,7 +159,8 @@ function dieCanvas(n) {
   sun.shadow.radius = 4; sun.shadow.bias = -0.0005;
   scene.add(sun);
 
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: "#e6e1d5", roughness: 0.95 }));
+  // a warm beige table, darker than the tiles' white so the faces stand out
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: "#c9bea6", roughness: 0.95 }));
   table.rotation.x = -Math.PI / 2;
   table.receiveShadow = true;
   scene.add(table);
@@ -186,21 +187,26 @@ function dieCanvas(n) {
     const m = new THREE.MeshPhysicalMaterial({ color: "#f4f7f2", roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06,
       transmission: 0.14, thickness: 0.3, ior: 1.5, attenuationColor: new THREE.Color("#eef6ee"), attenuationDistance: 0.8 });
     const g = new THREE.Color("#0a6a34");  // a deep, saturated green (stored linear, as the shader wants it)
-    // green over the back ~45% of the tile's thickness, fading into the white over the next ~15%
-    const lo = (-TT / 2 + TT * 0.42).toFixed(4), hi = (-TT / 2 + TT * 0.58).toFixed(4);
+    // Layers through the tile's thickness, from the back (0) to the face (1): a deep green back to ~0.36, fading
+    // into a white band, then a thinner green stripe around 0.56-0.66, then white up to the face. Soft edges, no lines.
+    const B = { backEnd: 0.3, backFade: 0.46, stripeIn0: 0.5, stripeIn1: 0.58, stripeOut0: 0.62, stripeOut1: 0.72 };
+    const f = (x) => x.toFixed(3);
     m.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vTileY;")
         .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTileY = position.y;");
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vTileY;")
         .replace("#include <color_fragment>", `#include <color_fragment>
-          float greenness = 1.0 - smoothstep(${lo}, ${hi}, vTileY);
+          float tt = (vTileY + ${f(TT / 2)}) / ${f(TT)};
+          float back = 1.0 - smoothstep(${f(B.backEnd)}, ${f(B.backFade)}, tt);
+          float stripe = smoothstep(${f(B.stripeIn0)}, ${f(B.stripeIn1)}, tt) * (1.0 - smoothstep(${f(B.stripeOut0)}, ${f(B.stripeOut1)}, tt));
+          float greenness = max(back, stripe * 0.85);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${g.r.toFixed(4)}, ${g.g.toFixed(4)}, ${g.b.toFixed(4)}), greenness);`);
     };
     m.customProgramCacheKey = () => "resin";
     return m;
   }
   mats.resin = { body: resinMaterial() };
-  const bodyGeo = new RoundedBoxGeometry(TW, TT, TL, 4, 0.04);
+  const bodyGeo = new RoundedBoxGeometry(TW, TT, TL, 3, 0.014);  // crisp edges with a small bevel
   let mat = mats.resin;
   const ivoryGeo = new RoundedBoxGeometry(TW, ivH, TL, 3, 0.03);
   const greenGeo = new RoundedBoxGeometry(TW, grH, TL, 3, 0.03);
