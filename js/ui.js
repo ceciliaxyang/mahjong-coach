@@ -580,6 +580,12 @@ function render() {
   renderModal();
   placeSheet();
   fitLayout();
+  // an opponent's discard that has just come into the white box (for you to call or let go) is thrown there from
+  // their hand; it leaves the box for the pile later, from wherever it then is
+  const ldBox = state.lastDiscard;
+  if (ldBox && ldBox.from !== 0 && !boxRects.has(ldBox.id) && document.querySelector(`#bar [data-fly-id="${ldBox.id}"]`)) {
+    flyToBox(ldBox.id, seatTileRect(ldBox.from), true);
+  }
   flyDiscards(boxRects);
 }
 
@@ -604,9 +610,7 @@ function flyDiscards(boxRects) {
     let src = boxRects.get(id);
     if (!src || !src.width) {
       // from one of that player's tiles (any one: a hand letting go), or the middle of your hand
-      const row = from === 0 ? [$("hand")] : [...document.querySelectorAll(`.seat[data-p="${from}"] .tile`)];
-      const pick = row.length ? row[Math.floor(Math.random() * row.length)] : null;
-      const r = pick?.getBoundingClientRect();
+      const r = from === 0 ? $("hand").getBoundingClientRect() : seatTileRect(from);
       if (!r || !r.width) continue;
       src = { left: r.left + r.width / 2 - to.width / 2, top: r.top + r.height / 2 - to.height / 2, width: to.width, height: to.height };
     }
@@ -635,7 +639,15 @@ function flyDiscards(boxRects) {
     shadow.className = "fly-shadow";
     Object.assign(shadow.style, { left: `${tx - to.width * 0.6}px`, top: `${to.bottom - to.width * 0.2}px`, width: `${to.width * 1.2}px`, height: `${to.width * 0.5}px` });
     document.body.append(shadow, ghost);
-    target.style.visibility = "hidden";
+    // Autosort on, and one of this kind is already in the pile: that tile stays where it is (the new one lands on
+    // it) and its count goes up when the new one touches down. Otherwise the pile's new tile waits for the flight.
+    const stack = target.closest(".dstack"), already = stack ? stack.dataset.tileId.split(" ").length - 1 : 0;
+    const badge = already ? stack.querySelector(".dcount") : null;
+    if (!already) target.style.visibility = "hidden";
+    else if (badge) {
+      badge.classList.remove("bump");
+      if (already > 1) badge.textContent = `×${already}`; else badge.style.visibility = "hidden";
+    }
 
     // the flight, sampled into keyframes: forward motion eases off a little; the arc is a parabola
     const N = 22, frames = [], shade = [], total = fly + slide;
@@ -663,7 +675,16 @@ function flyDiscards(boxRects) {
     });
     shadow.animate(shade, opts);
     // touchdown: a clack as loud as the throw was long, and (your own throws, in the app) a light tap
-    setTimeout(() => { clack(0, Math.min(0.7, 0.3 + dist / 900)); if (from === 0) haptic(); }, fly);
+    setTimeout(() => {
+      clack(0, Math.min(0.7, 0.3 + dist / 900));
+      if (from === 0) haptic();
+      if (badge && badge.isConnected) {  // the count goes up as it lands
+        badge.textContent = `×${already + 1}`;
+        badge.style.visibility = "";
+        void badge.offsetWidth;  // restart the pop
+        badge.classList.add("bump");
+      }
+    }, fly);
   }
 }
 
@@ -1215,10 +1236,13 @@ $("hand").addEventListener("click", (e) => {
   if (b && G.claimPendingFor(state, 0) && !state.lastDiscard.robbing) {
     if (state.claim.options[0].win) return;  // the discard wins it for you: the only move is Mahjong
     const id = +b.dataset.id;
+    const adding = !callPick.includes(id) && callPick.length < 3, from = b.getBoundingClientRect();
     callPick = callPick.includes(id) ? callPick.filter((x) => x !== id) : callPick.length < 3 ? [...callPick, id] : callPick;
     nudge = null;
     haptic();
-    return render();
+    render();
+    if (adding) flyToBox(id, from);
+    return;
   }
   if (!b || !myTurn()) return;
   const wins = G.actOptions(state, 0).tsumo;
@@ -1228,9 +1252,48 @@ $("hand").addEventListener("click", (e) => {
   // more of the tile you've lifted go up with it, but only when you hold all four (a kong you can declare)
   else if (selected !== null && kindOf(id) === kindOf(selected) && G.actOptions(state, 0).kongs.some((x) => x.type === "concealed" && x.k === kindOf(id))) extra.push(id);
   else { selected = id; extra = []; }
+  const picked = selected === id || extra.includes(id), from = b.getBoundingClientRect();
   haptic();
   render();
+  if (picked) flyToBox(id, from);
 });
+
+/* Where one of an opponent's tiles is (a random one from their hand, as if it's the one they let go of). */
+function seatTileRect(p) {
+  const seat = document.querySelector(`.seat[data-p="${p}"]`);
+  if (!seat) return null;
+  const backs = [...seat.querySelectorAll(".tile.back")], row = backs.length ? backs : [...seat.querySelectorAll(".tile")];
+  const r = row.length ? row[Math.floor(Math.random() * row.length)].getBoundingClientRect() : seat.getBoundingClientRect();
+  return r.width ? r : null;
+}
+
+/* A tile you pick from your hand travels up into the white box (the tile to discard, or one you're adding to a
+   call): it lifts off your row in a small arc, growing to the box's size, and settles there. */
+function flyToBox(id, from, thrown = false) {
+  if (!from?.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const el = document.querySelector(`#bar [data-fly-id="${id}"], #bar [data-unpick="${id}"] .tile`);
+  if (!el) return;
+  el.classList.remove("arrive");  // this flight replaces its little drop-in
+  const to = el.getBoundingClientRect();
+  if (!to.width) return;
+  const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
+  const dist = Math.hypot(dx, dy);
+  if (dist < 2) return;
+  const sc = from.width / to.width;
+  const lift = (thrown ? Math.min(60, 12 + dist * 0.14) : Math.min(36, 8 + dist * 0.08)) * rand(0.85, 1.15);
+  const turn = rand(2, 5) * (dx > 0 ? 1 : -1);  // leans a little into the direction it's travelling
+  const N = 16, frames = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, f = 1 - Math.pow(1 - u, 2.2), h = 4 * u * (1 - u);
+    // a touch past its place at the very end, then back: it settles rather than stops
+    const over = u > 0.85 ? Math.sin(((u - 0.85) / 0.15) * Math.PI) * 0.02 : 0;
+    frames.push({ offset: u, transform: `translate(${(dx * (1 - f)).toFixed(2)}px, ${(dy * (1 - f) - lift * h).toFixed(2)}px) rotate(${(turn * Math.sin(Math.PI * u)).toFixed(2)}deg) scale(${((sc + (1 - sc) * f) * (1 + over)).toFixed(3)})` });
+  }
+  el.style.transformOrigin = "50% 50%";
+  const duration = Math.min(thrown ? 560 : 460, 280 + dist * 0.4);
+  el.animate(frames, { duration, easing: "linear", fill: "backwards" });
+  if (thrown) setTimeout(() => clack(0, 0.35), duration * 0.9);  // an opponent's throw lands with a clack
+}
 
 /* The kong your lifted tiles make: all four of a kind you hold, or one tile that matches a peng you've set down. */
 function kongReady(o) {
