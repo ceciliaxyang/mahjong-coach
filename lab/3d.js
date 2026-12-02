@@ -68,7 +68,7 @@ document.querySelectorAll("#tiltRow .tile").forEach((t, i) => {
 
 /* ---------------- 3: Three.js + Rapier ---------------- */
 // Units are decimetres (a tile is 3 x 4 cm, 2 cm thick), which keeps the physics steady with small objects.
-const TW = 0.3, TL = 0.4, TT = 0.2;   // width, length, thickness
+const TW = 0.3, TL = 0.4, TT = 0.22;  // width, length, thickness (resin tiles are thick)
 const ivH = 0.13, grH = TT - ivH;     // a thick ivory body over a thinner green back, as on real tiles
 
 /* A tile face as a canvas texture. The SVG's shapes are drawn as an image; its characters are drawn on the canvas
@@ -152,7 +152,7 @@ function dieCanvas(n) {
 
   scene.add(new THREE.HemisphereLight("#fffaf0", "#b8b0a0", 0.7));
   const sun = new THREE.DirectionalLight("#fff6e6", 2.2);
-  sun.position.set(-2.5, 6, 3);
+  sun.position.set(-3, 4.2, -2.6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 15 });
@@ -179,7 +179,29 @@ function dieCanvas(n) {
         attenuationColor: new THREE.Color("#2a9a68"), attenuationDistance: 0.3 }),
     },
   };
-  let mat = mats.solid;
+  /* Resin, after the reference photo: one solid body, bright milky white at the face fading smoothly into a deep
+     glossy green at the back (no line between them), glassy, and lit a little from within. The fade is done in the
+     material's shader by height within the tile (local y: -TT/2 is the back, +TT/2 the face). */
+  function resinMaterial() {
+    const m = new THREE.MeshPhysicalMaterial({ color: "#f4f7f2", roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06,
+      transmission: 0.14, thickness: 0.3, ior: 1.5, attenuationColor: new THREE.Color("#eef6ee"), attenuationDistance: 0.8 });
+    const g = new THREE.Color("#0a6a34");  // a deep, saturated green (stored linear, as the shader wants it)
+    // green over the back ~45% of the tile's thickness, fading into the white over the next ~15%
+    const lo = (-TT / 2 + TT * 0.42).toFixed(4), hi = (-TT / 2 + TT * 0.58).toFixed(4);
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vTileY;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTileY = position.y;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vTileY;")
+        .replace("#include <color_fragment>", `#include <color_fragment>
+          float greenness = 1.0 - smoothstep(${lo}, ${hi}, vTileY);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${g.r.toFixed(4)}, ${g.g.toFixed(4)}, ${g.b.toFixed(4)}), greenness);`);
+    };
+    m.customProgramCacheKey = () => "resin";
+    return m;
+  }
+  mats.resin = { body: resinMaterial() };
+  const bodyGeo = new RoundedBoxGeometry(TW, TT, TL, 4, 0.04);
+  let mat = mats.resin;
   const ivoryGeo = new RoundedBoxGeometry(TW, ivH, TL, 3, 0.03);
   const greenGeo = new RoundedBoxGeometry(TW, grH, TL, 3, 0.03);
   const faceGeo = new THREE.PlaneGeometry(TW * 0.86, TL * 0.86);
@@ -207,11 +229,19 @@ function dieCanvas(n) {
   const things = [];  // { mesh, body }
 
   function tileMesh(k) {
-    // the ivory layer on top, the green back below; the face sits on the ivory's top
     const g = new THREE.Group();
+    g.userData.k = k;
+    const face = new THREE.Mesh(faceGeo, faceTex.get(k)); face.rotation.x = -Math.PI / 2; face.position.y = TT / 2 + 0.0005;
+    if (mat.body) {
+      // resin: one body, the green fading in towards the back
+      const b = new THREE.Mesh(bodyGeo, mat.body); b.castShadow = true; b.receiveShadow = true;
+      g.add(b, face);
+      scene.add(g);
+      return g;
+    }
+    // stone: the ivory layer on top, the green back below; the face sits on the ivory's top
     const iv = new THREE.Mesh(ivoryGeo, mat.ivory); iv.position.y = grH / 2;
     const gr = new THREE.Mesh(greenGeo, mat.green); gr.position.y = -ivH / 2;
-    const face = new THREE.Mesh(faceGeo, faceTex.get(k)); face.rotation.x = -Math.PI / 2; face.position.y = grH / 2 + ivH / 2 + 0.0005;
     for (const m of [iv, gr]) { m.castShadow = true; m.receiveShadow = true; m.userData.layer = m === iv ? "ivory" : "green"; }
     g.add(iv, gr, face);
     scene.add(g);
@@ -349,7 +379,13 @@ function dieCanvas(n) {
   $("viewSel").addEventListener("change", (e) => { view = e.target.value; placeCamera(); drawOnce(); });
   $("matSel").addEventListener("change", (e) => {
     mat = mats[e.target.value];
-    for (const { mesh } of things) mesh.traverse?.((o) => { if (o.userData.layer) o.material = mat[o.userData.layer]; });
+    // the tiles are rebuilt in the new material where they lie
+    for (const t of things) {
+      if (t.mesh.userData.k === undefined) continue;
+      const m = tileMesh(t.mesh.userData.k);
+      m.position.copy(t.mesh.position); m.quaternion.copy(t.mesh.quaternion);
+      scene.remove(t.mesh); t.mesh = m;
+    }
     drawOnce();
   });
   $("shadowSel").addEventListener("change", (e) => {
