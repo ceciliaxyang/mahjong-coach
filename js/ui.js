@@ -4,13 +4,14 @@ import * as G from "./game.js";
 import * as St from "./strategy.js";
 import * as Coach from "./coach.js";
 import { kindOf, isSuited, RULES } from "./engine.js";
-import { coachTileHtml, coachPortraitHtml, setCoachFigure } from "./coach-art.js";
+import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml } from "./coach-art.js";
 import { dealAnimation, introDeal } from "./deal-anim.js";
 import { setSoundEnabled } from "./sound.js";
 import { tileConfetti } from "./confetti.js";
 import { setLang, zh, term, callChar, localize } from "./lang.js";
 import { swipeToClose } from "./swipe.js";
 import { haptic } from "./native.js";
+import { spring } from "./spring.js";
 import { tileHtml, backHtml, tileName, WINDS, WIND_EN } from "./tiles.js";
 
 // ?autoplay and ?sandbox are for testing: they save to their own slot so your real game is untouched.
@@ -416,22 +417,85 @@ function setSheet(collapsed) {
   $("sheetGrab").setAttribute("aria-label", collapsed ? "Show your hand" : "Collapse your hand");
   placeSheet();
 }
+/* The sheet follows your finger. Drag it by its grabber, by the compass at its top, or anywhere once it's tucked
+   away. Past either end it stretches a little and resists. Let go and it springs open or closed, chosen by where
+   it is and how fast it was moving (a flick is enough), carrying that speed into the spring. A tap toggles it.
+   The floating buttons (New game, Settings, the Coach) ride along with its top edge. */
 {
-  const grab = $("sheetGrab");
-  let y0 = null, moved = false;
-  grab.addEventListener("pointerdown", (e) => { y0 = e.clientY; moved = false; grab.setPointerCapture(e.pointerId); });
-  grab.addEventListener("pointermove", (e) => {
-    if (y0 === null) return;
-    const dy = e.clientY - y0;
-    if (Math.abs(dy) > 24) { moved = true; setSheet(dy > 0); y0 = null; }
+  const sheet = $("sheet"), grab = $("sheetGrab");
+  const riders = () => [...document.querySelectorAll(".fab, .coach, .bubble")];
+  let lastPeek = 0;   // the tucked-away height, measured last time it was tucked away
+  let g = null;       // the drag in progress
+  let settle = null;  // the spring after a release
+  const collapsed = () => sheet.classList.contains("collapsed");
+  // how far the sheet travels down to tuck away (estimated from the open layout until it has been measured)
+  const travel = () => {
+    const peek = collapsed() ? parseFloat(sheet.style.getPropertyValue("--sheet-peek")) || lastPeek
+      : lastPeek || 36 + $("mePlate").offsetHeight + 24 + $("hand").offsetHeight + 16;
+    return Math.max(0, sheet.offsetHeight - peek);
+  };
+  const rubber = (x, max) => (x < 0 ? x * 0.3 : x > max ? max + (x - max) * 0.3 : x);
+  // draw the sheet at `pos` (0 = open, travel = tucked away); the riders sit `pos - rest` from where CSS puts them
+  const draw = (pos, rest) => {
+    sheet.style.transition = "none";
+    sheet.style.transform = `translateY(${pos}px)`;
+    riders().forEach((r) => { r.style.transition = "none"; r.style.translate = `0 ${pos - rest}px`; });
+  };
+  const release = () => {
+    sheet.style.transform = ""; sheet.style.transition = "";
+    riders().forEach((r) => { r.style.translate = ""; r.style.transition = ""; });
+  };
+  function settleTo(toCollapsed, from, velocity) {
+    if (toCollapsed !== collapsed()) setSheet(toCollapsed);
+    if (toCollapsed) lastPeek = parseFloat(sheet.style.getPropertyValue("--sheet-peek")) || lastPeek;
+    const target = toCollapsed ? travel() : 0;
+    draw(from, target);
+    settle = spring({ from, to: target, velocity, stiffness: 420, damping: 36,
+      onUpdate: (v) => draw(v, target),
+      onDone: () => { settle = null; release(); } });
+  }
+  const begin = (e) => {
+    if (!PHONE.matches || e.button > 0 || sheet.classList.contains("away")) return;
+    const from = settle ? settle.value : collapsed() ? travel() : 0;
+    settle?.stop(); settle = null;
+    g = { id: e.pointerId, y0: e.clientY, from, rest: from, max: travel(), moved: false, pos: from, samples: [[e.timeStamp, e.clientY]] };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const dy = e.clientY - g.y0;
+    if (!g.moved && Math.abs(dy) < 6) return;
+    g.moved = true;
+    g.pos = rubber(g.from + dy, g.max);
+    g.samples.push([e.timeStamp, e.clientY]);
+    if (g.samples.length > 6) g.samples.shift();
+    draw(g.pos, g.rest);
+  };
+  const end = (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const d = g; g = null;
+    if (!d.moved) return settleTo(!collapsed(), d.from, 0);  // a tap
+    // the finger's speed over its last tenth of a second, in px per second (held still before letting go = 0)
+    d.samples.push([e.timeStamp, e.clientY]);
+    const recent = d.samples.filter(([t]) => e.timeStamp - t <= 100);
+    const [t0, y0] = recent[0], [t1, y1] = recent[recent.length - 1];
+    const v = t1 > t0 ? ((y1 - y0) / (t1 - t0)) * 1000 : 0;
+    const projected = d.pos + v * 0.2;  // where a flick would carry it
+    settleTo(projected > d.max / 2, d.pos, v);
+  };
+  [grab, sheet].forEach((el) => {
+    el.addEventListener("pointerdown", (e) => {
+      if (el === sheet && e.target.closest("#sheetGrab")) return;  // the grabber handles its own
+      // the sheet itself only drags while tucked away, or by the compass at its top
+      if (el === sheet && !collapsed() && !e.target.closest("#mePlate")) return;
+      begin(e);
+    });
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
   });
-  grab.addEventListener("pointerup", () => { y0 = null; });
-  grab.addEventListener("click", () => { if (!moved) setSheet(!$("sheet").classList.contains("collapsed")); moved = false; });
-  // a tap anywhere on the collapsed sheet (its compass or your tiles) opens it again
-  $("sheet").addEventListener("click", (e) => {
-    if (e.target.closest("#sheetGrab") || !$("sheet").classList.contains("collapsed")) return;
-    setSheet(false);
-  });
+  // keyboard (Enter or Space on the grabber) still toggles it
+  grab.addEventListener("click", (e) => { if (e.detail === 0) settleTo(!collapsed(), collapsed() ? travel() : 0, 0); });
 }
 
 // a tile's 3D edge as a share of its width, read from --depth in style.css
@@ -1228,6 +1292,10 @@ $("hand").addEventListener("pointermove", (e) => {
     $("hand").classList.add("is-dragging");
   }
   e.preventDefault();
+  // the finger's sideways speed (px per second), smoothed, for the glide into place when it lets go
+  const now = e.timeStamp, last = drag.last || [now, e.clientX];
+  if (now > last[0]) drag.vx = 0.7 * (drag.vx || 0) + 0.3 * ((e.clientX - last[1]) / (now - last[0])) * 1000;
+  drag.last = [now, e.clientX];
   drag.el.style.transform = `translate(${dx}px, -12px)`;
   const x = e.clientX;
   let to = 0;
@@ -1251,7 +1319,19 @@ function endDrag(e) {
   dragJustEnded = true;
   setTimeout(() => { dragJustEnded = false; }, 0);
   $("hand").classList.remove("is-dragging");
+  const was = d.el.getBoundingClientRect();
   render();
+  // The tile glides from where you let go of it into its new place (and settles down from its lift) on a spring
+  // that starts at the finger's speed, instead of jumping there.
+  const el = $("hand").querySelector(`.tile[data-id="${d.id}"]`);
+  if (!el) return;
+  const now = el.getBoundingClientRect(), dx = was.left - now.left, dy = was.top - now.top;
+  if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+  el.style.transition = "none";
+  const put = (p) => { el.style.translate = `${dx * p}px ${dy * p}px`; };
+  put(1);
+  spring({ from: 1, to: 0, velocity: dx ? -(d.vx || 0) / dx : 0, stiffness: 520, damping: 34, precision: 0.002,
+    onUpdate: put, onDone: () => { el.style.translate = ""; el.style.transition = ""; } });
 }
 $("hand").addEventListener("pointerup", endDrag);
 $("hand").addEventListener("pointercancel", endDrag);
@@ -1272,6 +1352,8 @@ new MutationObserver((list) => {
   }
 }).observe(document.body, { childList: true, subtree: true, characterData: true });
 localize(document.body);
+// each Coach choice in Settings shows that coach's face
+document.querySelectorAll("[data-ico]").forEach((el) => { el.outerHTML = coachIconHtml(el.dataset.ico); });
 /* Coach: Guanyin or Grandma. Swaps the drawing on the Coach tile and in the coach panel's header straight away. */
 document.querySelectorAll("[data-coach]").forEach((b) => b.addEventListener("click", () => {
   prefs.coach = b.dataset.coach;

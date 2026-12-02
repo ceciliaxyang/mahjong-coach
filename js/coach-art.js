@@ -142,13 +142,13 @@ let uid = 0;
 // who the coach is: "guanyin" (the default) or "grandma" (Settings → Coach)
 let who = "guanyin";
 export function setCoachFigure(name) { who = name === "grandma" ? "grandma" : "guanyin"; }
-function guanyinSvg(cls, viewBox, haloR = 33, haloY = 30, haloK = 1) {
+function guanyinSvg(cls, viewBox, haloR = 33, haloY = 30, haloK = 1, figureName = who) {
   const id = ++uid;
   // haloK sets how strong the gold is (1 = full)
   const defs = `<defs>
     <radialGradient id="gyHalo${id}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff3c4" stop-opacity="${haloK}"/><stop offset=".45" stop-color="#ffd76a" stop-opacity="${haloK}"/><stop offset=".75" stop-color="#f3ae2a" stop-opacity="${0.85 * haloK}"/><stop offset="1" stop-color="#e8961a" stop-opacity="0"/></radialGradient>
     <radialGradient id="gyShade${id}" cx="50%" cy="46%" r="50%"><stop offset=".55" stop-color="#c9d3df" stop-opacity=".6"/><stop offset="1" stop-color="#c9d3df" stop-opacity="0"/></radialGradient></defs>`;
-  const figure = who === "grandma" ? GRANDMA : FIGURE.replace("url(#gyShade)", `url(#gyShade${id})`);
+  const figure = figureName === "grandma" ? GRANDMA : FIGURE.replace("url(#gyShade)", `url(#gyShade${id})`);
   return `<svg class="${cls}" viewBox="${viewBox}" aria-hidden="true">${defs}<circle class="gy-halo" cx="40" cy="${haloY}" r="${haloR}" fill="url(#gyHalo${id})"/>${figure}</svg>`;
 }
 
@@ -179,4 +179,9 @@ export function guanyinMarkup(viewBox = "0 0 80 80") {
 export function coachPortraitHtml() {
   // the same faint glow as the Coach me button, always on here
   return `<div class="coach-portrait" aria-hidden="true">${guanyinSvg("gy", "10 0 60 60", 33, 32, 0.45)}</div>`;
+}
+
+/* A small round head-and-shoulders icon of either coach (whichever is chosen), for the Coach choice in Settings. */
+export function coachIconHtml(name) {
+  return `<span class="coach-ico" aria-hidden="true">${guanyinSvg("gy", "23 15 34 34", 0, 30, 1, name)}</span>`;
 }
