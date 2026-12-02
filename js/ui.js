@@ -372,14 +372,14 @@ function placeSheet() {
       const peek = Math.round(me.offsetTop + me.offsetHeight + 16);
       sheet.style.setProperty("--sheet-peek", `${peek}px`);
       document.documentElement.style.setProperty("--sheet-h", `${peek}px`);
-      growPool(peek);
+      growTable(peek);
     } else {
-      $("discards").style.removeProperty("--dw");
+      shrinkTable();
       sheet.style.removeProperty("--sheet-peek");
       document.documentElement.style.setProperty("--sheet-h", `${sheet.offsetHeight}px`);
     }
   } else if (bar.parentElement === sheet) {
-    $("discards").style.removeProperty("--dw");
+    shrinkTable();
     document.documentElement.classList.remove("lock-scroll");
     felt.append(bar);
     center.append(me);
@@ -407,6 +407,63 @@ function growPool(peek) {
     if (top + rows * (w * (tileR + depth) + 1) + (rows - 1) * rowGap <= limit) { best = w; break; }
   }
   pool.style.setProperty("--dw", `${Math.floor(best)}px`);
+}
+
+/* Phones, sheet dragged down: the whole table grows into the room it gave up. The side players' tiles take the
+   biggest size (up to 1.6x) whose columns still end above the floating buttons; the player opposite gets the biggest
+   size at which their hidden tiles fit in one row across the whole table (their row reaches over the tops of the
+   side columns, which start just below it), with their flowers and called sets on a row below; the discards fit in
+   what's left (growPool). The sizes are
+   worked out with the end layout in place, then set from where they were, so they grow in step with the sheet. */
+function growTable(peek) {
+  const table = $("table"), pool = $("discards"), center = document.querySelector(".center"), fab = document.querySelector(".fab");
+  const leftSeat = document.querySelector(".seat-left");
+  if (!table || !pool || !center || !leftSeat) return;
+  const rootCs = getComputedStyle(document.documentElement);
+  const base = parseFloat(rootCs.getPropertyValue("--opp")) || 18;
+  const gap = parseFloat(rootCs.getPropertyValue("--tgap")) || 2;
+  const limit = innerHeight - peek - 17 - (fab ? fab.offsetHeight : 40) - 12;  // 12px clear of the buttons
+  const VARS = ["--side-w", "--top-w", "--pull", "--drop"];
+  const was = VARS.map((v) => table.style.getPropertyValue(v)).concat(pool.style.getPropertyValue("--dw"));
+  table.classList.add("measuring", "roomy");  // no transitions while trying sizes
+  const n = table.querySelectorAll(".seat-top .backs .tile").length || 13;
+  const tableGap = parseFloat(getComputedStyle(table).columnGap) || 8;
+  // The player opposite's row runs the full width, over the tops of the side columns, which start just below it.
+  // Two passes: the side size sets how far their row reaches, and their row's height sets where the sides start.
+  let side = base, top = base;
+  for (let pass = 0; pass < 2; pass++) {
+    const pull = leftSeat.getBoundingClientRect().width + tableGap;
+    table.style.setProperty("--pull", `${pull}px`);
+    top = Math.max(base, Math.min(Math.round(side * 1.1), Math.floor((center.clientWidth + 2 * pull - (n - 1) * gap) / n)));
+    table.style.setProperty("--top-w", `${top}px`);
+    const backs = table.querySelector(".seat-top .backs");
+    const drop = backs ? backs.getBoundingClientRect().bottom - table.getBoundingClientRect().top + 10 : 0;
+    table.style.setProperty("--drop", `${drop}px`);
+    side = base;
+    for (let w = Math.floor(base * 1.6); w > base; w--) {
+      table.style.setProperty("--side-w", `${w}px`);
+      const tiles = [...table.querySelectorAll(".seat-left .tile, .seat-right .tile")];
+      if (!tiles.length || Math.max(...tiles.map((t) => t.getBoundingClientRect().bottom)) + scrollY <= limit) { side = w; break; }
+    }
+    table.style.setProperty("--side-w", `${side}px`);
+  }
+  growPool(peek);
+  const end = VARS.map((v) => table.style.getPropertyValue(v)).concat(pool.style.getPropertyValue("--dw"));
+  // back to where they were (nothing set = the normal layout), then on to the new sizes, animated with the sheet
+  const put = (vals) => {
+    VARS.forEach((v, i) => (vals[i] ? table.style.setProperty(v, vals[i]) : table.style.removeProperty(v)));
+    vals[4] ? pool.style.setProperty("--dw", vals[4]) : pool.style.removeProperty("--dw");
+  };
+  put(was);
+  void table.offsetWidth;
+  table.classList.remove("measuring");
+  put(end);
+}
+function shrinkTable() {
+  const table = $("table");
+  table?.classList.remove("roomy");
+  ["--side-w", "--top-w", "--pull", "--drop"].forEach((v) => table?.style.removeProperty(v));
+  $("discards")?.style.removeProperty("--dw");
 }
 
 /* Bottom sheet grabber: tap to collapse/expand, or drag it down/up. */
