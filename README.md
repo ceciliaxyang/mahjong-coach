@@ -4,17 +4,16 @@ Hong Kong style Chinese mahjong for one player against three bots (named by seat
 When one of your moves was clearly worse than the best one, the coach chathead (bottom right)
 lights up. Tap it to see why, and **Take it back** to replay the move.
 
-Will live at `ceciliayang.com/mahjong-coach`. It's a static folder inside the portfolio, with no build step.
+Live at https://ceciliayang.com/mahjong-coach (GitHub Pages from this repo's `main`: every push goes live in about a
+minute). The website is plain HTML, CSS and JS with no build step. The iPhone app wraps the same files with Capacitor.
 
 ## Run it
 
-From the portfolio root:
-
 ```bash
-npm run dev
+python3 -m http.server 3110
 ```
 
-Then open http://localhost:3000/mahjong-coach/
+Then open http://localhost:3110/
 
 ## Rules (modelled on mahjong4friends' Chinese / Hong Kong mode)
 
