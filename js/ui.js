@@ -370,11 +370,14 @@ function placeSheet() {
       const peek = Math.round(me.offsetTop + me.offsetHeight + 16);
       sheet.style.setProperty("--sheet-peek", `${peek}px`);
       document.documentElement.style.setProperty("--sheet-h", `${peek}px`);
+      growPool(peek);
     } else {
+      $("discards").style.removeProperty("--dw");
       sheet.style.removeProperty("--sheet-peek");
       document.documentElement.style.setProperty("--sheet-h", `${sheet.offsetHeight}px`);
     }
   } else if (bar.parentElement === sheet) {
+    $("discards").style.removeProperty("--dw");
     document.documentElement.classList.remove("lock-scroll");
     felt.append(bar);
     center.append(me);
@@ -382,6 +385,27 @@ function placeSheet() {
   }
 }
 PHONE.addEventListener("change", () => render());
+
+/* Phones, sheet dragged down: the discards take the biggest tile size (up to 1.8× your hand's, 48px at most) at
+   which every one of them still fits between the top of the pile and the floating buttons above the sheet.
+   Worked out from the pile's width and count, not measured, so it's right before the tiles have grown. */
+function growPool(peek) {
+  const pool = $("discards"), handTile = $("hand").querySelector(".tile"), fab = document.querySelector(".fab");
+  if (!pool || !handTile) return;
+  const cs = getComputedStyle(pool), root = getComputedStyle(document.documentElement);
+  const colGap = parseFloat(cs.columnGap) || 0, rowGap = parseFloat(cs.rowGap) || 0;
+  const tileR = parseFloat(root.getPropertyValue("--tile-r")) || 1.5, depth = parseFloat(root.getPropertyValue("--depth")) || .35;
+  const base = handTile.getBoundingClientRect().width, width = pool.clientWidth, n = pool.children.length;
+  const top = pool.getBoundingClientRect().top + scrollY;
+  const limit = innerHeight - peek - 17 - (fab ? fab.offsetHeight : 40) - 12;  // 12px clear of the buttons
+  let best = base;
+  for (let w = Math.min(base * 1.8, 48); w > base; w -= 1) {
+    const cols = Math.max(1, Math.floor((width + colGap) / (w + colGap)));
+    const rows = Math.ceil(n / cols);
+    if (top + rows * (w * (tileR + depth) + 1) + (rows - 1) * rowGap <= limit) { best = w; break; }
+  }
+  pool.style.setProperty("--dw", `${Math.floor(best)}px`);
+}
 
 /* Bottom sheet grabber: tap to collapse/expand, or drag it down/up. */
 function setSheet(collapsed) {

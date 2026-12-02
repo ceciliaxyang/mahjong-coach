@@ -309,6 +309,8 @@ span.scope { cursor: default; }
   min-height: calc(var(--dw) * (var(--tile-r) + var(--depth)) + 1px);
 }
 .discards .tile { --w: var(--dw); }
+/* --dw is a registered length so it can animate: on phones the discards grow when the sheet is dragged down */
+@property --dw { syntax: "<length>"; inherits: true; initial-value: 0px; }
 /* Autosort on: one tile per kind with a count badge */
 
 .dstack { position: relative; display: inline-flex; }
@@ -823,6 +825,11 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
   .fab { left: max(10px, env(safe-area-inset-left)); }
   .coach { right: max(10px, env(safe-area-inset-right)); }
   .bubble { right: 10px; bottom: calc(var(--sheet-h, 446px) + 17px + 64px + 8px); }
+  /* Sheet dragged down: the discards grow to fill the room it gave up (placeSheet works out the size, as big
+     as fits above the buttons) and shrink back when it comes up, in step with the sheet */
+  .discards { transition: --dw .35s var(--ease); }
+  /* the sheet is a thick material: white, just slightly see-through, blurring whatever passes behind it */
+  .sheet { background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); }
 }
 
 /* New-game transition (deal-anim.js): labels and buttons fade, real tiles hide under flying stand-ins */
