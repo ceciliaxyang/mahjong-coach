@@ -89,15 +89,15 @@ const FIGURE = (() => {
 /* Grandma: a smiling Asian grandmother in the same brush-line style and the same 80x80 box. A short silver perm,
    round gold glasses over eyes closed in a smile, rosy cheeks, pearl earrings, and a red jacket (it stands out from
    the green tiles) with a mandarin collar and two cream frog buttons. */
-const JADE = "#b8302f", JADE_D = "#8c2024", SILVER = "#dcdce2", CURL = "#9c9ca8", CREAM = "#f4e9cf";
+const JACKET = "#b8302f", JACKET_D = "#8c2024", SILVER = "#dcdce2", CURL = "#9c9ca8", CREAM = "#f4e9cf";
 const GRANDMA = (() => {
   let f = "";
   // jacket and collar
-  f += `<path d="M2 86 C6 71 16 63 30 60 L50 60 C64 63 74 71 78 86Z" fill="${JADE}"/>`;
-  f += st([[30, 61], [20, 64], [11, 71], [6, 84]], 0.5, JADE_D, 0.2, 0.4) + st([[50, 61], [60, 64], [69, 71], [74, 84]], 0.5, JADE_D, 0.2, 0.4);
+  f += `<path d="M2 86 C6 71 16 63 30 60 L50 60 C64 63 74 71 78 86Z" fill="${JACKET}"/>`;
+  f += st([[30, 61], [20, 64], [11, 71], [6, 84]], 0.5, JACKET_D, 0.2, 0.4) + st([[50, 61], [60, 64], [69, 71], [74, 84]], 0.5, JACKET_D, 0.2, 0.4);
   f += `<path d="M36.2 49 L36 57 L44 57 L43.8 49Z" fill="${SKIN}"/>`;
-  f += `<path d="M31.6 56.2 C35 59.4 45 59.4 48.4 56.2 L49.2 61.2 C45.2 64.4 34.8 64.4 30.8 61.2Z" fill="${JADE_D}"/>`;
-  f += st([[40, 63.2], [40.2, 70], [39.8, 78], [40, 86]], 0.45, JADE_D, 0.1, 0.1);
+  f += `<path d="M31.6 56.2 C35 59.4 45 59.4 48.4 56.2 L49.2 61.2 C45.2 64.4 34.8 64.4 30.8 61.2Z" fill="${JACKET_D}"/>`;
+  f += st([[40, 63.2], [40.2, 70], [39.8, 78], [40, 86]], 0.45, JACKET_D, 0.1, 0.1);
   [68.5, 76].forEach((y) => {
     f += `<rect x="35.6" y="${y - 0.9}" width="8.8" height="1.8" rx=".9" fill="${CREAM}"/><circle cx="35.4" cy="${y}" r="1.35" fill="${CREAM}"/><circle cx="44.6" cy="${y}" r="1.35" fill="${CREAM}"/>`;
   });
