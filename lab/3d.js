@@ -207,10 +207,10 @@ function dieCanvas(n) {
           // the bright band, where the green thins into the white
           float tileBand = smoothstep(${f(B.darkEnd)}, ${f(B.brightIn)}, tt) * (1.0 - smoothstep(${f(B.brightEnd)}, ${f(B.whiteIn) }, tt));
           diffuseColor.rgb = mix(green, diffuseColor.rgb, tileWhite);`)
-        // Resin lets light through: thin green glows from inside, on the rounded edges (where it's thinnest) and in
-        // the band where it meets the white. The flat back stays a deep, even green.
+        // Resin lets light through: the green glows softly from inside in the band where it thins into the white.
+        // (No glow along the rounded edges: it read as an outline drawn round every tile.)
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-          totalEmissiveRadiance += ${v3(glow)} * (tileGreen * vTileEdge * 0.28 + tileBand * 0.16);`);
+          totalEmissiveRadiance += ${v3(glow)} * tileBand * 0.16;`);
     };
     m.customProgramCacheKey = () => "resin";
     return m;
