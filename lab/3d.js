@@ -151,13 +151,13 @@ function dieCanvas(n) {
   let view = "seated";
   const placeCamera = () => { camera.position.copy(VIEWS[view][0]); camera.lookAt(VIEWS[view][1]); };
 
-  scene.add(new THREE.HemisphereLight("#ffffff", "#bdb8ae", 0.7));  // neutral light: the whites stay a cool milky white
+  scene.add(new THREE.HemisphereLight("#ffffff", "#6f6a60", 0.7));  // neutral light: the whites stay a cool milky white
   const sun = new THREE.DirectionalLight("#ffffff", 2.2);
   sun.position.set(-3, 4.2, -2.6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 15 });
-  sun.shadow.radius = 4; sun.shadow.bias = -0.0005;
+  sun.shadow.radius = 4; sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.01;  // shadows start right at the base
   scene.add(sun);
 
   // a warm beige table, darker than the tiles' white so the faces stand out
@@ -263,13 +263,49 @@ function dieCanvas(n) {
     scene.add(g);
     return g;
   }
+  /* Contact shadows: where a tile touches the table the light can't get in, so there's a thin dark band right at its
+     base that the sun's soft shadow doesn't give. Each object gets a soft dark patch on the table the shape of the face
+     it rests on, a little bigger than it, darkest at the edge it sits on; it fades out as the object lifts. */
+  const contactTex = (() => {
+    const n = 128, c = document.createElement("canvas"); c.width = c.height = n;
+    const g = c.getContext("2d"), img = g.createImageData(n, n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const u = Math.abs((x + 0.5) / n * 2 - 1), v = Math.abs((y + 0.5) / n * 2 - 1);
+      const d = Math.pow(Math.pow(u, 5) + Math.pow(v, 5), 1 / 5);  // a rounded square
+      const t = Math.min(1, Math.max(0, (d - 0.7) / 0.3)), a = 0.75 * (1 - t * t * (3 - 2 * t));
+      img.data.set([0, 0, 0, Math.round(a * 255)], (y * n + x) * 4);
+    }
+    g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    return t;
+  })();
+  const contactGeo = new THREE.PlaneGeometry(1, 1);
+  const CONTACT_GROW = 1.25;  // the patch reaches past the footprint by an eighth each side
   function addBody(mesh, desc, half, { friction = 0.55, restitution = 0.12, density = 1 } = {}) {
     const body = world.createRigidBody(desc);
     const col = RAPIER.ColliderDesc.cuboid(...half).setFriction(friction).setRestitution(restitution).setDensity(density)
       .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(25);
     world.createCollider(col, body);
-    things.push({ mesh, body });
+    const contact = new THREE.Mesh(contactGeo, new THREE.MeshBasicMaterial({ map: contactTex, color: "#2a2216", transparent: true, depthWrite: false, opacity: 0 }));
+    contact.renderOrder = -1;
+    scene.add(contact);
+    things.push({ mesh, body, half, contact });
     return body;
+  }
+  // lay a thing's contact patch under it: the face nearest the table decides its size and turn
+  const AXES = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  function placeContact(t) {
+    const q = t.mesh.quaternion;
+    AXES[0].set(1, 0, 0).applyQuaternion(q); AXES[1].set(0, 1, 0).applyQuaternion(q); AXES[2].set(0, 0, 1).applyQuaternion(q);
+    let up = 0;
+    for (let i = 1; i < 3; i++) if (Math.abs(AXES[i].y) > Math.abs(AXES[up].y)) up = i;
+    const [i, j] = [0, 1, 2].filter((a) => a !== up);
+    const lowest = t.mesh.position.y - t.half[up] * Math.abs(AXES[up].y) - t.half[i] * Math.abs(AXES[i].y) - t.half[j] * Math.abs(AXES[j].y);
+    const lift = Math.max(0, lowest);
+    t.contact.material.opacity = Math.max(0, 1 - lift / 0.12) * Math.pow(Math.abs(AXES[up].y), 3);  // fades as it lifts or tips
+    t.contact.position.set(t.mesh.position.x, 0.0015, t.mesh.position.z);
+    t.contact.rotation.set(-Math.PI / 2, Math.atan2(-AXES[i].z, AXES[i].x), 0, "YXZ");
+    t.contact.scale.set(t.half[i] * 2 * CONTACT_GROW, t.half[j] * 2 * CONTACT_GROW, 1);
   }
   const quatFromEuler = (x, y, z) => { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z)); return { x: q.x, y: q.y, z: q.z, w: q.w }; };
   function addTile(k, pos, rot = [0, 0, 0], vel = null, spin = null) {
@@ -280,7 +316,7 @@ function dieCanvas(n) {
     return addBody(m, d, [TW / 2, TT / 2, TL / 2]);
   }
   function clear() {
-    for (const t of things) { world.removeRigidBody(t.body); scene.remove(t.mesh); }
+    for (const t of things) { world.removeRigidBody(t.body); scene.remove(t.mesh); scene.remove(t.contact); }
     things.length = 0;
   }
   // the table to start from: a small pile of discards face up in the middle
@@ -321,9 +357,10 @@ function dieCanvas(n) {
       drain();
     }
     let moving = !!pushers;
-    for (const { mesh, body } of things) {
-      const p = body.translation(), q = body.rotation();
+    for (const t of things) {
+      const { mesh, body } = t, p = body.translation(), q = body.rotation();
       mesh.position.set(p.x, p.y, p.z); mesh.quaternion.set(q.x, q.y, q.z, q.w);
+      placeContact(t);
       if (!body.isSleeping() && !body.isFixed()) moving = true;
       if (p.y < -5) body.setTranslation({ x: 0, y: 1, z: 0 }, true);
     }
