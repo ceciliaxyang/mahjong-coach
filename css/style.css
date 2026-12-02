@@ -671,6 +671,9 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
 /* "2 more tiles to win" stays on one line; on narrow phones the useful-tiles count wraps instead */
 .hint-list li { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--hair); font-size: 14px; line-height: 20px; }
 .hint-list li:first-child { border-top: 0; }  /* no line straight under "Your top choices:" */
+/* the rows sit close under "Your top choices:" (it's their heading): 4px under the line, a short first row top */
+.pane-body p:has(+ .hint-list) { margin-bottom: 4px; }
+.hint-list li:first-child { padding-top: 6px; }
 .hint-list li span:nth-child(2) { font-weight: 600; white-space: nowrap; }
 .hint-list li span:last-child { color: var(--muted); text-align: right; }
 .notes { list-style: none; margin: 8px 0 0; padding: 0; }
