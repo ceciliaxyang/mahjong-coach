@@ -368,8 +368,6 @@ export function reviewAct(before, action) {
     // one reason per line, in the order of the boxes above: your tile, then the better one
     p.push(`<p class="why-head"><b>Why:</b></p><ul class="why-list"><li>${t(k)} was ${roleMine.text}.</li><li>${t(best.k)} is ${roleBest.text}.</li></ul>`);
   }
-  // a short list of the tiles you'd hope for is useful; early in a hand it's a wall of tiles, so leave it out
-  if (best.tiles.length <= 8) p.push(`<p>Throwing ${t(best.k)}, you'd hope to pick up one of these:</p>${tileStrip(best.tiles, unseen)}`);
   p.push(`<p class="tip">${bothPairs ? `Tip: you only need one pair. When you have extra, break up the one that ${worseShape ? "keeps you closest to winning" : "leaves you the most useful tiles"}.`
     : bothLone && roleBest.kind === "lone" && roleMine.kind === "lone" ? "Tip: when two tiles are both on their own, keep the one that fits more runs. Middle numbers (3 to 7) fit the most."
     : tipFor(roleBest, roleMine, before)}</p>`);
