@@ -141,7 +141,7 @@ function dieCanvas(n) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#ddd3bf");
+  scene.background = new THREE.Color("#f4f2ec");
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.55;
@@ -160,8 +160,13 @@ function dieCanvas(n) {
   sun.shadow.radius = 4; sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.01;  // shadows start right at the base
   scene.add(sun);
 
-  // a warm beige table, darker than the tiles' white so the faces stand out
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: "#c7bda9", roughness: 0.95 }));
+  // The table is exactly the page's beige: the colour itself is unlit (the lights would shift it), and a clear layer
+  // just above it catches the shadows
+  const felt = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ color: "#f4f2ec", toneMapped: false }));
+  felt.rotation.x = -Math.PI / 2;
+  felt.position.y = -0.01;
+  scene.add(felt);
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ color: "#3a3020", opacity: 0.2, depthWrite: false }));
   table.rotation.x = -Math.PI / 2;
   table.receiveShadow = true;
   scene.add(table);
