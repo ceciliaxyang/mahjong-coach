@@ -1109,6 +1109,6 @@ html, body { transition: background-color .5s ease; }
   background: radial-gradient(closest-side, rgba(40, 32, 20, .22), rgba(40, 32, 20, 0)); }
 
 /* The prompt in Instrument Serif: 24px, 18px on phones. It has one weight, so the names in it stay regular (no faux bold) */
-html body .bar .say, html body .sheet .bar .say { font-family: "Instrument Serif", Georgia, serif; font-size: 24px; line-height: 28px; font-weight: 400; letter-spacing: 0; }
+html body .bar .say, html body .sheet .bar .say { font-family: "Instrument Serif", Georgia, serif; font-size: 24px; line-height: 28px; font-weight: 400; letter-spacing: -0.2px; }
 html body .bar .say b, html body .sheet .bar .say b { font-weight: 400; }
 @media (max-width: 600px) { html body .bar .say, html body .sheet .bar .say { font-size: 18px; line-height: 22px; } }
