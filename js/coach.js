@@ -18,6 +18,8 @@ const WIND_EN = ["East", "South", "West", "North"];
 const moreTiles = (s) => `${s + 1} more tile${s === 0 ? "" : "s"}`;
 const toWin = (s) => (s < 0 ? "Winning hand" : `${moreTiles(s)} to win`);
 const needing = (s) => (s < 0 ? "nothing more: it's a winning hand" : `${moreTiles(s)} to win`);
+/* "a 6", "an 8" */
+const aNum = (n) => `${n === 8 ? "an" : "a"} ${n}`;
 const helps = (n) => `${n} useful tile${n === 1 ? "" : "s"} left`;
 
 function tileStrip(kinds, unseen) {
@@ -94,11 +96,11 @@ function roleOf(k, c, unseen) {
   const deadNote = left === 0 ? `, but those are all gone${waits.length === 1 ? goneNote(unseen, waits[0]) : ""}`
     : left <= 2 && gone > 0 ? `, and only ${COUNT[left]} ${isAre(left)} left` : "";
   const runs = waits.map((w) => [w, lo, hi].sort((a, b) => a - b).map(numOf).join("-")).join(" or ");
-  return { kind: "shape", dead: left === 0, text: `next to your ${near.map((x) => numOf(x)).join(" and ")}. It needs a ${waits.map((w) => numOf(w)).join(" or ")} to make a run${deadNote}`,
+  return { kind: "shape", dead: left === 0, text: `next to your ${near.map((x) => numOf(x)).join(" and ")}. It needs ${waits.map((w) => aNum(numOf(w))).join(" or ")} to make a run${deadNote}`,
     // for "Here's what I'd do": what would finish it, and how many of those are still out there
     // a gap or an edge (3 _ 5, 1-2 _) has one tile that fits, four copies at most; two tiles side by side have
     // two that fit. Say which, rather than "only 4 are left" when all four are still out there
-    lead: `It needs a ${waits.map((w) => numOf(w)).join(" or ")} to make a run (${runs})${left === 0 ? deadNote
+    lead: `It needs ${waits.map((w) => aNum(numOf(w))).join(" or ")} to make a run (${runs})${left === 0 ? deadNote
       : waits.length === 1 ? `. Only that one tile fits${left < 4 ? `, and ${COUNT[left]} of the four ${isAre(left)} left` : ""}`
       : left <= 2 ? `, and only ${COUNT[left]} ${isAre(left)} left` : ""}`, left };
 }
@@ -139,7 +141,7 @@ function throwReason(k, c, unseen) {
     const restTxt = rest.map(numOf).join(" and ");
     return {
       kind: "run-end",
-      text: `the end of your ${run.seq} run. Without it, your ${restTxt} can still make a run${waits.length ? ` with a ${waits.map(numOf).join(" or ")}` : ""}, and your other tiles get more chances`,
+      text: `the end of your ${run.seq} run. Without it, your ${restTxt} can still make a run${waits.length ? ` with ${waits.map((w) => aNum(numOf(w))).join(" or ")}` : ""}, and your other tiles get more chances`,
     };
   }
   if (n === 4) return { kind: "spare", text: "your fourth copy, and a group of three only needs three" };
@@ -149,7 +151,27 @@ function throwReason(k, c, unseen) {
     if (pairs > 1) return { kind: "spare", text: `one of your ${pairs} pairs, and a winning hand only needs one` };
     return { kind: "spare", text: "a pair, but your other tiles are closer to making groups, and a new pair is easy to find later" };
   }
+  // its only neighbours are already a finished run of their own (4-5-6, then an 8): it isn't waiting on anything
+  const near = isSuited(k) ? [k - 2, k - 1, k + 1, k + 2].filter((x) => x >= 0 && x < 27 && suitOf(x) === suitOf(k) && c[x]) : [];
+  const done = near.length && !runWith(k, c) && runWith(near[0], c);
+  if (done && near.every((x) => c[x] === 1 && x >= done.lo && x <= done.lo + 2)) return { kind: "spare", text: `a spare: your ${done.seq} run doesn't need it` };
   return roleOf(k, c, unseen);
+}
+
+/* Throwing the end of 5 _ 7 _ 9: two tiles could have made a run, and now only one can. Only said when the numbers
+   agree (the better throw kept both chances, yours kept one); otherwise null. */
+function lostChance(k, c, best, mine) {
+  if (!isSuited(k) || c[k] !== 1) return null;
+  for (const d of [-1, 1]) {
+    const far = k + 4 * d;
+    if (far < 0 || far > 26 || suitOf(far) !== suitOf(k)) continue;
+    const gone = k + d, still = k + 3 * d, trio = [k, k + 2 * d, far].sort((a, b) => a - b);
+    if (trio.includes(best.k) || trio.some((x) => c[x] !== 1) || c[gone] || c[still]) continue;
+    if (!best.tiles.includes(gone) || !best.tiles.includes(still) || mine.tiles.includes(gone) || !mine.tiles.includes(still)) continue;
+    const [a, b, e] = trio.map(numOf), [g, h] = [gone, still].sort((x, y) => x - y).map(numOf);
+    return `You have ${a}, ${b} and ${e}, so ${aNum(g)} or ${aNum(h)} makes a run. Without the ${numOf(k)}, only ${aNum(numOf(still))} does.`;
+  }
+  return null;
 }
 
 /* The coach's pick for your discard, shared by "Here's what I'd do" and the notes so they never disagree.
@@ -367,7 +389,7 @@ export function reviewAct(before, action) {
   } else {
     // one reason per line, in the order of the boxes above: your tile, then the better one. The helpful-tiles count
     // only when the boxes show steps to win (otherwise the box already gives it)
-    p.push(`<p class="why-head"><b>Why:</b></p><ul class="why-list"><li>${t(k)} was ${roleMine.text}.</li><li>${t(best.k)} is ${roleBest.text}.${worseShape ? ` If you throw it, there ${best.ukeire === 1 ? "is 1 tile" : `are ${best.ukeire} tiles`} that could help you win.` : ""}</li></ul>`);
+    p.push(`<p class="why-head"><b>Why:</b></p><ul class="why-list"><li>${lostChance(k, c, best, mine) || `${t(k)} was ${roleMine.text}.`}</li><li>${t(best.k)} is ${roleBest.text}.${worseShape ? ` If you throw it, there ${best.ukeire === 1 ? "is 1 tile" : `are ${best.ukeire} tiles`} that could help you win.` : ""}</li></ul>`);
   }
   p.push(`<p class="tip">${bothPairs ? `Tip: you only need one pair. When you have extra, break up the one that ${worseShape ? "keeps you closest to winning" : "leaves you the most useful tiles"}.`
     : bothLone && roleBest.kind === "lone" && roleMine.kind === "lone" ? "Tip: when two tiles are both on their own, keep the one that fits more runs. Middle numbers (3 to 7) fit the most."
