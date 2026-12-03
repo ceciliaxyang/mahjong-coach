@@ -872,6 +872,9 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
      along that edge IN FRONT of the sheet's bottom (Safari on a real iPhone looks a little above the edge, where a strip
      behind the sheet was hidden by it). It's 12px, inside the sheet's own bottom padding, and the sheet there is the
      same colour (80% white over the beige), so it can't be seen. */
+  /* Safari on a real iPhone ignored the strip and took the page's own colour, so while the sheet is up the page
+     behind everything (html) turns the sheet's colour; body keeps the beige, so nothing on screen changes. */
+  html:has(#sheet:not(.away)) { background: #fdfcfa; }
   body:has(#sheet:not(.away))::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; height: 12px; background: #fdfcfa; pointer-events: none; }  /* the sheet's own colour over the beige */
 }
 

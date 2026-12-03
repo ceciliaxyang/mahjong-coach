@@ -507,6 +507,13 @@ function setSheet(collapsed) {
    away. Past either end it stretches a little and resists. Let go and it springs open or closed, chosen by where
    it is and how fast it was moving (a flick is enough), carrying that speed into the spring. A tap toggles it.
    The floating buttons (New game, Settings, the Coach) ride along with its top edge. */
+/* Safari's bars also follow theme-color: the sheet's white while it's up on a phone, the beige otherwise */
+{
+  const sheet = $("sheet"), meta = document.querySelector('meta[name="theme-color"]');
+  const tint = () => meta.setAttribute("content", PHONE.matches && !sheet.classList.contains("away") ? "#fdfcfa" : "#f4f2ec");
+  new MutationObserver(tint).observe(sheet, { attributes: true, attributeFilter: ["class"] });
+  PHONE.addEventListener("change", tint); tint();
+}
 {
   const sheet = $("sheet"), grab = $("sheetGrab");
   const riders = () => [...document.querySelectorAll(".fab, .coach, .bubble")];
