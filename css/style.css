@@ -865,17 +865,13 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
   .table.roomy .seat-left, .table.roomy .seat-right { margin-top: var(--drop, 0px); }
   .table.roomy .seat-top .line { flex-wrap: wrap; justify-content: center; row-gap: 8px; }
   .table.roomy .seat-top .backs { order: -1; flex: 0 0 100%; justify-content: center; }
-  /* the sheet is a thick material: white, just slightly see-through (92%), blurring whatever passes behind it */
-  .sheet { background: rgba(255, 255, 255, .8); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); }
-  /* iPhone Safari colours the strip under its see-through toolbar after a solid fixed element at the screen's bottom
-     edge, and the sheet is see-through, so Safari won't carry it on. While the sheet is up, a solid white strip sits
-     along that edge IN FRONT of the sheet's bottom (Safari on a real iPhone looks a little above the edge, where a strip
-     behind the sheet was hidden by it). It's 12px, inside the sheet's own bottom padding, and the sheet there is the
-     same colour (80% white over the beige), so it can't be seen. */
-  /* Safari on a real iPhone ignored the strip and took the page's own colour, so while the sheet is up the page
-     behind everything (html) turns the sheet's colour; body keeps the beige, so nothing on screen changes. */
-  html:has(#sheet:not(.away)) { background: #fdfcfa; }
-  body:has(#sheet:not(.away))::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; height: 12px; background: #fdfcfa; pointer-events: none; }  /* the sheet's own colour over the beige */
+  /* The sheet is a thick material: 80% white, blurring whatever passes behind it. The material is its own layer
+     (::before). The sheet itself has a solid colour that's never seen (clipped to its text, under the words), because
+     iPhone Safari fills the area under its toolbar with the colour of the solid fixed element at the bottom edge;
+     see-through ones are skipped, and it falls back to body's beige. */
+  .sheet { background: #fdfcfa; -webkit-background-clip: text; background-clip: text; }
+  .sheet::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: rgba(255, 255, 255, .8); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); }
 }
 
 /* New-game transition (deal-anim.js): labels and buttons fade, real tiles hide under flying stand-ins */
