@@ -366,7 +366,7 @@ export function reviewAct(before, action) {
     p.push(`<p><b>Why:</b> ${loneWhy(best, mine, before)}</p>`);
   } else {
     // one reason per line, in the order of the boxes above: your tile, then the better one
-    p.push(`<p class="why-head"><b>Why:</b></p><ul class="why-list"><li>${t(k)} was ${roleMine.text}.</li><li>${t(best.k)} is ${roleBest.text}.</li></ul>`);
+    p.push(`<p class="why-head"><b>Why:</b></p><ul class="why-list"><li>${t(k)} was ${roleMine.text}.</li><li>${t(best.k)} is ${roleBest.text}. If you throw it, there ${best.ukeire === 1 ? "is 1 tile" : `are ${best.ukeire} tiles`} that could help you win.</li></ul>`);
   }
   p.push(`<p class="tip">${bothPairs ? `Tip: you only need one pair. When you have extra, break up the one that ${worseShape ? "keeps you closest to winning" : "leaves you the most useful tiles"}.`
     : bothLone && roleBest.kind === "lone" && roleMine.kind === "lone" ? "Tip: when two tiles are both on their own, keep the one that fits more runs. Middle numbers (3 to 7) fit the most."
