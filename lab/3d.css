@@ -21,8 +21,8 @@ body.lab3d { margin: 0; padding: calc(16px + env(safe-area-inset-top)) 16px calc
 
 /* 2: a tilting plate. The tilt comes from --rx/--ry (degrees), the light from --lx/--ly (0-100%). */
 .tiltwrap { perspective: 700px; touch-action: none; }
-.tiltplate { --rx: 0; --ry: 0; --lx: 30%; --ly: 20%; border-radius: 20px; background: #ece8de; transform: rotateX(calc(var(--rx) * 1deg)) rotateY(calc(var(--ry) * 1deg));
-  transform-style: preserve-3d; transition: transform .12s linear; box-shadow: 0 10px 30px rgba(0, 0, 0, .06) inset; }
+.tiltplate { --rx: 0; --ry: 0; --lx: 30%; --ly: 20%; border-radius: 20px; background: #f4f2ec; transform: rotateX(calc(var(--rx) * 1deg)) rotateY(calc(var(--ry) * 1deg));
+  transform-style: preserve-3d; transition: transform .12s linear; }
 .tiltplate .tile { filter: brightness(var(--tone, 1)); }
 .tiltplate .row { padding: 22px 12px 30px; }
 /* a soft contact shadow under each tile that shifts away from the light as the table tilts */
