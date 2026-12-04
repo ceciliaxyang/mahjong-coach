@@ -230,12 +230,14 @@ export async function makeTable({ game, lost }) {
     if (t.fly) {   // already on its way there: it finishes the one flight, steered if its spot has moved
       const f = t.fly; if (f.to === s.region) { const part = f.e / Math.max(.02, 1 - f.e); f.p0.x -= (T.pos.x - f.last.x) * Math.min(part, 8); f.p0.z -= (T.pos.z - f.last.z) * Math.min(part, 8); return; }
     } else if ((d < 1.5 || s.el.style.translate) && same && Math.abs(T.size - t.size) < .01) return;
+    // drawn from the wall: it just appears in its place, growing into the gap made for it (and Undo puts it straight back). The wall only counts down
+    if (s.region === "wall") { t.fly = null; return; }
+    if (from === "wall") { t.pos.copy(T.pos); t.rot.copy(T.rot); t.size = .001; t.fly = carry(t, 0, 300, s.hand ? 90 : 0, { how: "arrive", to: s.region, over: s.over }); return; }
     const lane = t.i % 3, set = /^set|box/.test(s.region) && /^box|^hand|^pile/.test(from) ? s.order % 4 : 0, moved = from === s.region, to = { to: s.region, over: s.over || was?.over || s.region === "pile" || from === "pile" };
     if (moved && same && (Math.abs(T.pos.z - t.pos.z) * K < 3 || Math.abs(T.pos.x - t.pos.x) * K < 3)) t.fly = carry(t, 0, 300, 0, { how: "slide", to: s.region, over: was.over, stays: true });
     else if (moved) t.fly = carry(t, .34 + lane * .27, 440, 0, { ...to, over: s.over, stays: true });
-    else if ((s.region === "pile" && from !== "wall") || (s.region === "box" && !s.called && from !== "hand0" && from !== "wall" && from !== "set0")) t.fly = toss(t, d, to, fresh);
-    else t.fly = carry(t, (from === "wall" || s.region === "wall" ? .5 : .36) + set * .28, from === "box" || s.called ? 520 : clamp(300 + d * .42, 340, 620), 0, to);   // (a called set moves together, each tile clear of the next)
-    if (from === "wall") t.fly.p0.y += t.size * TT;   // (taken off the top)
+    else if (s.region === "pile" || (s.region === "box" && !s.called && from !== "hand0" && from !== "set0")) t.fly = toss(t, d, to, fresh);
+    else t.fly = carry(t, .36 + set * .28, from === "box" || s.called ? 520 : clamp(300 + d * .42, 340, 620), 0, to);   // (a called set moves together, each tile clear of the next)
   }
   /* thrown: swung across and slapped down. The last part is a real landing (heap.js landings): on an edge, then flat */
   function toss(t, d, to, fresh) {
@@ -260,7 +262,8 @@ export async function makeTable({ game, lost }) {
       if (i < 0) { const u = f.t / f.rise; t.pos.y = mix(f.p0.y, y, 1 - (1 - u) * (1 - u)); t.rot.slerpQuaternions(f.q0, Q2, ease(clamp((u - .25) / .75))); } else { t.pos.y = y; t.rot.copy(Q2); }
       t.size = size * swell(t, high); f.near = i > clear;
       if (!f.hit && i >= f.drop.hit) { f.hit = true; clack(0, f.loud); if (f.mine) haptic(); f.landed?.(); }
-    } else if (f.how === "slide") { const e = f.e = ease(k); t.pos.lerpVectors(f.p0, T.pos, e); t.rot.slerpQuaternions(f.q0, to, e); t.size = mix(f.s0, T.size, e); }
+    } else if (f.how === "arrive") { const e = f.e = smoothOut(k); t.size = Math.max(.001, T.size * e); t.pos.copy(T.pos); t.pos.y -= (T.size - t.size) * TT / 2; t.rot.copy(to); }
+    else if (f.how === "slide") { const e = f.e = ease(k); t.pos.lerpVectors(f.p0, T.pos, e); t.rot.slerpQuaternions(f.q0, to, e); t.size = mix(f.s0, T.size, e); }
     else {
       const e = f.e = smooth(clamp(f.roll ? (k - .28) / .5 : (k - .2) / .6)), d = 1 - Math.min(1, (1 - k) / .22), s = mix(f.s0, T.size, e);
       t.pos.lerpVectors(f.p0, T.pos, e); t.pos.y += f.hop * Math.max(f.s0, T.size) * smooth(Math.min(1, k / .42)) * (1 - d * d);
