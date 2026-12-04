@@ -24,3 +24,4 @@ const ready = Q.has("no3d") ? Promise.resolve() : load().catch((e) => { console.
 await Promise.race([ready, new Promise((r) => setTimeout(r, 6000))]);
 root.classList.remove("wait3d");
 await import("../ui.js");
+document.getElementById("wait3d")?.remove();

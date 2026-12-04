@@ -39,6 +39,7 @@
   /* a tile you've picked up leaves its place open: tap there to put it back */
   .gl3 #hand .tile:is(.sel, .picked) { transform: none !important; background: rgba(34, 34, 34, .05) !important; }
   .gl3 .fly-shadow { display: none; }
+  body:not(.landing) #wait3d { display: none; }   /* (the name's there from the start on a first visit, while the tiles get ready) */
   .wait3d body > .page, .wait3d body > .coach { visibility: hidden; }
 </style>
 <script>document.documentElement.classList.add("wait3d");</script>
@@ -67,6 +68,7 @@
 <link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body>
+<div class="deal-layer" id="wait3d"><h1 class="landing-title">Mahjong Coach</h1></div>
 <script>
   // first visit (no saved game): hide the table from the very first paint, so it doesn't flash up before the
   // landing pile appears. ui.js / deal-anim.js take over these classes once they load (same check as ui.js load())

@@ -18,6 +18,7 @@ const Q = new URLSearchParams(location.search);
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s) => document.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const shuffled = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = (x) => x * x * x * (x * (x * 6 - 15) + 10), ease = (k) => (k < .5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2);
 const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
@@ -149,9 +150,13 @@ export async function makeTable({ game, lost }) {
   layout();
   const [RAPIER, sheet] = await Promise.all([physics, sheetReady, renderer.compileAsync(scene, camera)]);
   tex.image = sheet; tex.needsUpdate = true;
+  // (one picture drawn now, with a tile in it: a graphics chip does its last getting ready on the first one)
+  V2.set(1, 1, 1); bodies.setMatrixAt(0, new THREE.Matrix4().compose(new THREE.Vector3(), new THREE.Quaternion(), V2)); contacts.setMatrixAt(0, new THREE.Matrix4());
+  renderer.render(scene, camera); renderer.getContext().finish(); renderer.clear();
   let lang = getLang();
   const drops = landings(THREE, RAPIER);
-  let spread = scatter(TILES);
+  let spread = null;
+  const loose = () => { const wide = clamp((W / H) ** 1.1 * 1.4, .6, 2.6); if (!spread || Math.abs(spread.wide / wide - 1) > .08) spread = scatter(TILES, wide); return spread; }; loose();   // (the heap's as wide, for its depth, as the table)
 
   /* id: which of the game's tiles it is now (the last few are spare copies, for the winning tile shown twice) */
   const tiles = Array.from({ length: N }, (_, i) => ({ i, id: i < 144 ? i : `copy${i - 144}`, pos: new THREE.Vector3(), rot: new THREE.Quaternion(), size: 1, shown: false, spot: null, fly: null, heap: null, over: false, sway: 0,
@@ -170,7 +175,7 @@ export async function makeTable({ game, lost }) {
     // the latest move, first: a tile that's there isn't anywhere else. (The tile that won is in the winning hand: this is a copy)
     $$("#bar .inplay .tile").forEach((el, i) => {
       const own = el.dataset.flyId ?? el.closest("[data-unpick]")?.dataset.unpick, o = { region: "box", over: true };
-      if (announce) { const m = s.players[announce.q].melds.at(-1); put(m?.tiles[i], el, o); }
+      if (announce) { const m = s.players[announce.q].melds.at(-1); put(m?.tiles[i], el, { ...o, called: true }); }
       else if (own !== undefined) put(+own, el, o);
       else if (r) { const k = r.tile ?? null; if (k !== null) { const c = tiles[144]; setKind(c, kindOf(k)); put(c.id, el, { ...o, from: k }); } }
       else put(s.phase === "act" ? s.drawn : s.lastDiscard?.id, el, o);
@@ -225,11 +230,11 @@ export async function makeTable({ game, lost }) {
     if (t.fly) {   // already on its way there: it finishes the one flight, steered if its spot has moved
       const f = t.fly; if (f.to === s.region) { const part = f.e / Math.max(.02, 1 - f.e); f.p0.x -= (T.pos.x - f.last.x) * Math.min(part, 8); f.p0.z -= (T.pos.z - f.last.z) * Math.min(part, 8); return; }
     } else if ((d < 1.5 || s.el.style.translate) && same && Math.abs(T.size - t.size) < .01) return;
-    const lane = t.i % 3, moved = from === s.region, to = { to: s.region, over: s.over || was?.over || s.region === "pile" || from === "pile" };
-    if (moved && same && (Math.abs(T.pos.z - t.pos.z) * K < 3 || Math.abs(T.pos.x - t.pos.x) * K < 3)) t.fly = carry(t, 0, 300, 0, { how: "slide", to: s.region, over: was.over });
-    else if (moved) t.fly = carry(t, .34 + lane * .27, 440, 0, { ...to, over: s.over });
-    else if ((s.region === "pile" && from !== "wall") || (s.region === "box" && from !== "hand0" && from !== "wall" && from !== "set0")) t.fly = toss(t, d, to, fresh);
-    else t.fly = carry(t, (from === "wall" || s.region === "wall" ? .5 : .36) + (from !== "box" && s.region !== "pile" ? lane * .24 : 0), from === "box" ? 480 : clamp(300 + d * .42, 340, 620), 0, to);   // (a called set moves as one)
+    const lane = t.i % 3, set = /^set|box/.test(s.region) && /^box|^hand|^pile/.test(from) ? s.order % 4 : 0, moved = from === s.region, to = { to: s.region, over: s.over || was?.over || s.region === "pile" || from === "pile" };
+    if (moved && same && (Math.abs(T.pos.z - t.pos.z) * K < 3 || Math.abs(T.pos.x - t.pos.x) * K < 3)) t.fly = carry(t, 0, 300, 0, { how: "slide", to: s.region, over: was.over, stays: true });
+    else if (moved) t.fly = carry(t, .34 + lane * .27, 440, 0, { ...to, over: s.over, stays: true });
+    else if ((s.region === "pile" && from !== "wall") || (s.region === "box" && !s.called && from !== "hand0" && from !== "wall" && from !== "set0")) t.fly = toss(t, d, to, fresh);
+    else t.fly = carry(t, (from === "wall" || s.region === "wall" ? .5 : .36) + set * .28, from === "box" || s.called ? 520 : clamp(300 + d * .42, 340, 620), 0, to);   // (a called set moves together, each tile clear of the next)
     if (from === "wall") t.fly.p0.y += t.size * TT;   // (taken off the top)
   }
   /* thrown: swung across and slapped down. The last part is a real landing (heap.js landings): on an edge, then flat */
@@ -252,12 +257,12 @@ export async function makeTable({ game, lost }) {
       t.pos.lerpVectors(f.p0, T.pos, e);
       const high = T.pos.y - T.size * TT / 2, y = g.y * T.size + high;
       Q2.copy(T.rot).multiply(g.q);
-      if (i < 0) { const u = f.t / f.rise; t.pos.y = mix(f.p0.y, y, 1 - (1 - u) * (1 - u)); t.rot.slerpQuaternions(f.q0, Q2, ease(u)); } else { t.pos.y = y; t.rot.copy(Q2); }
+      if (i < 0) { const u = f.t / f.rise; t.pos.y = mix(f.p0.y, y, 1 - (1 - u) * (1 - u)); t.rot.slerpQuaternions(f.q0, Q2, ease(clamp((u - .25) / .75))); } else { t.pos.y = y; t.rot.copy(Q2); }
       t.size = size * swell(t, high); f.near = i > clear;
       if (!f.hit && i >= f.drop.hit) { f.hit = true; clack(0, f.loud); if (f.mine) haptic(); f.landed?.(); }
     } else if (f.how === "slide") { const e = f.e = ease(k); t.pos.lerpVectors(f.p0, T.pos, e); t.rot.slerpQuaternions(f.q0, to, e); t.size = mix(f.s0, T.size, e); }
     else {
-      const e = f.e = smooth(clamp((k - .2) / .6)), d = 1 - Math.min(1, (1 - k) / .22), s = mix(f.s0, T.size, e);
+      const e = f.e = smooth(clamp(f.roll ? (k - .28) / .5 : (k - .2) / .6)), d = 1 - Math.min(1, (1 - k) / .22), s = mix(f.s0, T.size, e);
       t.pos.lerpVectors(f.p0, T.pos, e); t.pos.y += f.hop * Math.max(f.s0, T.size) * smooth(Math.min(1, k / .42)) * (1 - d * d);
       t.rot.copy(f.q0);
       // (turned over about its long side)
@@ -305,16 +310,16 @@ export async function makeTable({ game, lost }) {
   function place() {
     // of several of a kind lying in one place, only the last to land shows
     const tops = new Map();
-    for (const t of tiles) { const s = t.spot; if (s?.stack?.length > 1 && (!t.fly || t.fly.near)) { const i = s.stack.indexOf(t.id); if (i >= (tops.get(s.el) ?? -1)) tops.set(s.el, i); } }
+    for (const t of tiles) { const s = t.spot; if (s?.stack?.length > 1 && (!t.fly || t.fly.near || t.fly.stays)) { const i = s.stack.indexOf(t.id); if (i >= (tops.get(s.el) ?? -1)) tops.set(s.el, i); } }
     for (const t of tiles) {
       const s = t.spot, f = t.fly;
       let show = t.shown && (t.heap !== null || !!f || !!s && t.T.ok);
-      t.hidden = !f && t.heap === null && !!s && (!!s.hidden || (s.stack?.length > 1 && s.stack.indexOf(t.id) !== tops.get(s.el)));
+      t.hidden = (!f || f.stays) && t.heap === null && !!s && (!!s.hidden || (s.stack?.length > 1 && s.stack.indexOf(t.id) !== tops.get(s.el)));
       if (t.hidden) show = false;
       const on = t.heap !== null || (f ? f.over ?? s?.over : s?.over) ? 1 : 0;
       M4.compose(t.pos, t.rot, sc.setScalar(show ? t.size : 0)); M4.toArray(layers[on].tile, t.i * 16);
       ax.copy(LONG).applyQuaternion(t.rot);
-      const lies = Math.abs(1 - 2 * (t.rot.x * t.rot.x + t.rot.z * t.rot.z)), c = show && lies > .9 ? Math.max(0, 1 - (t.pos.y / t.size - TT / 2) / .16) * t.size : 0;
+      const lies = Math.abs(1 - 2 * (t.rot.x * t.rot.x + t.rot.z * t.rot.z)), c = show && lies > .9 ? clamp(1 - (t.pos.y / t.size - TT / 2) / .16) * t.size : 0;
       M4.compose(V.set(t.pos.x, .002, t.pos.z), Q1.setFromAxisAngle(UP, Math.atan2(ax.x, ax.z)), sc.set(c, 1, c)); M4.toArray(layers[on].dark, t.i * 16);
       layers[1 - on].tile.fill(0, t.i * 16, t.i * 16 + 16); layers[1 - on].dark.fill(0, t.i * 16, t.i * 16 + 16);
     }
@@ -371,7 +376,7 @@ export async function makeTable({ game, lost }) {
   const until = async (yes, most) => { for (const t0 = performance.now(); !yes() && performance.now() - t0 < most;) { if (gone) throw new Error("3D stopped"); wake(); await wait(30); } if (gone) throw new Error("3D stopped"); };
   const landed = () => until(() => !tiles.some((t) => t.fly), 6000);
   // the heap in the middle of the screen, as big as fits
-  const middle = (R) => { const r = Math.min(W * .66, H * .42) / K; return { k: r / R, x: 0, z: -.05 * H / K }; };
+  const middle = ({ X, Z }) => { const k = Math.min(W * (W < 760 ? .53 : .42) / X, H * (W < 760 ? .38 : .28) / Z) / K; return { k, x: 0, z: -.07 * H / K }; };
   const view = () => { const [x0, z0] = onGround(0, 0), [x1] = onGround(W, 0), [, z1] = onGround(W, H); return { x0: (x0 - map.x) / map.k, x1: (x1 - map.x) / map.k, z0: (z0 - map.z) / map.k, z1: (z1 - map.z) / map.k }; };
 
   /* dealt as at a table: four at a time to each player in turn, three times round, then the last ones; the rest go to the wall */
@@ -409,7 +414,7 @@ export async function makeTable({ game, lost }) {
     if (hooks.afterLand) await hooks.afterLand();   // (phones: the sheet comes up under your tiles)
     // your tiles are turned up, one after another
     let n = 0;
-    for (const t of tiles.filter((t) => t.facedown && t.spot?.over && t.spot.up).sort((a, b) => a.pos.x - b.pos.x)) { t.facedown = false; aim(t); t.fly = carry(t, .32 + (n % 2) * .3, 460, n * 28, { to: t.spot.region, over: true, sound: .26, roll: true }); n++; }
+    for (const t of tiles.filter((t) => t.facedown && t.spot?.over && t.spot.up).sort((a, b) => a.pos.x - b.pos.x)) { t.facedown = false; aim(t); t.fly = carry(t, .3 + (n % 2) * .42, 500, n * 28, { to: t.spot.region, over: true, sound: .26, roll: true }); n++; }
     for (const t of tiles) t.facedown = false;
     await landed();
   }
@@ -432,13 +437,13 @@ export async function makeTable({ game, lost }) {
     if (REDUCED) { startNew(); return Promise.resolve(); }
     return play(startNew, hooks, async () => {
       if (dirty) { layout(); sync(); }
-      mode = "hold"; document.body.classList.add("dealing");
+      mode = "hold"; document.body.classList.add("dealing"); for (const t of tiles.slice(144)) { t.shown = false; t.spot = t.fly = null; }
       const tucked = hooks.beforePile?.(); await wait(140);
-      const { L, R } = spread; lean = 0; layout(); map = middle(R);
-      heap = makeHeap(THREE, RAPIER, { L, R, view });
+      lean = 0; layout(); const { L, X, Z } = loose(); map = middle(spread);
+      heap = makeHeap(THREE, RAPIER, { L, X, Z, view, quick: true });
       const free = new Set(L.keys()), out = tiles.slice(0, 144).filter((t) => t.shown && !t.hidden), inWall = tiles.slice(0, 144).filter((t) => !out.includes(t));
       const send1 = (t, i) => { free.delete(i); t.heap = i; };
-      for (const t of out.sort(() => Math.random() - .5)) {
+      for (const t of shuffled(out)) {
         let b = -1, bd = 1e9; for (const i of free) { const d = Math.hypot(map.x + L[i].x * map.k - t.pos.x, map.z + L[i].z * map.k - t.pos.z); if (d < bd) { bd = d; b = i; } }
         if (b < 0) { t.shown = false; continue; }
         send1(t, b); t.fly = carry(t, .3 + (t.i % 4) * .27, 620, Math.random() * 260, { over: true });
@@ -453,7 +458,7 @@ export async function makeTable({ game, lost }) {
       shuffleRattle(1.05, 50); wake();
       await Promise.all([landed(), tucked]);
       heap.startMixing(); shuffleRattle(1.3, 40);
-      await wait(1350); heap.stop();
+      await wait(1500); heap.stop();
     });
   }
 
@@ -467,14 +472,14 @@ export async function makeTable({ game, lost }) {
     return play(startNew, hooks, async () => {
       mode = "hold"; hooks.beforePile?.();
       await Promise.race([document.fonts.load('200px "Instrument Serif"'), wait(1500)]).catch(() => {});
-      const { L, R } = spread, edge = () => title.getBoundingClientRect().top;
-      const set = () => { pivot = [0, (edge() - H / 2) / K]; map = { k: W < 760 ? 1.62 : clamp(W / 1440, .62, 1.2) * 1.95, x: 0, z: 0 }; map.z = pivot[1] - R * map.k; };
+      layout(); const { L, X, Z } = loose(), edge = () => title.getBoundingClientRect().top;
+      const set = () => { pivot = [0, (edge() - H / 2) / K]; map = { k: W < 760 ? 1.62 : clamp(W / 1440, .62, 1.2) * 1.95, x: 0, z: 0 }; map.z = pivot[1] - Z * map.k; };
       layout(); lean = 1; set(); layout();
       const onS = (x, z, y = 0) => onScreen(map.x + x * map.k, y * map.k, map.z + z * map.k);
-      heap = makeHeap(THREE, RAPIER, { L, R, thrown: !REDUCED, view,
+      heap = makeHeap(THREE, RAPIER, { L, X, Z, thrown: !REDUCED, view,
         seen: (x, z) => { const [px, py] = onS(x, z); return px > -90 && px < W + 90 && py > -140; },
         high: (x, z) => { const top = .88 * camera.position.y / map.k; let y = 1.5; while (y < top && onS(x, z, y)[1] > -130) y += .25; return y; } });
-      const mixed = [...Array(TILES).keys()].sort(() => Math.random() - .5);   // (a fair mix, the first ones down near you)
+      const mixed = shuffled([...Array(TILES).keys()]);   // (a fair mix, the first ones down near you)
       mixed.forEach((id, i) => { setId(tiles[i], id); tiles[i].heap = i; });
       wake();
       const resize = () => { if (lean === 1) { W = document.documentElement.clientWidth; H = innerHeight; set(); wake(); } }; addEventListener("resize", resize);
@@ -482,7 +487,7 @@ export async function makeTable({ game, lost }) {
       if (gone) { page.remove(); throw new Error("3D stopped"); }
       for (const el of [btn, title]) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards" });
       heap.hurry(); body.classList.remove("landing");
-      const from = { ...map }, to = middle(R);
+      const from = { ...map }, to = middle(spread);
       await Promise.all([tween(1100, (e) => { lean = 1 - e; map = { k: mix(from.k, to.k, e), x: mix(from.x, to.x, e), z: mix(from.z, to.z, e) }; }), REDUCED ? null : until(() => heap.phase === "mix", 3000)]);
       page.remove(); heap.stop();
     });

@@ -5,8 +5,8 @@ export const TW = 0.3, TL = 0.45, TT = 0.235;
 const G = 62, STEP = 1 / 90, DROP = 52, FLIP_MS = 720, TURN = 2.2, GROUPS = 5, LAG = 0.08;
 const smooth = (x) => x * x * x * (x * (x * 6 - 15) + 10), clamp = (x) => Math.min(1, Math.max(0, x));
 
-/* nudge flat tiles ({ x, z, yaw }) apart until none touches another, and keep them within r of the middle */
-export function apart(L, r, tries) {
+/* nudge flat tiles ({ x, z, yaw }) apart until none touches another, and keep them within an oval (rx by rz) */
+export function apart(L, rx, rz, tries) {
   const GAP = 0.016, hw = TW / 2, hl = TL / 2;
   for (const p of L) { p.ux = Math.cos(p.yaw); p.uz = -Math.sin(p.yaw); }   // (across the tile; along it is (-uz, ux))
   for (let n = 0; n < tries; n++) {
@@ -22,17 +22,17 @@ export function apart(L, r, tries) {
       if (least <= 6e-4) continue;
       p.x -= nx * least / 2; p.z -= nz * least / 2; q.x += nx * least / 2; q.z += nz * least / 2; moved = true;
     }
-    if (r) for (const p of L) { const d = Math.hypot(p.x, p.z); if (d > r) { p.x *= r / d; p.z *= r / d; moved = true; } }
+    for (const p of L) { const d = Math.hypot(p.x / rx, p.z / rz); if (d > 1) { p.x /= d; p.z /= d; moved = true; } }
     if (!moved) return;
   }
 }
 
-/* places for n loose tiles, close together, none touching */
-export function scatter(n) {
-  const R = Math.sqrt(n * .42 / Math.PI), L = [];
-  for (let i = 0; i < n; i++) { const r = R * Math.sqrt((i + .5) / n), a = i * 2.39996; L.push({ x: Math.cos(a) * r + (Math.random() - .5) * .12, z: Math.sin(a) * r + (Math.random() - .5) * .12, yaw: Math.random() * Math.PI * 2 }); }
-  apart(L, R + .05, 260);
-  return { L, R: Math.max(...L.map((p) => Math.hypot(p.x, p.z))) + .27 };
+/* places for n loose tiles in an oval, close together, none touching. wide: how much wider than deep */
+export function scatter(n, wide = 1) {
+  const R = Math.sqrt(n * .52 / Math.PI), a0 = Math.sqrt(wide), X = R * a0, Z = R / a0, L = [];
+  for (let i = 0; i < n; i++) { const r = R * Math.sqrt((i + .5) / n), a = i * 2.39996; L.push({ x: Math.cos(a) * r * a0 + (Math.random() - .5) * .12, z: Math.sin(a) * r / a0 + (Math.random() - .5) * .12, yaw: Math.random() * Math.PI * 2 }); }
+  apart(L, X + .05, Z + .05, 260);
+  return { L, X: X + .32, Z: Z + .32, wide };
 }
 
 /* how a tile lands when it's put down with a slap: let go just above the table a little tipped, it hits on an edge and drops
@@ -64,7 +64,7 @@ export function landings(THREE, R, n = 8) {
 
 /* The heap itself. thrown: it starts by being spilled from overhead (high: how high a tile at x, z is let go from; seen:
    whether you can see that spot); otherwise the tiles are already lying face down, ready to mix */
-export function makeHeap(THREE, RAPIER, { L, R, thrown = false, high = null, seen = () => true, view }) {
+export function makeHeap(THREE, RAPIER, { L, X, Z, thrown = false, high = null, seen = () => true, view, quick = false }) {
   const UP = new THREE.Vector3(0, 1, 0), LONG = new THREE.Vector3(0, 0, 1), V = new THREE.Vector3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), rnd = Math.random;
   const world = new RAPIER.World({ x: 0, y: -G, z: 0 }); world.timestep = STEP;
   world.createCollider(RAPIER.ColliderDesc.cuboid(40, 1, 40).setTranslation(0, -1, 0).setFriction(0.7));
@@ -112,7 +112,7 @@ export function makeHeap(THREE, RAPIER, { L, R, thrown = false, high = null, see
       at.set(t, { x: p.x, y: p.y, z: p.z });
       Q.set(r.x, r.y, r.z, r.w); t.faceUp = V.copy(UP).applyQuaternion(Q).y > -.2; V.copy(LONG).applyQuaternion(Q);
       return { x: p.x, z: p.z, yaw: Math.atan2(V.x, V.z) }; });
-    apart(P, R - .1, 200);
+    apart(P, X - .1, Z - .1, 200);
     tiles.forEach((t, i) => { t.slot.set(P[i].x, TT / 2, P[i].z); t.q.setFromAxisAngle(UP, P[i].yaw); });
     // neighbours turn at different heights, so they're clear of each other; one lying on another goes first, and higher
     const level = new Map(), near = (t, o) => Math.min(Math.hypot(at.get(o).x - at.get(t).x, at.get(o).z - at.get(t).z), Math.hypot(o.slot.x - t.slot.x, o.slot.z - t.slot.z)) < .58;
@@ -143,7 +143,7 @@ export function makeHeap(THREE, RAPIER, { L, R, thrown = false, high = null, see
   /* hands mixing: palms pressed on the tiles, sweeping round in wide circles. Every tile stays flat on the table */
   for (let a = 0; a < 40; a++) {
     const th = a / 40 * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
-    world.createCollider(RAPIER.ColliderDesc.cuboid(R * .12, 3, 0.1).setFriction(0).setTranslation(c * (R + .1), 0, s * (R + .1)).setRotation(new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(c, s))));
+    world.createCollider(RAPIER.ColliderDesc.cuboid(Math.max(X, Z) * .12, 3, 0.1).setFriction(0).setTranslation(c * (X + .1), 0, s * (Z + .1)).setRotation(new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(c / X, s / Z))));
   }
   function startMixing() {
     phase = 'mix';
@@ -155,21 +155,21 @@ export function makeHeap(THREE, RAPIER, { L, R, thrown = false, high = null, see
     }
   }
   function sweep(h) {
-    const v = view(), x0 = Math.max(v.x0, -R), x1 = Math.min(v.x1, R), z0 = Math.max(v.z0, -R), z1 = Math.min(v.z1, R), w = x1 - x0, d = z1 - z0;
-    Object.assign(h, { t: 0, dur: 3 + rnd() * .8, turns: 1 + rnd() * .3, palm: Math.min(1.5, Math.max(.8, Math.min(w, d) * .36)), r: Math.min(w, d) * (.17 + rnd() * .05), cx: x0 + w * (h.at[0] + (rnd() - .5) * .3), cz: z0 + d * (h.at[1] + (rnd() - .5) * .4) });
+    const v = view(), x0 = Math.max(v.x0, -X), x1 = Math.min(v.x1, X), z0 = Math.max(v.z0, -Z), z1 = Math.min(v.z1, Z), w = x1 - x0, d = z1 - z0;
+    Object.assign(h, { t: 0, dur: quick ? 1.5 : 3 + rnd() * .8, turns: quick ? .8 : 1 + rnd() * .3, palm: Math.min(1.5, Math.max(.8, Math.min(w, d) * .36)), r: Math.min(w, d) * (.17 + rnd() * .05), cx: x0 + w * (h.at[0] + (rnd() - .5) * .3), cz: z0 + d * (h.at[1] + (rnd() - .5) * .4) });
   }
   function stepHands(dt) {
-    if (!hands.length) { hands = [{ at: [.27, .52], dir: 1, a: 2.4 }, { at: [.73, .6], dir: -1, a: .9 }]; hands.forEach(sweep); hands[1].t = -.25; }
+    if (!hands.length) { hands = [{ at: [.27, .52], dir: 1, a: 2.4 }, { at: [.73, .6], dir: -1, a: .9 }]; hands.forEach(sweep); hands[1].t = quick ? -.06 : -.25; }
     const P = tiles.map((t) => t.body.translation());
     for (const t of tiles) {   // tiles on the move drift towards where there's room, so they don't bunch up
-      const v = t.body.linvel(), q = P[t.i], out = Math.hypot(q.x, q.z) / R;
+      const v = t.body.linvel(), q = P[t.i], ex = q.x / X, ez = q.z / Z, out = Math.hypot(ex, ez);
       if (out > 1 && !t.lost) { t.lost = true; t.col.setEnabled(false); }
-      if (t.lost) { if (out > .94) { t.body.setLinvel({ x: -q.x / out / R * 3, y: 0, z: -q.z / out / R * 3 }, true); continue; } t.lost = false; t.col.setEnabled(true); }
+      if (t.lost) { if (out > .94) { t.body.setLinvel({ x: -ex / out * 3, y: 0, z: -ez / out * 3 }, true); continue; } t.lost = false; t.col.setEnabled(true); }
       if (Math.hypot(v.x, v.z) < .25) continue;
       let x = 0, z = 0;
       for (const o of P) { if (o === q) continue; const dx = q.x - o.x, dz = q.z - o.z, d2 = dx * dx + dz * dz; if (d2 < .81 && d2 > .001) { const d = Math.sqrt(d2), f = (1 - d / .9) / d; x += dx * f; z += dz * f; } }
       const edge = Math.max(0, out - .85) * 8;
-      t.body.setLinvel({ x: v.x + (x - q.x / R * edge) * 7 * dt, y: 0, z: v.z + (z - q.z / R * edge) * 7 * dt }, true);
+      t.body.setLinvel({ x: v.x + (x - ex * edge) * 7 * dt, y: 0, z: v.z + (z - ez * edge) * 7 * dt }, true);
     }
     for (const h of hands) {
       h.t += dt; if (h.t > h.dur + .12) sweep(h);
@@ -209,7 +209,7 @@ export function makeHeap(THREE, RAPIER, { L, R, thrown = false, high = null, see
     if (phase !== 'still') world.step();
   }
   return {
-    tiles, R, startMixing, get phase() { return phase; }, get time() { return time; },
+    tiles, startMixing, get phase() { return phase; }, get time() { return time; },
     step(dt) { for (acc += dt; acc >= STEP; acc -= STEP) sim(STEP); },
     // Start pressed while they're still falling: they're gathered up from wherever they are
     hurry() { if (phase === 'throw' && !placed) { const by = turnAt - time; turnAt = time; for (const t of tiles) t.turn -= by; } },

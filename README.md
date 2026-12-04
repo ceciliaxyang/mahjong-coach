@@ -80,3 +80,14 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'platform=iOS
 ```
 
 The app icon is a placeholder (`ios/App/App/Assets.xcassets/AppIcon.appiconset`).
+
+## The 3D version (3d.html)
+
+The same game with Mahjong Setup's solid tiles, light and motion (Three.js and Rapier). It saves to its own slot, so it
+never touches the real game. `?no3d` plays it without 3D, `?fps` shows the frame rate. The iPhone app doesn't include it.
+
+- `3d.html`: made from index.html by `sh scripts/build-3d.sh`. Run that after changing index.html or js/3d/head.html
+- `js/3d/table.js`: draws the tiles and moves them to where the page says they go
+- `js/3d/heap.js`: the physics (spilling, mixing, how a thrown tile lands)
+- `js/3d/material.js`, `js/lib/`: copied from Mahjong Setup unchanged
+- `js/ui.js` hands over to it through `in3d()`, which is always null on the ordinary page
