@@ -20,6 +20,8 @@ const TEST = QS.has("autoplay") || QS.has("sandbox");
 const KEY = TEST ? "mahjong-coach:test" : "mahjong-coach:v1";
 const $ = (id) => document.getElementById(id);
 const clone = (o) => JSON.parse(JSON.stringify(o));
+// The 3D version (3d.html, js/3d/) moves and draws the tiles itself. On the ordinary page this is always null.
+const in3d = () => (window.mahjong3d?.on ? window.mahjong3d : null);
 
 const PREFS = TEST ? "mahjong-coach:test-prefs" : "mahjong-coach:prefs";
 // noFlowers: play without the flower and season tiles (on by default; applies from the next hand dealt)
@@ -684,6 +686,7 @@ function render() {
   renderModal();
   placeSheet();
   fitLayout();
+  if (in3d()) return in3d().drawn(freshDiscards);
   // an opponent's discard that has just come into the white box (for you to call or let go) is thrown there from
   // their hand; it leaves the box for the pile later, from wherever it then is
   const ldBox = state.lastDiscard;
@@ -1413,7 +1416,7 @@ function seatTileRect(p) {
 /* A tile you pick from your hand travels up into the white box (the tile to discard, or one you're adding to a
    call): it lifts off your row in a small arc, growing to the box's size, and settles there. */
 function flyToBox(id, from, thrown = false) {
-  if (!from?.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (in3d() || !from?.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const el = document.querySelector(`#bar [data-fly-id="${id}"], #bar [data-unpick="${id}"] .tile`);
   if (!el) return;
   el.classList.remove("arrive");  // this flight replaces its little drop-in
@@ -1685,7 +1688,7 @@ async function startNextHand() {
   resultAsked = false;
   $("modal").hidden = true;
   let roundDone = false;
-  await dealAnimation(() => {
+  await (in3d()?.deal || dealAnimation)(() => {
     roundDone = (state.noFlowers = prefs.noFlowers, G.nextHand(state));
     history = []; moves = []; tookBack = 0;
     resetSheetHeight();
@@ -1710,7 +1713,7 @@ async function newGame() {
   selected = null; extra = [];
   closePane();
   render();
-  await dealAnimation(() => {
+  await (in3d()?.deal || dealAnimation)(() => {
     state = G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });
     notes = [];
     history = [];
@@ -1749,6 +1752,7 @@ document.addEventListener("pointerdown", (e) => {
 
 if (TEST) window.__mc = { tick, get state() { return state; }, get notes() { return notes; } };
 
+if (window.mahjong3d) window.mahjong3d.game = () => ({ state, announce, dealing });
 if (firstVisit && !AUTO) {
   // First visit: the tiles wait face down in the middle until you press "Start new game", then get dealt.
   // Phones: the bottom sheet starts fully off screen and only slides up as the tiles are dealt.
@@ -1758,7 +1762,7 @@ if (firstVisit && !AUTO) {
   sh.classList.add("away");
   render();
   requestAnimationFrame(() => requestAnimationFrame(() => { sh.style.transition = ""; }));
-  introDeal(() => render(), dealHooks()).then(() => { dealing = false; update(); });
+  (in3d()?.intro || introDeal)(() => render(), dealHooks()).then(() => { dealing = false; update(); });
 } else {
   update();
 }

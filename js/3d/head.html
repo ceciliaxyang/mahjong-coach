@@ -1,0 +1,40 @@
+<!-- Made from index.html by scripts/build-3d.sh: change that (or js/3d/head.html), not this page -->
+<meta name="robots" content="noindex">
+<script>
+  // This page's saves are its own. The preview site shares its storage with the real game, so every "mahjong-coach:" key
+  // is read and written as "mahjong-coach-3d:" here: the real game and its settings can't be touched. (The first time,
+  // the settings start as a copy of the real game's.)
+  (function () {
+    var REAL = "mahjong-coach:", OWN = "mahjong-coach-3d:", P = Storage.prototype;
+    try { var p = localStorage.getItem(REAL + "prefs"); if (p && localStorage.getItem(OWN + "prefs") === null) localStorage.setItem(OWN + "prefs", p); } catch (e) { /* storage unavailable */ }
+    ["getItem", "setItem", "removeItem"].forEach(function (name) {
+      var was = P[name];
+      P[name] = function (k) { var a = [].slice.call(arguments); if (String(k).indexOf(REAL) === 0) a[0] = OWN + String(k).slice(REAL.length); return was.apply(this, a); };
+    });
+  })();
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "./js/lib/three.module.min.js",
+  "three/addons/geometries/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js",
+  "rapier": "./js/lib/rapier.es.js"
+} }
+</script>
+<link rel="modulepreload" href="js/lib/three.module.min.js">
+<link rel="modulepreload" href="js/lib/rapier.es.js">
+<link rel="modulepreload" href="js/3d/material.js">
+<style>
+  /* the page's own tiles still say where each tile goes, and take the taps; the solid ones are drawn over them (js/3d/table.js) */
+  body { isolation: isolate; }
+  .t3d { position: absolute; left: 0; pointer-events: none; max-width: none; }
+  .t3d.under { z-index: -1; }
+  .t3d.over { z-index: 25; }
+  .t3d.top { z-index: 59; }
+  .gl3 :is(.seat, .discards, #hand, #meExposed, .inplay) .tile { background: none !important; box-shadow: none !important; opacity: 1 !important; animation: none !important; }
+  .gl3 :is(.seat, .discards, #hand, #meExposed, .inplay) .tile svg { visibility: hidden !important; }
+  /* a tile you've picked up leaves its place open: tap there to put it back */
+  .gl3 #hand .tile:is(.sel, .picked) { transform: none !important; background: rgba(34, 34, 34, .05) !important; }
+  .gl3 .fly-shadow { display: none; }
+  .wait3d body > .page, .wait3d body > .coach { visibility: hidden; }
+</style>
+<script>document.documentElement.classList.add("wait3d");</script>
