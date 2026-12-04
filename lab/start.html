@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f2ec">
+<title>Starting screens · Mahjong Coach</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap">
+<!-- Five ideas for the starting screen, to try on a phone. Each one leads into the real 3D game (3d.html), which is getting
+     ready underneath. The game plays in its test slot (?sandbox), so nobody's saved game is touched. -->
+<style>
+  :root { --page: #f4f2ec; --text: #222; --soft: #5f5f5f; --green: #1f4d3a; --red: #c23429; --pill: #e4e0d7; --ease: cubic-bezier(.2, .8, .2, 1); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--page); }
+  body { display: flex; flex-direction: column; height: 100dvh; color: var(--text); font: 400 16px/22px "SF Pro Display", -apple-system, Inter, system-ui, sans-serif; letter-spacing: -.2px; -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+  button { font: inherit; letter-spacing: inherit; color: inherit; border: 0; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  h1, p { margin: 0; text-wrap: balance; }
+
+  /* which idea you're looking at: a slim bar on a phone, a list beside the phone on a computer */
+  #options { flex: none; display: flex; gap: 4px; padding: calc(4px + env(safe-area-inset-top)) 10px 4px; }
+  #options button { height: 40px; min-width: 44px; padding: 0 12px; border-radius: 100px; background: none; font-size: 14px; font-weight: 500; color: var(--soft); white-space: nowrap; }
+  #options button[aria-current] { flex: 1; background: var(--pill); color: var(--text); }
+  #options button:not([aria-current]) span { display: none; }
+  #sizes { display: none; }
+  #stage { flex: 1; min-height: 0; position: relative; }
+  #phone { position: absolute; inset: 0; overflow: hidden; background: var(--page); }
+  #phone iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  @media (min-width: 900px) and (min-height: 560px) {
+    body { flex-direction: row; background: #e9e6de; }
+    #side { width: 280px; flex: none; padding: 40px 0 40px 32px; display: flex; flex-direction: column; justify-content: space-between; }
+    #options { flex-direction: column; padding: 0; }
+    #options button, #options button[aria-current] { flex: none; height: 44px; padding: 0 16px; text-align: left; font-size: 15px; }
+    #options button[aria-current] { background: #fff; }
+    #options button span { display: inline !important; }
+    #sizes { display: flex; flex-wrap: wrap; gap: 4px; }
+    #sizes button { height: 44px; padding: 0 14px; border-radius: 100px; background: none; font-size: 14px; color: var(--soft); }
+    #sizes button[aria-pressed="true"] { background: #fff; color: var(--text); }
+    #phone { inset: 50% auto auto 50%; width: var(--w); height: var(--h); border-radius: 40px; transform: translate(-50%, -50%) scale(var(--fit, 1)); box-shadow: 0 24px 70px rgba(58, 48, 32, .18); }
+  }
+
+  /* the starting screen, over the game */
+  .start { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden auto; padding: 0 18px calc(18px + env(safe-area-inset-bottom)); background: var(--page); transition: opacity .35s, transform .5s var(--ease); }
+  .start.gone { opacity: 0; pointer-events: none; }
+  .title { font: 400 clamp(46px, 15.4cqw, 66px)/1 "Instrument Serif", serif; letter-spacing: -1.6px; color: var(--green); text-align: center; }
+  .ask { font: 400 40px/1 "Instrument Serif", serif; letter-spacing: -.8px; color: var(--green); text-align: center; }
+  .small { font-size: 15px; font-weight: 500; color: var(--soft); text-align: center; }
+  .lede { font-size: 17px; line-height: 24px; text-align: center; }
+  #phone { container-type: size; }
+  .heap { flex: 1 1 0; min-height: 60px; margin: 0 -18px; background: url(start/heap.webp) top / 100% auto no-repeat; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+  .room { flex: 1 1 0; min-height: 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 6px; width: 100%; max-width: 400px; margin: 0 auto; }
+  .t { aspect-ratio: 164 / 284; padding: 0; background: url(start/tiles.webp) 0 0 / 700% 500% no-repeat; transition: transform .35s var(--ease), opacity .3s; }
+  .t.up { transform: translateY(-14px); }
+  .fall .t { animation: fall .55s var(--ease) backwards; animation-delay: calc(var(--i) * 40ms + 150ms); }
+  @keyframes fall { from { transform: translateY(-240px) rotate(-14deg); opacity: 0; } }
+  .says { display: flex; gap: 12px; align-items: flex-start; min-height: 116px; }
+  .says img { width: 44px; height: 79px; flex: none; filter: drop-shadow(0 4px 5px rgba(58, 48, 32, .22)); }
+  .says p { flex: 1; min-width: 0; padding: 13px 17px; border-radius: 20px; background: #fff; text-wrap: pretty; transition: opacity .3s; }
+  .says b { font-weight: 600; }
+  .btns { display: flex; gap: 8px; justify-content: center; min-height: 50px; }
+  .btn { height: 50px; padding: 0 24px; border-radius: 100px; background: var(--red); color: #fff; font-weight: 500; }
+  .btn.light { background: var(--pill); color: var(--text); }
+  .btn:active, .level:active { transform: scale(.97); }
+  .levels { display: flex; flex-direction: column; gap: 8px; }
+  .level { display: flex; flex-direction: column; gap: 2px; padding: 14px 20px; border-radius: 22px; background: #fff; text-align: left; font-size: 15px; line-height: 20px; color: var(--soft); }
+  .level b { font-size: 18px; line-height: 23px; font-weight: 600; color: var(--text); }
+  .wait { pointer-events: none; opacity: .6; }
+  @media (prefers-reduced-motion: reduce) { .fall .t { animation: none; } .t, .start { transition: none; } }
+  @container (max-height: 580px) { .btns { margin-top: 8px; } .heap { min-height: 0; } .room { min-height: 2px; } .ask { font-size: 34px; } .says { min-height: 100px; } }
+</style>
+</head>
+<body>
+<div id="side">
+  <nav id="options" aria-label="Starting screens"></nav>
+  <div id="sizes" role="group" aria-label="Phone size"></div>
+</div>
+<div id="stage"><main id="phone"></main></div>
+
+<script type="module">
+import { createGame, sortHands } from "../js/game.js";
+import { tileName } from "../js/tiles.js";
+
+const phone = document.getElementById("phone"), $ = (s, el = phone) => el.querySelector(s), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const COACH = '<img src="start/coach.webp" alt="Your coach">';
+const face = (k) => `background-position:${(k % 7) / 6 * 100}% ${Math.floor(k / 7) / 4 * 100}%`;
+const row = (hand, tag = "button") => hand.map((k, i) => `<${tag} class="t" ${tag === "button" ? `type="button" aria-label="${tileName(k)}"` : ""} data-i="${i}" style="${face(k)};--i:${i}"></${tag}>`).join("");
+
+/* ── the game underneath ── */
+const SLOT = "mahjong-coach-3d:test";   // (3d.html?sandbox saves here)
+let frame = null, turn = 0;
+// a fresh deal, in which you (East) hold these tiles
+function deal(hand) {
+  const s = createGame({ noFlowers: true });
+  if (hand) {
+    const n = {}, mine = hand.map((k) => k * 4 + (n[k] = (n[k] ?? -1) + 1));
+    const others = [...s.players.flatMap((p) => p.hand), ...s.wall].filter((id) => !mine.includes(id));
+    s.players.forEach((p, i) => { p.hand = i ? others.splice(0, 13) : mine; }); s.wall = others; sortHands(s);
+  }
+  return s;
+}
+function openGame(hand) {
+  frame?.remove();   // (first, so the last game can't save over this one)
+  localStorage.setItem(SLOT, JSON.stringify(deal(hand)));
+  localStorage.setItem(`${SLOT}-prefs`, JSON.stringify({ difficulty: "normal", coach: "guanyin", sound: true }));
+  localStorage.removeItem(`${SLOT}-order`);
+  frame = Object.assign(document.createElement("iframe"), { src: "../3d.html?sandbox", title: "The game", allow: "autoplay" });
+  phone.prepend(frame);
+}
+async function ready() {
+  const f = frame, t0 = performance.now();
+  for (;;) {
+    const w = f.contentWindow, d = f.contentDocument;
+    if (w?.__mc && d.querySelector("#hand .tile") && (w.mahjong3d?.on || performance.now() - t0 > 15000)) { await wait(250); return d; }
+    if (f !== frame) throw new Error("another one was picked");
+    await wait(80);
+  }
+}
+// off the starting screen and into the game
+async function enter(then) {
+  const s = $(".start"), mine = turn; s.classList.add("wait");
+  const d = await ready().catch(() => null); if (!d || mine !== turn) return;
+  s.classList.remove("wait"); s.classList.add("gone"); setTimeout(() => s.remove(), 500);
+  if (then) { await wait(450); if (mine === turn) then(d); }
+}
+// the tile you chose is thrown in the game. (The coach has already told you about it, so doesn't say it again)
+async function throwTile(d, k) {
+  const b = d.getElementById("bubble"), hush = new MutationObserver(() => { if (!b.hidden) { b.hidden = true; hush.disconnect(); } });
+  hush.observe(b, { attributes: true, attributeFilter: ["hidden"] }); setTimeout(() => hush.disconnect(), 3000);
+  [...d.querySelectorAll("#hand .tile")].find((el) => +el.dataset.id >> 2 === k)?.click();
+  await wait(650); d.querySelector('#bar [data-act="discard"]')?.click();
+}
+
+/* ── one hand, one question: the coach answers, then the game goes on from there ── */
+function quiz({ hand, top, hint, answer, share }) {
+  openGame(hand);
+  const s = screen(`${top}<div class="tiles fall">${row(hand)}</div><div class="says" style="margin-top:18px" aria-live="polite"></div><div class="btns"></div>`);
+  const says = $(".says", s), btns = $(".btns", s); let picked = null;
+  const idle = () => { picked = null; says.innerHTML = hint ? `${COACH}<p>${hint}</p>` : ""; btns.innerHTML = ""; s.querySelectorAll(".up").forEach((t) => t.classList.remove("up")); };
+  idle();
+  s.addEventListener("click", (e) => {
+    const t = e.target.closest(".t"), b = e.target.closest("[data-do]");
+    if (t && picked === null) {
+      picked = hand[+t.dataset.i]; t.classList.add("up"); $(".tiles", s).classList.remove("fall");
+      const { say, good } = answer(picked); says.innerHTML = `${COACH}<p>${say}</p>`;
+      btns.innerHTML = `${good ? "" : '<button type="button" class="btn light" data-do="back">Take it back</button>'}${good && share && navigator.share ? '<button type="button" class="btn light" data-do="share">Share this hand</button>' : ""}<button type="button" class="btn" data-do="go">Keep playing</button>`;
+    } else if (b?.dataset.do === "back") idle();
+    else if (b?.dataset.do === "share") navigator.share({ text: "Which tile would you throw?", url: location.href }).catch(() => {});
+    else if (b?.dataset.do === "go") { const k = picked; enter((d) => throwTile(d, k)); }
+  });
+}
+function screen(html, cls = "") { const s = Object.assign(document.createElement("section"), { className: `start ${cls}`, innerHTML: html }); phone.append(s); return s; }
+
+const NEAR = [1, 2, 3, 10, 10, 13, 14, 15, 20, 21, 30, 31, 31, 31];   // only the North wind is spare: without it, a 2 or 5 Bamboo wins
+const TRICKY = [1, 2, 3, 8, 8, 13, 14, 16, 23, 24, 25, 31, 31, 31];   // 5-6-8 Circles: throw the 8, and a 4 or 7 wins
+const IDEAS = [
+  ["Open on a move", () => quiz({
+    hand: NEAR, hint: "One of these doesn’t fit with the others.",
+    top: '<div class="heap"></div><p class="small" style="margin-bottom:6px">Mahjong Coach</p><h1 class="ask" style="margin-bottom:24px">Which tile would you throw?</h1>',
+    answer: (k) => k === 30 ? { good: true, say: "<b>Good throw.</b> Now a 2 or 5 Bamboo wins it." }
+      : { say: `<b>There was a better tile to throw.</b> ${k < 4 ? "That breaks up your 2‑3‑4." : k === 10 ? "That breaks up your pair." : k < 16 ? "That breaks up your 5‑6‑7." : k < 22 ? "Your 3‑4 Bamboo only needs one more." : "That breaks up your three dragons."} The North wind doesn’t fit with anything.` },
+  })],
+  ["Already dealt", async () => {
+    openGame(); const mine = turn;
+    screen('<div class="room"></div><h1 class="title">Mahjong Coach</h1><div class="room"></div>');
+    const d = await ready().catch(() => null); if (!d || mine !== turn) return;
+    // the welcome sits where the seats are shown, until you touch a tile
+    const css = d.createElement("style"), hi = d.createElement("div"), sheet = d.getElementById("sheet");
+    css.textContent = '.compass{visibility:hidden!important} .hello{position:absolute;z-index:2;left:24px;right:24px;top:34px;text-align:center;pointer-events:none;font-size:16px;line-height:22px;color:#222;text-wrap:balance} .hello b{display:block;margin-bottom:8px;font:400 38px/1 "Instrument Serif",serif;letter-spacing:-.8px;color:#1f4d3a}';
+    hi.className = "hello"; hi.innerHTML = "<b>Mahjong Coach</b>Play a hand. Your coach will point out better moves.";
+    d.head.append(css); sheet.append(hi);
+    d.getElementById("hand").addEventListener("click", () => { css.remove(); hi.remove(); }, { once: true, capture: true });
+    enter();
+  }],
+  ["Pick your level", () => {
+    openGame();
+    const s = screen(`<div class="heap"></div><h1 class="title" style="margin-bottom:20px">Mahjong Coach</h1><div class="levels">
+      <button type="button" class="level" data-level="easy"><b>I’m new</b>Easy players, and a hint to start you off</button>
+      <button type="button" class="level" data-level="normal"><b>I know the basics</b>The coach points out better moves</button>
+      <button type="button" class="level" data-level="hard"><b>Just play</b>Hard players, and help only when you ask</button></div>`);
+    s.addEventListener("click", (e) => {
+      const level = e.target.closest("[data-level]")?.dataset.level; if (!level) return;
+      enter((d) => {
+        d.querySelector(`[data-diff="${level}"]`).click();
+        if (level === "easy") d.getElementById("coach").click();
+        if (level === "hard") d.head.append(Object.assign(d.createElement("style"), { textContent: "#bubble{display:none!important}" }));
+      });
+    });
+  }],
+  ["Watch the coach", () => {
+    openGame(); const mine = turn;
+    const s = screen(`<div class="room"></div><h1 class="title">Mahjong Coach</h1><p class="lede" style="margin-top:10px">Play, and learn from every move.</p><div class="room"></div>
+      <div class="tiles" aria-hidden="true">${row(NEAR, "div")}</div><div class="says" style="margin-top:18px">${COACH}<p></p></div><div class="btns"><button type="button" class="btn">Start new game</button></div>`);
+    $(".btn", s).addEventListener("click", () => enter());
+    const T = [...s.querySelectorAll(".t")], say = $(".says p", s), put = (html) => { say.style.opacity = html ? 1 : 0; if (html) say.innerHTML = html; };
+    const away = (t, on) => { t.style.transform = on ? "translateY(-150px) rotate(-5deg)" : ""; t.style.opacity = on ? 0 : 1; };
+    const WORSE = "<b>There was a better tile to throw.</b> Your 3‑4 Bamboo only needs one more.";
+    (async () => {
+      if (REDUCED) return put(WORSE);
+      put("");
+      while (mine === turn && s.isConnected) {
+        await wait(1400); away(T[8], true); await wait(700); put(WORSE);
+        await wait(3600); away(T[8], false); put("Take it back, and throw the North wind instead.");
+        await wait(2600); away(T[10], true); await wait(500); put("<b>Good throw.</b> Now a 2 or 5 Bamboo wins it.");
+        await wait(3400); put(""); away(T[10], false);
+      }
+    })();
+  }],
+  ["Hand of the day", () => quiz({
+    hand: TRICKY, share: true,
+    top: `<div class="room"></div><p class="small">${new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p><h1 class="title" style="margin:8px 0 12px">Hand of the day</h1><p class="lede">Which tile would you throw?</p><div class="room"></div>`,
+    answer: (k) => k === 16 ? { good: true, say: "<b>That’s the best throw.</b> Now a 4 or 7 Circles wins it." }
+      : k === 13 ? { say: "<b>So close.</b> Now only a 7 Circles wins. Throw the 8 Circles and a 4 wins too." }
+      : { say: "<b>That takes you a step back.</b> Throw the 8 Circles, and a 4 or 7 Circles wins it." },
+  })],
+];
+
+/* ── picking an idea, and (on a computer) a phone size ── */
+const options = document.getElementById("options"), sizes = document.getElementById("sizes");
+options.innerHTML = IDEAS.map(([name], i) => `<button type="button" aria-label="${i + 1}. ${name}">${i + 1}<span>. ${name}</span></button>`).join("");
+function show(i) {
+  turn++; phone.querySelectorAll(".start").forEach((s) => s.remove());
+  [...options.children].forEach((b, n) => n === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
+  history.replaceState(null, "", `?${i + 1}`);
+  IDEAS[i][1]();
+}
+options.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show([...options.children].indexOf(b)); });
+
+const PHONES = [["Small", 375, 667], ["iPhone", 393, 852], ["Large", 440, 956]]; let size = 1;
+sizes.innerHTML = PHONES.map(([n]) => `<button type="button">${n}</button>`).join("");
+function fit() {
+  const [, w, h] = PHONES[size], st = phone.style;
+  st.setProperty("--w", `${w}px`); st.setProperty("--h", `${h}px`); st.setProperty("--fit", Math.min(1, (innerHeight - 40) / h));
+  [...sizes.children].forEach((b, n) => b.setAttribute("aria-pressed", n === size));
+}
+sizes.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { size = [...sizes.children].indexOf(b); fit(); } });
+addEventListener("resize", fit); fit();
+show(Math.min(IDEAS.length, Math.max(1, parseInt(location.search.slice(1), 10) || 1)) - 1);
+</script>
+</body>
+</html>
