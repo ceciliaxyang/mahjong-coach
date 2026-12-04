@@ -156,10 +156,10 @@ export function makeHeap(THREE, RAPIER, { L, X, Z, thrown = false, high = null, 
   }
   function sweep(h) {
     const v = view(), x0 = Math.max(v.x0, -X), x1 = Math.min(v.x1, X), z0 = Math.max(v.z0, -Z), z1 = Math.min(v.z1, Z), w = x1 - x0, d = z1 - z0;
-    Object.assign(h, { t: 0, dur: quick ? 1.5 : 3 + rnd() * .8, turns: quick ? .8 : 1 + rnd() * .3, palm: Math.min(1.5, Math.max(.8, Math.min(w, d) * .36)), r: Math.min(w, d) * (.17 + rnd() * .05), cx: x0 + w * (h.at[0] + (rnd() - .5) * .3), cz: z0 + d * (h.at[1] + (rnd() - .5) * .4) });
+    Object.assign(h, { t: 0, dur: quick ? 1.5 : 3 + rnd() * .8, turns: quick ? .8 : 1 + rnd() * .3, palm: Math.min(1.5, Math.max(.8, Math.min(w, d) * (quick ? .27 : .36))), r: Math.min(w, d) * (.17 + rnd() * .05), cx: x0 + w * (h.at[0] + (rnd() - .5) * .3), cz: z0 + d * (h.at[1] + (rnd() - .5) * .4) });
   }
   function stepHands(dt) {
-    if (!hands.length) { hands = [{ at: [.27, .52], dir: 1, a: 2.4 }, { at: [.73, .6], dir: -1, a: .9 }]; hands.forEach(sweep); hands[1].t = quick ? -.06 : -.25; }
+    if (!hands.length) { hands = [{ at: quick && Z > X ? [.42, .27] : [.27, .52], dir: 1, a: 2.4 }, { at: quick && Z > X ? [.58, .73] : [.73, .6], dir: -1, a: .9 }]; hands.forEach(sweep); hands[1].t = quick ? -.06 : -.25; }
     const P = tiles.map((t) => t.body.translation());
     for (const t of tiles) {   // tiles on the move drift towards where there's room, so they don't bunch up
       const v = t.body.linvel(), q = P[t.i], ex = q.x / X, ez = q.z / Z, out = Math.hypot(ex, ez);

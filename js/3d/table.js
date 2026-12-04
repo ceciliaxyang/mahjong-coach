@@ -127,7 +127,7 @@ export async function makeTable({ game, lost }) {
   const bodies = new THREE.InstancedMesh(bodyGeo, stuff.mat, N); bodies.castShadow = true; bodies.frustumCulled = false;
   // (a tile high up has no shadow yet: it grows in as the tile comes down)
   bodies.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  bodies.customDepthMaterial.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed *= 1.0 - smoothstep(1.2, 2.4, instanceMatrix[3].y);"); };
+  bodies.customDepthMaterial.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed *= 1.0 - smoothstep(2.2, 4.5, instanceMatrix[3].y);"); };
   const tex = new THREE.CanvasTexture(document.createElement("canvas")); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const faceGeo = new THREE.PlaneGeometry(TW * 0.86, TW * 0.86 * 4 / 3); faceGeo.rotateX(-Math.PI / 2); faceGeo.translate(0, TT / 2 + 0.0015, 0);
   const cells = new THREE.InstancedBufferAttribute(new Float32Array(N * 2), 2); faceGeo.setAttribute("cell", cells);
@@ -376,12 +376,13 @@ export async function makeTable({ game, lost }) {
   const until = async (yes, most) => { for (const t0 = performance.now(); !yes() && performance.now() - t0 < most;) { if (gone) throw new Error("3D stopped"); wake(); await wait(30); } if (gone) throw new Error("3D stopped"); };
   const landed = () => until(() => !tiles.some((t) => t.fly), 6000);
   // the heap in the middle of the screen, as big as fits
-  const middle = ({ X, Z }) => { const k = Math.min(W * (W < 760 ? .53 : .42) / X, H * (W < 760 ? .38 : .28) / Z) / K; return { k, x: 0, z: -.07 * H / K }; };
+  const middle = ({ X, Z }) => { const k = Math.min(W * (W < 760 ? .53 : .42) / X, H * (W < 760 ? .38 : .25) / Z) / K; return { k, x: 0, z: -.065 * H / K }; };
   const view = () => { const [x0, z0] = onGround(0, 0), [x1] = onGround(W, 0), [, z1] = onGround(W, H); return { x0: (x0 - map.x) / map.k, x1: (x1 - map.x) / map.k, z0: (z0 - map.z) / map.k, z1: (z1 - map.z) / map.k }; };
 
   /* dealt as at a table: four at a time to each player in turn, three times round, then the last ones; the rest go to the wall */
   async function dealOut(startNew, hooks) {
-    startNew(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    startNew(); $("#bubble").hidden = true;   // (anything the coach was still saying is about the last game)
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     away = hooks.sheetShift || null; rects = new Map(); layout();
     const M = read(), { state: s } = game(), lists = [0, 1, 2, 3].map((p) => [...M].filter(([, o]) => o.region === `hand${p}` || o.region === `set${p}`).map(([id]) => id));
     const groups = [];
