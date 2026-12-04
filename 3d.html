@@ -39,6 +39,9 @@
   /* a tile you've picked up leaves its place open: tap there to put it back */
   .gl3 #hand .tile:is(.sel, .picked) { transform: none !important; background: rgba(34, 34, 34, .05) !important; }
   .gl3 .fly-shadow { display: none; }
+  /* another player's set is laid down at their side before the message about it comes up (table.js: drawn) */
+  .gl3 body:not(.calling) #bar > * { transition: opacity .25s; }
+  .gl3 .calling #bar > * { opacity: 0; pointer-events: none; }
   body:not(.landing) #wait3d { display: none; }   /* (the name's there from the start on a first visit, while the tiles get ready) */
   .wait3d body > .page, .wait3d body > .coach { visibility: hidden; }
 </style>

@@ -13,7 +13,7 @@ import { haptic } from "../native.js";
 
 const K = 100;          // px to one of the scene's units, on the table (a tile at size 1 is 30px wide)
 const SIDE = 0.45;      // how much of a tile's thickness shows below it, seen from above
-const COLS = 7, ROWS = 6, FS = 4, TILES = 136, COPIES = 2, N = 144 + COPIES;
+const COLS = 7, ROWS = 6, FS = 4, TILES = 136, COPIES = 4, N = 144 + COPIES;
 const Q = new URLSearchParams(location.search);
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s) => document.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -167,6 +167,7 @@ export async function makeTable({ game, lost }) {
   tiles.forEach((t) => setId(t, t.id));
 
   /* ── where every tile belongs on the page: id → spot ── */
+  let calling = null, told = null;   // (another player's just called: their set's on its way to their side, and the message waits: drawn)
   const rows = [[], [], [], []], byName = new Map(Array.from({ length: 42 }, (_, k) => [tileName(k), k]));
   function read() {
     const g = game(); if (!g) return null;
@@ -175,7 +176,7 @@ export async function makeTable({ game, lost }) {
     // the latest move, first: a tile that's there isn't anywhere else. (The tile that won is in the winning hand: this is a copy)
     $$("#bar .inplay .tile").forEach((el, i) => {
       const own = el.dataset.flyId ?? el.closest("[data-unpick]")?.dataset.unpick, o = { region: "box", over: true };
-      if (announce) { const m = s.players[announce.q].melds.at(-1); put(m?.tiles[i], el, { ...o, called: true }); }
+      if (announce) { const c = tiles[144 + i], id = s.players[announce.q].melds.at(-1)?.tiles[i]; if (!calling && c && id !== undefined) { setKind(c, kindOf(id)); put(c.id, el, { ...o, grow: i * 50 }); } }   // (the set itself is at that player's side: these are copies)
       else if (own !== undefined) put(+own, el, o);
       else if (r) { const k = r.tile ?? null; if (k !== null) { const c = tiles[144]; setKind(c, kindOf(k)); put(c.id, el, { ...o, from: k }); } }
       else put(s.phase === "act" ? s.drawn : s.lastDiscard?.id, el, o);
@@ -223,6 +224,7 @@ export async function makeTable({ game, lost }) {
   /* ── on their way ── */
   // how a tile is picked up and carried: up first, over, then dropped the last bit, with its weight
   const carry = (from, hop, dur, delay = 0, o = {}) => ({ how: "carry", t: -delay, dur, hop, p0: from.pos.clone(), q0: from.rot.clone(), s0: from.size, e: 0, ...o });
+  const appear = (t, delay) => { t.pos.copy(t.T.pos); t.rot.copy(t.T.rot); t.size = .001; t.fly = carry(t, 0, 300, delay, { how: "arrive", to: t.spot.region, over: t.spot.over }); };
   function send(t, was, fresh) {
     const T = t.T, s = t.spot, from = was?.region;
     const d = Math.hypot(T.pos.x - t.pos.x, T.pos.z - t.pos.z) * K, same = Math.abs(T.rot.dot(t.rot)) > .9995 || (!s.up && Math.abs(Q1.copy(T.rot).multiply(HALF).dot(t.rot)) > .9995);
@@ -232,12 +234,12 @@ export async function makeTable({ game, lost }) {
     } else if ((d < 1.5 || s.el.style.translate) && same && Math.abs(T.size - t.size) < .01) return;
     // drawn from the wall: it just appears in its place, growing into the gap made for it (and Undo puts it straight back). The wall only counts down
     if (s.region === "wall") { t.fly = null; return; }
-    if (from === "wall") { t.pos.copy(T.pos); t.rot.copy(T.rot); t.size = .001; t.fly = carry(t, 0, 300, s.hand ? 90 : 0, { how: "arrive", to: s.region, over: s.over }); return; }
+    if (from === "wall") return appear(t, s.hand ? 90 : 0);
     const lane = t.i % 3, set = /^set|box/.test(s.region) && /^box|^hand|^pile/.test(from) ? s.order % 4 : 0, moved = from === s.region, to = { to: s.region, over: s.over || was?.over || s.region === "pile" || from === "pile" };
     if (moved && same && (Math.abs(T.pos.z - t.pos.z) * K < 3 || Math.abs(T.pos.x - t.pos.x) * K < 3)) t.fly = carry(t, 0, 300, 0, { how: "slide", to: s.region, over: was.over, stays: true });
     else if (moved) t.fly = carry(t, .34 + lane * .27, 440, 0, { ...to, over: s.over, stays: true });
-    else if (s.region === "pile" || (s.region === "box" && !s.called && from !== "hand0" && from !== "set0")) t.fly = toss(t, d, to, fresh);
-    else t.fly = carry(t, .36 + set * .28, from === "box" || s.called ? 520 : clamp(300 + d * .42, 340, 620), 0, to);   // (a called set moves together, each tile clear of the next)
+    else if (s.region === "pile" || (s.region === "box" && from !== "hand0" && from !== "set0")) t.fly = toss(t, d, to, fresh);
+    else t.fly = carry(t, .36 + set * .28, from === "box" ? 520 : clamp(300 + d * .42, 340, 620), 0, to);   // (a called set moves together, each tile clear of the next)
   }
   /* thrown: swung across and slapped down. The last part is a real landing (heap.js landings): on an edge, then flat */
   function toss(t, d, to, fresh) {
@@ -303,7 +305,7 @@ export async function makeTable({ game, lost }) {
       if (!s) { t.spot = t.fly = null; t.shown = false; continue; }
       if (s.from !== undefined && !t.shown) { const o = byId.get(s.from); t.pos.copy(o.pos); t.rot.copy(o.rot); t.size = o.size; }
       t.spot = s; aim(t);
-      if (first || !was || !t.T.ok) { t.fly = null; t.shown = true; } else send(t, was, fresh.find((f) => f.id === t.id));
+      if (first || !was || !t.T.ok) { t.fly = null; t.shown = true; if (s.grow !== undefined && !was && !first && !REDUCED) appear(t, s.grow); } else send(t, was, fresh.find((f) => f.id === t.id));
       t.shown = true;
     }
     first = false; fresh = [];
@@ -500,5 +502,14 @@ export async function makeTable({ game, lost }) {
   if (Q.has("debug")) window.__t3d = { tiles, read, renderer, get heap() { return heap; }, get mode() { return mode; }, get map() { return map; }, camera, stop, drops, THREE,
     // (time stepped by hand, to look at the motion frame by frame)
     tick(ms) { byHand = true; step(ms); show(0); flatten.clearRect(0, 0, under.width, under.height); flatten.drawImage(over, 0, 0); show(1); }, run() { byHand = false; last = 0; wake(); } };
-  return { deal, intro, drawn(list = []) { fresh.push(...list); dirty = true; wake(); } };
+  /* the page has been drawn again. When another player calls a set, you see it laid down at their side first; then the message says so */
+  function drawn(list = []) {
+    const a = game()?.announce || null;
+    if (a !== told) {
+      told = a; clearTimeout(calling); calling = a && !REDUCED ? setTimeout(() => { calling = null; document.body.classList.remove("calling"); dirty = true; wake(); }, 1100) : null;
+      document.body.classList.toggle("calling", !!calling);
+    }
+    fresh.push(...list); dirty = true; wake();
+  }
+  return { deal, intro, drawn };
 }
