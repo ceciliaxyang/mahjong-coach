@@ -35,6 +35,8 @@
   .tile .face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     background: linear-gradient(160deg, rgba(255,255,255,var(--tm-face-gloss)) 0%, rgba(255,255,255,0) 45%); }
   .tile canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  /* the hand and willow sit in a layer over the face that may spill past the tile's edge */
+  .tile .over { position: absolute; left: 0; top: 0; width: 100%; height: var(--h); border-radius: var(--r); pointer-events: none; }
   .mini { width: calc(320px * var(--s)); height: calc((320px * 1.463) * var(--s)); }
   .mini .tile { transform: scale(var(--s)); transform-origin: 0 0; }
   /* phones: the tiles stay pinned in one compact row at the top while the controls scroll underneath, so a
@@ -132,9 +134,16 @@
       <label class="check" style="margin:0"><input type="checkbox" data-a="loop"> Repeat</label></div>
     <label class="check"><input type="checkbox" data-a="hand"> Raise her hand</label>
     <label class="check"><input type="checkbox" data-a="willow"> Holding the willow</label>
+    <label class="check"><input type="checkbox" data-a="overflow"> Hand and willow spill past the tile</label>
     <div class="row"><span>Hand left / right</span><input type="range" data-a="dx" min="-60" max="60" step=".5"><output></output></div>
     <div class="row"><span>Hand up / down</span><input type="range" data-a="dy" min="-80" max="40" step=".5"><output></output></div>
     <div class="row"><span>Hand tilt</span><input type="range" data-a="rot" min="-30" max="30" step=".5"><output></output></div>
+    <label class="check"><input type="checkbox" data-a="halo"> Gold circle around her head</label>
+    <label class="check"><input type="checkbox" data-a="haloAlways"> Circle shown all the time</label>
+    <div class="row"><span>Circle size</span><input type="range" data-a="haloR" min="10" max="70" step=".5"><output></output></div>
+    <div class="row"><span>Circle line</span><input type="range" data-a="haloT" min=".3" max="5" step=".1"><output></output></div>
+    <div class="row"><span>Circle left / right</span><input type="range" data-a="haloX" min="-30" max="30" step=".5"><output></output></div>
+    <div class="row"><span>Circle up / down</span><input type="range" data-a="haloY" min="-40" max="30" step=".5"><output></output></div>
     <label class="check"><input type="checkbox" data-a="eyes"> Her eyes open</label>
     <div class="row"><span>How open</span><input type="range" data-a="open" min=".1" max=".6" step=".01"><output></output></div>
     <div class="row"><span>Looking</span><input type="range" data-a="look" min="-.4" max=".4" step=".01"><output></output></div>
@@ -200,7 +209,7 @@ const DEFAULTS = {
   size: 153, x: 0, y: 27, rot: 0, clip: true,   // her pick, 2026-12-05 (second round)
   mode: "strokes", secs: 6, overlap: .35, soft: 62, loop: false,
   // advice: what the Coach tile does when she has something to say (dx/dy: % of the tile, like x/y above)
-  advice: { hand: true, willow: false, dx: 4, dy: -18, rot: 0, gold: true, which: "lines", color: "#c8961e",
+  advice: { hand: true, willow: true, overflow: true, halo: true, haloAlways: false, haloR: 30, haloT: 2.4, haloX: 0, haloY: -6, dx: 4, dy: -18, rot: 0, gold: true, which: "lines", color: "#c8961e",
             glow: .6, pulse: true, secs: .8, loop: false,
             eyes: true, open: .26, look: 0 },
 };
@@ -223,10 +232,12 @@ const ctx = rawFig.getContext("2d", { willReadFrequently: true });
 // every tile face stacks: the figure; for advice, a gold glow and the gold version of the lines (faded in); the
 // hand's paper and the hand (they move together when she raises it)
 const SETS = [...document.querySelectorAll(".face canvas")].map(fig => {
-  const [glow, gold, eyes, paper, extra] = [0, 0, 0, 0, 0].map(() => document.createElement("canvas"));
-  fig.after(glow, gold, eyes, paper, extra); return { fig, glow, gold, eyes, paper, extra };
+  const [halo, glow, gold, eyes, paper, extra] = [0, 0, 0, 0, 0, 0].map(() => document.createElement("canvas"));
+  fig.before(halo); fig.after(glow, gold, eyes, paper);
+  const over = document.createElement("div"); over.className = "over"; fig.parentElement.after(over); over.append(extra);
+  return { fig, halo, glow, gold, eyes, paper, extra, over };
 });
-const LAYERS_OF = (st) => [st.fig, st.glow, st.gold, st.eyes, st.paper, st.extra];
+const LAYERS_OF = (st) => [st.halo, st.fig, st.glow, st.gold, st.eyes, st.paper, st.extra];
 const minis = SETS.slice(1).map(s => s.fig);
 const PAPER = [248, 247, 242];   // the tile face's ivory where the hand sits
 let img2 = null, buf2 = null, paperImg = null;
@@ -562,7 +573,7 @@ function render(progress, gold = false) {
   }
   ctx.putImageData(img, 0, 0);
   const main = SETS[0];
-  if (gold) { if (S.advice.gold) { engrave(rawFig, main.gold); glowInto(rawFig, main.glow); } renderEyes(); goldDirty = false; copyMinis(); return; }
+  if (gold) { if (S.advice.gold) { engrave(rawFig, main.gold); glowInto(rawFig, main.glow); } renderEyes(); renderHalo(); goldDirty = false; copyMinis(); return; }
   goldDirty = true;
   const pg = main.paper.getContext("2d"), eg = rawExtra.getContext("2d");
   pg.clearRect(0, 0, W, H);
@@ -571,7 +582,7 @@ function render(progress, gold = false) {
   eg.putImageData(img2, 0, 0);
   engrave(rawFig, main.fig);
   if (extraShown()) engrave(rawExtra, main.extra);
-  if (progress >= 1 && adviceK > 0 && (S.advice.gold || S.advice.eyes)) { clearTimeout(render.gold); render.gold = setTimeout(() => render(1, true), 120); }
+  if (progress >= 1 && ((adviceK > 0 && (S.advice.gold || S.advice.eyes || S.advice.halo)) || (S.advice.halo && S.advice.haloAlways))) { clearTimeout(render.gold); render.gold = setTimeout(() => render(1, true), 120); }
   // the small tiles each re-run the engraving filter when they change, which is what made a phone stutter: they
   // only catch up once the drawing is finished and the sliders have been still for a moment
   clearTimeout(render.later);
@@ -730,6 +741,37 @@ function buildEyes() {
   }
   eyesAlpha = out; eyesKey = key; return out;
 }
+/* ---------- the gold circle: a brushed ring behind her head, hidden where it passes behind her ----------
+   Sizes are % of the figure's width; it centres on her brows and eyes, moved by the sliders. Her outline comes
+   from the same gap-closing fill that makes the hand opaque, over all of the figure's ink. */
+let figSil = null;
+function renderHalo() {
+  const main = SETS[0], g = main.halo.getContext("2d");
+  if (!S.advice.halo) { g.clearRect(0, 0, main.halo.width, main.halo.height); return; }
+  if (!figSil) {
+    const all = new Uint8Array(W * H);
+    for (const L of data) if (L.full && !LAYERS.find(l => l.key === L.key).extra) for (let i = 0; i < all.length; i++) if (L.full[i] > all[i]) all[i] = L.full[i];
+    figSil = silhouette(all, W, H);
+  }
+  const F = data.find(L => L.key === "features"); let fx0 = W, fy0 = H, fx1 = 0, fy1 = 0;
+  for (const p of F.idx) { const x = p % W, y = (p / W) | 0; if (x < fx0) fx0 = x; if (x > fx1) fx1 = x; if (y < fy0) fy0 = y; if (y > fy1) fy1 = y; }
+  const A = S.advice, u = FIG.w / 100, cx = (fx0 + fx1) / 2 + A.haloX * u, cy = (fy0 + fy1) / 2 + A.haloY * u, R = A.haloR * u, T = A.haloT * u;
+  const col = hex(A.color);
+  const G = (i) => { let v = Math.imul(i ^ 0x27d4eb2f, 0x85ebca6b); v ^= v >>> 13; v = Math.imul(v, 0xc2b2ae35); return ((v ^ (v >>> 16)) >>> 0) / 4294967295; };
+  buf.fill(0);
+  const y0 = Math.max(0, Math.floor(cy - R - T)), y1 = Math.min(H - 1, Math.ceil(cy + R + T)), x0 = Math.max(0, Math.floor(cx - R - T)), x1 = Math.min(W - 1, Math.ceil(cx + R + T));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = y * W + x, d = Math.hypot(x - cx, y - cy), ang = Math.atan2(y - cy, x - cx);
+    // a brush ring: its weight swells and thins a little around the circle
+    const half = T / 2 * (.8 + .2 * Math.sin(ang * 2 + 1) + .08 * Math.sin(ang * 7));
+    let a = Math.max(0, Math.min(1, half + .7 - Math.abs(d - R)));
+    if (!a) continue;
+    a *= (1 - figSil[i] / 255) * (.85 + .15 * G(i));
+    if (a <= 0) continue;
+    const o = i * 4; buf[o] = col[0]; buf[o + 1] = col[1]; buf[o + 2] = col[2]; buf[o + 3] = a * 255;
+  }
+  ctx.putImageData(img, 0, 0); engrave(rawFig, main.halo);
+}
 function renderEyes() {
   const main = SETS[0], g = main.eyes.getContext("2d");
   if (!S.advice.eyes) { g.clearRect(0, 0, main.eyes.width, main.eyes.height); return; }
@@ -765,7 +807,10 @@ function place() {
     cv.dataset.fw = fw;
     Object.assign(cv.style, { width: w + "px", height: h + "px", left: "50%", top: "50%",
       transformOrigin: `${cx}px ${cy}px`, transform: cv.dataset.base });
-    face.style.overflow = S.clip ? "hidden" : "visible";
+    // spilling: past the top and sides, but cut at the tile's bottom edge, so the hand comes up from inside it
+    if (face.classList.contains("over")) { const spill = !S.clip || S.advice.overflow;
+      face.style.overflow = spill ? "visible" : "hidden"; face.style.clipPath = spill && S.clip ? "inset(-300% -300% 0 -300%)" : "none"; }
+    else face.style.overflow = S.clip ? "hidden" : "visible";
     if (SETS.some(st => st.extra === cv)) cv.style.display = extraShown() ? "" : "none";
     if (isPaper) cv.style.display = handShown() ? "" : "none";
   }
@@ -790,12 +835,13 @@ function applyAdvice(now = performance.now()) {
     // gold: the gold lines fade in over the normal ones; the glow breathes while she has advice
     const g = A.gold ? smooth(k) : 0, breathe = A.pulse ? .78 + .22 * Math.sin(now / 1000 * Math.PI * 2 / 2.4) : 1;
     st.gold.style.opacity = g; st.glow.style.opacity = g * A.glow * breathe;
+    st.halo.style.opacity = A.halo ? (A.haloAlways ? 1 : smooth(k)) : 0;
     st.eyes.style.opacity = A.eyes ? smooth(Math.max(0, Math.min(1, (k - .25) / .5))) : 0;   // they open a beat after the rest starts
   }
 }
 function setAdvice(on) {
   adviceTo = on ? 1 : 0; $("advise").textContent = on ? "Back to quiet" : "Show advice";
-  if (on && (S.advice.gold || S.advice.eyes) && goldDirty) render(1, true);
+  if (on && (S.advice.gold || S.advice.eyes || S.advice.halo) && goldDirty) render(1, true);
   cancelAnimationFrame(adviceRaf);
   let last = performance.now();
   const step = (now) => {
@@ -873,7 +919,7 @@ function bind() {
     });
   }
   $("play").onclick = play; $("big").onclick = play;
-  const afmt = { open: v => Math.round(v * 100) + "%", look: v => (v > 0 ? "right " : v < 0 ? "left " : "") + Math.round(Math.abs(v) * 100) + "%", dx: v => v + "%", dy: v => v + "%", rot: v => v + "°", glow: v => Math.round(v * 100) + "%", secs: v => v + "s", color: v => v };
+  const afmt = { haloR: v => v + "%", haloT: v => v + "%", haloX: v => v + "%", haloY: v => v + "%", open: v => Math.round(v * 100) + "%", look: v => (v > 0 ? "right " : v < 0 ? "left " : "") + Math.round(Math.abs(v) * 100) + "%", dx: v => v + "%", dy: v => v + "%", rot: v => v + "°", glow: v => Math.round(v * 100) + "%", secs: v => v + "s", color: v => v };
   document.querySelectorAll("[data-a]").forEach(el => {
     const k = el.dataset.a, out = el.parentElement.querySelector("output");
     const show = () => { if (el.type === "checkbox") el.checked = S.advice[k]; else el.value = S.advice[k]; if (out && afmt[k]) out.textContent = afmt[k](S.advice[k]); };
@@ -882,8 +928,9 @@ function bind() {
       S.advice[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value; show(); save();
       if (k === "loop") return setAdviceLoop();
       if (["hand", "willow"].includes(k)) { plan(); place(); still(); return; }
-      if (["which", "color", "open", "look"].includes(k)) { goldDirty = true; if (adviceK > 0) render(1, true); return; }
-      if ((k === "gold" || k === "eyes") && el.checked && adviceK > 0) render(1, true);
+      if (k === "overflow") { place(); return; }
+      if (["which", "color", "open", "look", "haloR", "haloT", "haloX", "haloY"].includes(k)) { goldDirty = true; if (adviceK > 0 || S.advice.haloAlways) render(1, true); return; }
+      if (["gold", "eyes", "halo", "haloAlways"].includes(k) && el.checked && (adviceK > 0 || S.advice.haloAlways)) render(1, true);
       applyAdvice(); if (adviceK > 0) setAdvice(adviceTo === 1);
     });
   });
