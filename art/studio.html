@@ -166,16 +166,16 @@ const LAYERS = [
   { key: "fill",    name: "Hair fill",    src: "sketch/layer-fill.webp" },
 ];
 const DEFAULTS = {
-  layers: { lines: { weight: -1.9, on: true, color: "#1d8a64", opacity: 1, anim: "strokes" },
-            features: { weight: 0, weight_frame: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
+  layers: { lines: { weight: 2.4, on: true, color: "#00803d", opacity: 1, anim: "strokes" },
+            features: { weight: .2, weight_frame: .2, on: true, color: "#111111", opacity: 1, anim: "strokes" },
             accents: { weight: 1.2, on: true, color: "#c8141c", opacity: 1, anim: "strokes" },
             hand: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
             willow: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
-            strands: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
+            strands: { weight: 3, on: true, color: "#111111", opacity: 1, anim: "strokes" },
             fill: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "fade" } },
   effect: "engraved", depth: 1.2, shadow: .55, grain: .25,
-  size: 153, x: 0, y: 27, rot: 0, clip: true,   // her pick, 2026-12-05
-  mode: "strokes", secs: 6, overlap: .35, soft: 18, loop: false,
+  size: 153, x: 0, y: 27, rot: 0, clip: true,   // her pick, 2026-12-05 (second round)
+  mode: "strokes", secs: 6, overlap: .35, soft: 62, loop: false,
 };
 const STORE = "guanyin-studio-v2";
 let S = load();
