@@ -543,6 +543,28 @@ span.scope { cursor: default; }
 .coach.has-note .ct-glow { opacity: 1; animation: ctBreathe 2.4s ease-in-out infinite; }
 @media (hover: hover) { .coach:hover .ct-glow { opacity: 1; } }
 .coach:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 10px; }
+/* Guanyin with advice (js/coach-art.js coachTileHtml, tuned in art/studio.html): every picture spans the same frame,
+   360 of the sketch's px past the tile's 684 x 1026 on each side */
+.gya img { position: absolute; left: -52.63%; top: -35.09%; width: 205.26%; height: 170.18%; max-width: none; pointer-events: none; user-select: none; }
+.gya .gya-part, .ct-hand, .ct-halo-out { position: absolute; inset: 0; pointer-events: none; }
+.ct-hand, .ct-halo-out { left: 0; top: 0; width: var(--w); height: calc(var(--w) * 1.5); }
+.ct-hand { clip-path: inset(-300% -300% 0 -300%); }   /* the hand spills past the top and sides, never below the tile */
+.gya .ct-face { overflow: hidden; }
+.gya-halo, .gya-gold-body, .gya-gold-head, .gya-glow, .gya-eyes, .gya-hand { opacity: 0; transition: opacity .8s ease; }
+.gya-eyes { transition: opacity .4s ease; }
+.gya-hand { opacity: 0; transform: translate(0, 40%); transition: transform .8s cubic-bezier(.34, 1.4, .64, 1), opacity .3s ease; }
+.gya-body, .gya-head { transition: transform .8s ease; }
+.gya-head { transform-origin: 45.8% 72.2%; }   /* her neck */
+.coach.has-note .gya-halo, .coach.has-note .gya-gold-body, .coach.has-note .gya-gold-head { opacity: 1; }
+.coach.has-note .gya-eyes { opacity: 1; transition-delay: .2s; }
+.coach.has-note .gya-glow { opacity: .6; animation: gyaGlow 2.4s ease-in-out .8s infinite; }
+.coach.has-note .gya-hand { opacity: 1; transform: translate(3.9%, -16%); }
+.coach.has-note .gya-body { transform: translateY(-.44%); }
+.coach.has-note .gya-head { transform: translateY(-1.5%) rotate(2deg); }
+/* with advice, her halo takes the place of the warm glow behind the tile (it still shows on hover) */
+.coach.has-note .gya .ct-glow { opacity: 0; animation: none; }
+@keyframes gyaGlow { 0%, 100% { opacity: .6; } 50% { opacity: .47; } }
+@media (prefers-reduced-motion: reduce) { .gya-part { transition: none; } .coach.has-note .gya-glow { animation: none; } }
 @keyframes ctFloat { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-3px) rotate(-5deg); } }
 @keyframes ctShadow { 0%, 100% { transform: scaleX(1); opacity: .55; } 50% { transform: scaleX(.82); opacity: .35; } }
 @keyframes ctBreathe { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.08); } }

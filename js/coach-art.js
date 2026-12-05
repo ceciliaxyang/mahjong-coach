@@ -177,11 +177,25 @@ function guanyinSvg(cls, viewBox, haloR = 33, haloY = 30, haloK = 1, figureName 
    itself (two edge layers for its thickness, and the face). Sizes and motion are in the CSS (.coach-tile). */
 export function coachTileHtml() {
   // the "Coach" label sits on the tile's face, over the bottom of her robe (it's also the button's name)
-  return `<span class="coach-tile">
+  if (who === "grandma") return `<span class="coach-tile">
     <span class="ct-glow"></span><span class="ct-shadow"></span>
     <span class="ct-body"><span class="ct-rim"></span><span class="ct-edge"></span><span class="ct-face">${guanyinSvg("gy", "12 6 56 68", 0, 30, 1, who, "tile")}</span><span class="ct-label">Coach</span></span>
   </span>`;
+  // Guanyin in layers, for when she has advice (css/style.css, .coach.has-note): a gold halo behind her head (one
+  // copy inside the face, one outside the tile so it spills past it), her body and head as separate pieces (the
+  // head tilts and lifts a little), her lines turning gold over a soft glow, her eyes opening, and her hand rising
+  // from below holding a willow branch. Each piece is a picture from the studio, all in the same frame.
+  const im = (n, c = "") => `<img class="gya-${n}${c}" src="${ADVICE}${n}.png?v=${ADVICE_V}" alt="" draggable="false">`;
+  return `<span class="coach-tile gya">
+    <span class="ct-glow"></span><span class="ct-shadow"></span>
+    <span class="ct-body"><span class="ct-halo-out">${im("halo")}</span><span class="ct-rim"></span><span class="ct-edge"></span>
+      <span class="ct-face">${im("halo")}<span class="gya-part gya-body">${im("fig-body")}${im("glow")}${im("gold-body")}</span><span class="gya-part gya-head">${im("fig-head")}${im("gold-head")}${im("eyes")}</span></span>
+      <span class="ct-hand"><span class="gya-part gya-hand">${im("hand")}</span></span><span class="ct-label">Coach</span></span>
+  </span>`;
 }
+// the advice pictures: baked from art/studio.html, each 1404 x 1746 of the sketch's pixels (at .4), reaching 360
+// past the tile's frame (SKETCH_FRAMES.tile) on every side
+const ADVICE = new URL("../img/guanyin-advice/", import.meta.url).href, ADVICE_V = 1;
 
 /* The earlier pill figure (no longer used by the button). */
 export function coachAvatarHtml() {
