@@ -246,16 +246,19 @@ const ctx = rawFig.getContext("2d", { willReadFrequently: true });
 // hand's paper and the hand (they move together when she raises it)
 const SETS = [...document.querySelectorAll(".face canvas")].map(fig => {
   const mk = () => document.createElement("canvas"), div = (c) => { const d = document.createElement("div"); d.className = c; return d; };
-  let [halo, glow, gold, eyes, paper, extra, haloOut] = [0, 0, 0, 0, 0, 0, 0].map(mk);
+  let [halo, glow, gold, eyes, paper, extra, haloOut, back] = [0, 0, 0, 0, 0, 0, 0, 0].map(mk);
   // The figure's layers are drawn into off-screen sources (the main tile only); each tile shows them twice,
   // split in the pixels (not with CSS masks, which Safari on iPhone stopped repainting): the body, cut off
   // above the neck, and the head, fading out across the neck, which can tilt and lift.
   const face = fig.parentElement, body = div("part body"), head = div("part head");
-  const bodyCv = [fig, glow, gold, eyes], headCv = bodyCv.map(() => mk());
+  // back: an ivory backing over her whole outline, so nothing behind her (the halo) shows through her
+  const bodyCv = [back, fig, glow, gold, eyes], headCv = bodyCv.map(() => mk());
+  [glow, gold, eyes].forEach(cv => cv.style.opacity = 0);   // advice-only, hidden until advice says otherwise
   face.append(halo, body, head, paper); body.append(...bodyCv); head.append(...headCv);
-  const src = bodyCv.map(() => mk()); [fig, glow, gold, eyes] = src;
+  const src = bodyCv.map(() => mk()); [back, fig, glow, gold, eyes] = src;
+  headCv.slice(2).forEach(cv => cv.style.opacity = 0);
   const haloOver = div("over halo-over"), over = div("over"); face.after(haloOver, over); haloOver.append(haloOut); over.append(extra);
-  return { fig, halo, haloOut, glow, gold, eyes, paper, extra, over, body, head, bodyCv, headCv, src };
+  return { fig, back, halo, haloOut, glow, gold, eyes, paper, extra, over, body, head, bodyCv, headCv, src };
 });
 // what place() sizes and positions: what each tile shows, and the main tile's sources
 const LAYERS_OF = (st) => [st.halo, st.haloOut, ...st.bodyCv, ...st.headCv, st.paper, st.extra];
@@ -629,14 +632,14 @@ function render(progress, gold = false) {
   }
   ctx.putImageData(img, 0, 0);
   const main = SETS[0];
-  if (gold) { if (S.advice.gold) { engrave(rawFig, main.gold); glowInto(rawFig, main.glow); } renderEyes(); renderHalo(); goldDirty = false; syncClones(); copyMinis(); return; }
+  if (gold) { if (S.advice.gold) { engrave(rawFig, main.gold); glowInto(rawFig, main.glow); } const eyesNow = adviceTo > 0 || adviceK > 0; if (eyesNow) renderEyes(); else clearEyes(); renderHalo(); goldDirty = !eyesNow; syncClones(); copyMinis(); return; }
   goldDirty = true;
   const pg = main.paper.getContext("2d"), eg = rawExtra.getContext("2d");
   pg.clearRect(0, 0, W, H);
   if (paperK > 0) { pg.putImageData(paperImg, 0, 0); if (paperK < 1) { pg.globalCompositeOperation = "destination-in";
     pg.fillStyle = `rgba(0,0,0,${paperK})`; pg.fillRect(0, 0, W, H); pg.globalCompositeOperation = "source-over"; } }
   eg.putImageData(img2, 0, 0);
-  engrave(rawFig, main.fig); syncClones();
+  engrave(rawFig, main.fig); renderBacking(); syncClones();
   if (extraShown()) engrave(rawExtra, main.extra);
   if (progress >= 1 && ((adviceK > 0 && (S.advice.gold || S.advice.eyes || S.advice.halo)) || (S.advice.halo && S.advice.haloAlways))) { clearTimeout(render.gold); render.gold = setTimeout(() => render(1, true), 120); }
   // the small tiles each re-run the engraving filter when they change, which is what made a phone stutter: they
@@ -810,7 +813,7 @@ function renderHalo() {
   if (!figSil) {
     const all = new Uint8Array(W * H);
     for (const L of data) if (L.full && !LAYERS.find(l => l.key === L.key).extra) for (let i = 0; i < all.length; i++) if (L.full[i] > all[i]) all[i] = L.full[i];
-    figSil = silhouette(all, W, H);
+    figSil = hull(all, W, H);
   }
   // her head: across, the face outline's middle; down, halfway from the top of her hair to her chin
   const bb = (key) => { const L = data.find(L => L.key === key), b = [W, H, 0, 0]; if (L) for (const p of L.idx) { const x = p % W, y = (p / W) | 0;
@@ -834,19 +837,47 @@ function renderHalo() {
     const o = i * 4; buf[o] = col[0]; buf[o + 1] = col[1]; buf[o + 2] = col[2]; buf[o + 3] = a * 255;
   }
   ctx.putImageData(img, 0, 0); engrave(rawFig, haloTmp);
-  // split: inside the tile it's behind her (hidden within her outline); outside it spills freely
+  // split: inside the tile it sits behind her (her ivory backing covers it); outside it spills freely
   const w = haloTmp.width, h = haloTmp.height, src = haloTmp.getContext("2d").getImageData(0, 0, w, h), sc = W / w;
   const inn = new ImageData(w, h), out = new ImageData(w, h), spill = S.clip && A.haloSpill;
   for (let ey = 0; ey < h; ey++) for (let ex = 0; ex < w; ex++) {
     const o = (ey * w + ex) * 4, a = src.data[o + 3]; if (!a) continue;
     const px = Math.min(W - 1, Math.round(ex * sc)), py = Math.min(H - 1, Math.round(ey * sc)), [X, Y] = tileXY(px, py);
-    const inside = !S.clip || inTile(X, Y), keep = inside ? 1 - figSil[py * W + px] / 255 : (spill ? 1 : 0), dst = inside ? inn : out;
+    const inside = !S.clip || inTile(X, Y), keep = inside ? 1 : (spill ? 1 : 0), dst = inside ? inn : out;
     if (!keep) continue;
     dst.data[o] = src.data[o]; dst.data[o + 1] = src.data[o + 1]; dst.data[o + 2] = src.data[o + 2]; dst.data[o + 3] = a * keep;
   }
   for (const [cv, im] of [[main.halo, inn], [main.haloOut, out]]) { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cv.getContext("2d").putImageData(im, 0, 0); }
 }
 const haloTmp = document.createElement("canvas");
+function clearEyes() { const e = SETS[0].eyes; e.getContext("2d").clearRect(0, 0, e.width, e.height); }
+// her whole outline, solid: each pixel between her leftmost and rightmost ink on its row and between her
+// topmost and bottommost ink in its column (her veil is open at the sides, so a flood fill leaks into it)
+function hull(a, iw, ih) {
+  const L = new Int32Array(ih).fill(iw), R = new Int32Array(ih).fill(-1), T = new Int32Array(iw).fill(ih), B = new Int32Array(iw).fill(-1);
+  for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) if (a[y * iw + x] > 40) {
+    if (x < L[y]) L[y] = x; if (x > R[y]) R[y] = x; if (y < T[x]) T[x] = y; if (y > B[x]) B[x] = y; }
+  const out = new Uint8Array(iw * ih);
+  for (let y = 0; y < ih; y++) for (let x = L[y]; x <= R[y]; x++) if (y >= T[x] && y <= B[x]) out[y * iw + x] = 255;
+  return out;
+}
+// the backing: the tile face's own ivory (its gradient runs from white at the top to #eeede6 at the bottom),
+// at half resolution, so it can't be told from the tile but hides what's behind her
+let backKey = "";
+function renderBacking() {
+  const main = SETS[0], cv = main.back;
+  if (!figSil) { const all = new Uint8Array(W * H);
+    for (const L of data) if (L.full && !LAYERS.find(l => l.key === L.key).extra) for (let i = 0; i < all.length; i++) if (L.full[i] > all[i]) all[i] = L.full[i];
+    figSil = hull(all, W, H); }
+  const key = [W, H, S.size, S.x, S.y, S.rot].join(); if (key === backKey && cv.width) return; backKey = key;
+  const w = Math.round(W / 2), h = Math.round(H / 2); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const g = cv.getContext("2d"), im = g.createImageData(w, h), d = im.data, top = [255, 255, 255], bot = [0xee, 0xed, 0xe6];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const px = Math.min(W - 1, x * 2), py = Math.min(H - 1, y * 2); if (!figSil[py * W + px]) continue;
+    const t = Math.max(0, Math.min(1, tileXY(px, py)[1] / 1.333)), o = (y * w + x) * 4;
+    d[o] = top[0] + (bot[0] - top[0]) * t; d[o + 1] = top[1] + (bot[1] - top[1]) * t; d[o + 2] = top[2] + (bot[2] - top[2]) * t; d[o + 3] = 255; }
+  g.putImageData(im, 0, 0);
+}
 function renderEyes() {
   const main = SETS[0], g = main.eyes.getContext("2d");
   if (!S.advice.eyes) { g.clearRect(0, 0, main.eyes.width, main.eyes.height); return; }
@@ -923,7 +954,7 @@ function applyAdvice(now = performance.now()) {
     st.paper.style.opacity = st.extra.style.opacity = shownHand;
     // gold: the gold lines fade in over the normal ones; the glow breathes while she has advice
     const g = A.gold ? smooth(k) : 0, breathe = A.pulse ? .78 + .22 * Math.sin(now / 1000 * Math.PI * 2 / 2.4) : 1;
-    const op = [1, g * A.glow * breathe, g, A.eyes ? smooth(Math.max(0, Math.min(1, (k - .25) / .5))) : 0];   // the eyes open a beat after the rest starts
+    const op = [1, 1, g * A.glow * breathe, g, A.eyes ? smooth(Math.max(0, Math.min(1, (k - .25) / .5))) : 0];   // the eyes open a beat after the rest starts
     op.forEach((o, i) => { st.bodyCv[i].style.opacity = st.headCv[i].style.opacity = o; });
     st.halo.style.opacity = st.haloOut.style.opacity = A.halo ? (A.haloAlways ? 1 : smooth(k)) : 0;
     // she moves a little: the head tilts about her neck and lifts, the whole figure rises
@@ -943,6 +974,7 @@ function setAdvice(on) {
     applyAdvice(now);
     // keep going while moving, and while the glow breathes
     if (adviceK !== adviceTo || (adviceK > 0 && S.advice.pulse && S.advice.gold)) adviceRaf = requestAnimationFrame(step);
+    else if (adviceK === 0) { clearEyes(); goldDirty = true; syncClones(SETS); }   // quiet again: her eyes are closed, not just faded out
   };
   adviceRaf = requestAnimationFrame(step);
 }
