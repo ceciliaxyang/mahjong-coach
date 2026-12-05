@@ -1,4 +1,10 @@
-// The coach: Guanyin (v2), after traditional gongbi paintings. A white hood over black hair, a small gold crown,
+// The coach: Guanyin (v3) is Cecilia's own brush drawing (art/sketch, tuned in art/studio.html), baked with its
+// engraving into img/guanyin-sketch.png: 1000 x 750, the sketch's 2000 x 1500 canvas at half size. SKETCH_FRAMES
+// say which part of that canvas each place shows, in the sketch's own pixels.
+// The drawn-in-code v2 below is no longer shown for Guanyin (Grandma still uses this code); it's kept in
+// coach-art-guanyin-v2.js too.
+//
+// v2, after traditional gongbi paintings. A white hood over black hair, a small gold crown,
 // a full face with downcast eyes, and fine blue-grey lines that taper like real brush strokes (drawn thick
 // enough to read at button size). A gold halo glows behind her only when the coach has something to say.
 // The first portrait is kept in coach-art-guanyin-v1.js.
@@ -137,17 +143,31 @@ const GRANDMA = (() => {
   return f;
 })();
 
+const SKETCH = new URL("../img/guanyin-sketch.png", import.meta.url).href;
+const SKETCH_FRAMES = {
+  tile: "660 77 684 1026",      // the Coach tile (2:3): as framed in the studio, head near the top, robe below
+  portrait: "450 110 1000 1000", // the coach panel: head and shoulders
+  icon: "685 360 520 520",       // Settings → Coach: her face
+  og: "640 110 720 920",         // the link preview's tile
+};
+const SKETCH_HEAD = [950, 560];  // where her head is, for the halo
+
 // gradients are referenced by id, so each drawing on the page gets its own
 let uid = 0;
 // who the coach is: "guanyin" (the default) or "grandma" (Settings → Coach)
 let who = "guanyin";
 export function setCoachFigure(name) { who = name === "grandma" ? "grandma" : "guanyin"; }
-function guanyinSvg(cls, viewBox, haloR = 33, haloY = 30, haloK = 1, figureName = who) {
+function guanyinSvg(cls, viewBox, haloR = 33, haloY = 30, haloK = 1, figureName = who, frame = "portrait") {
   const id = ++uid;
   // haloK sets how strong the gold is (1 = full)
   const defs = `<defs>
     <radialGradient id="gyHalo${id}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff3c4" stop-opacity="${haloK}"/><stop offset=".45" stop-color="#ffd76a" stop-opacity="${haloK}"/><stop offset=".75" stop-color="#f3ae2a" stop-opacity="${0.85 * haloK}"/><stop offset="1" stop-color="#e8961a" stop-opacity="0"/></radialGradient>
     <radialGradient id="gyShade${id}" cx="50%" cy="46%" r="50%"><stop offset=".55" stop-color="#c9d3df" stop-opacity=".6"/><stop offset="1" stop-color="#c9d3df" stop-opacity="0"/></radialGradient></defs>`;
+  if (figureName !== "grandma") {
+    // her drawing: the halo keeps its size relative to the view (old views were 60 units wide for r 33)
+    const vb = SKETCH_FRAMES[frame], r = haloR / 60 * +vb.split(" ")[2];
+    return `<svg class="${cls}" viewBox="${vb}" aria-hidden="true">${defs}${r ? `<circle class="gy-halo" cx="${SKETCH_HEAD[0]}" cy="${SKETCH_HEAD[1]}" r="${r}" fill="url(#gyHalo${id})"/>` : ""}<image href="${SKETCH}" x="0" y="0" width="2000" height="1500"/></svg>`;
+  }
   const figure = figureName === "grandma" ? GRANDMA : FIGURE.replace("url(#gyShade)", `url(#gyShade${id})`);
   return `<svg class="${cls}" viewBox="${viewBox}" aria-hidden="true">${defs}<circle class="gy-halo" cx="40" cy="${haloY}" r="${haloR}" fill="url(#gyHalo${id})"/>${figure}</svg>`;
 }
@@ -159,7 +179,7 @@ export function coachTileHtml() {
   // the "Coach" label sits on the tile's face, over the bottom of her robe (it's also the button's name)
   return `<span class="coach-tile">
     <span class="ct-glow"></span><span class="ct-shadow"></span>
-    <span class="ct-body"><span class="ct-rim"></span><span class="ct-edge"></span><span class="ct-face">${guanyinSvg("gy", "12 6 56 68", 0)}</span><span class="ct-label">Coach</span></span>
+    <span class="ct-body"><span class="ct-rim"></span><span class="ct-edge"></span><span class="ct-face">${guanyinSvg("gy", "12 6 56 68", 0, 30, 1, who, "tile")}</span><span class="ct-label">Coach</span></span>
   </span>`;
 }
 
@@ -172,7 +192,7 @@ export function coachAvatarHtml() {
 
 /* The bare drawing, for the link preview (og/og.html draws it onto a tile). */
 export function guanyinMarkup(viewBox = "0 0 80 80") {
-  return guanyinSvg("gy", viewBox);
+  return guanyinSvg("gy", viewBox, 33, 30, 1, "guanyin", "og");
 }
 
 /* The portrait in the coach panel's header: her glow, no background. */
@@ -183,5 +203,5 @@ export function coachPortraitHtml() {
 
 /* A small round head-and-shoulders icon of either coach (whichever is chosen), for the Coach choice in Settings. */
 export function coachIconHtml(name) {
-  return `<span class="coach-ico" aria-hidden="true">${guanyinSvg("gy", "23 15 34 34", 0, 30, 1, name)}</span>`;
+  return `<span class="coach-ico" aria-hidden="true">${guanyinSvg("gy", "23 15 34 34", 0, 30, 1, name, "icon")}</span>`;
 }

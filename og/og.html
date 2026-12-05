@@ -5,10 +5,10 @@
 <title>Mahjong Coach link preview</title>
 <!--
   The link preview (og-image.png), drawn from the same Guanyin as the Coach button and panel, so a new
-  Guanyin version updates all three. To re-render, with the dev server running (npm run dev):
+  Guanyin version updates all three. To re-render, with the dev server running (python3 -m http.server 3110 in the repo):
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
       --force-device-scale-factor=1 --window-size=1200,900 --virtual-time-budget=3000 \
-      --screenshot=shot.png "http://localhost:3000/mahjong-coach/og/og.html"
+      --screenshot=shot.png "http://localhost:3110/og/og.html"
     sips -c 630 1200 shot.png --out ../og-image.png
   (the page is 900px tall with the 1200x630 card centred, so sips' centre crop is exact)
 -->
