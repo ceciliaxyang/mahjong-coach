@@ -140,6 +140,12 @@
     <div class="row"><span>Hand tilt</span><input type="range" data-a="rot" min="-30" max="30" step=".5"><output></output></div>
     <label class="check"><input type="checkbox" data-a="halo"> Gold circle around her head</label>
     <label class="check"><input type="checkbox" data-a="haloAlways"> Circle shown all the time</label>
+    <div class="row"><span>Circle style</span>
+      <select data-a="haloFill" style="grid-column: span 2">
+        <option value="fill">Filled</option>
+        <option value="ring">Outline</option>
+      </select></div>
+    <div class="row"><span>Fill strength</span><input type="range" data-a="haloOp" min=".1" max="1" step=".01"><output></output></div>
     <div class="row"><span>Circle size</span><input type="range" data-a="haloR" min="10" max="70" step=".5"><output></output></div>
     <div class="row"><span>Circle line</span><input type="range" data-a="haloT" min=".3" max="5" step=".1"><output></output></div>
     <div class="row"><span>Circle left / right</span><input type="range" data-a="haloX" min="-30" max="30" step=".5"><output></output></div>
@@ -209,7 +215,7 @@ const DEFAULTS = {
   size: 153, x: 0, y: 27, rot: 0, clip: true,   // her pick, 2026-12-05 (second round)
   mode: "strokes", secs: 6, overlap: .35, soft: 62, loop: false,
   // advice: what the Coach tile does when she has something to say (dx/dy: % of the tile, like x/y above)
-  advice: { hand: true, willow: true, overflow: true, halo: true, haloAlways: false, haloR: 30, haloT: 2.4, haloX: 0, haloY: -6, dx: 4, dy: -18, rot: 0, gold: true, which: "lines", color: "#c8961e",
+  advice: { hand: true, willow: true, overflow: true, halo: true, haloAlways: false, haloFill: "fill", haloOp: .95, haloR: 30, haloT: 2.4, haloX: 0, haloY: -6, dx: 4, dy: -18, rot: 0, gold: true, which: "lines", color: "#c8961e",
             glow: .6, pulse: true, secs: .8, loop: false,
             eyes: true, open: .26, look: 0 },
 };
@@ -756,7 +762,8 @@ function renderHalo() {
   const F = data.find(L => L.key === "features"); let fx0 = W, fy0 = H, fx1 = 0, fy1 = 0;
   for (const p of F.idx) { const x = p % W, y = (p / W) | 0; if (x < fx0) fx0 = x; if (x > fx1) fx1 = x; if (y < fy0) fy0 = y; if (y > fy1) fy1 = y; }
   const A = S.advice, u = FIG.w / 100, cx = (fx0 + fx1) / 2 + A.haloX * u, cy = (fy0 + fy1) / 2 + A.haloY * u, R = A.haloR * u, T = A.haloT * u;
-  const col = hex(A.color);
+  // the fill is a lighter, warmer gold than the lines, so a large area reads as gold leaf rather than tan
+  const col = A.haloFill === "fill" ? hex(A.color).map((v, i) => Math.round(v + ([255, 214, 120][i] - v) * .22)) : hex(A.color);
   const G = (i) => { let v = Math.imul(i ^ 0x27d4eb2f, 0x85ebca6b); v ^= v >>> 13; v = Math.imul(v, 0xc2b2ae35); return ((v ^ (v >>> 16)) >>> 0) / 4294967295; };
   buf.fill(0);
   const y0 = Math.max(0, Math.floor(cy - R - T)), y1 = Math.min(H - 1, Math.ceil(cy + R + T)), x0 = Math.max(0, Math.floor(cx - R - T)), x1 = Math.min(W - 1, Math.ceil(cx + R + T));
@@ -764,7 +771,8 @@ function renderHalo() {
     const i = y * W + x, d = Math.hypot(x - cx, y - cy), ang = Math.atan2(y - cy, x - cx);
     // a brush ring: its weight swells and thins a little around the circle
     const half = T / 2 * (.8 + .2 * Math.sin(ang * 2 + 1) + .08 * Math.sin(ang * 7));
-    let a = Math.max(0, Math.min(1, half + .7 - Math.abs(d - R)));
+    // filled: a disc with a soft edge; outline: a brushed ring
+    let a = A.haloFill === "fill" ? Math.max(0, Math.min(1, R + .7 - d)) * A.haloOp : Math.max(0, Math.min(1, half + .7 - Math.abs(d - R)));
     if (!a) continue;
     a *= (1 - figSil[i] / 255) * (.85 + .15 * G(i));
     if (a <= 0) continue;
@@ -919,7 +927,7 @@ function bind() {
     });
   }
   $("play").onclick = play; $("big").onclick = play;
-  const afmt = { haloR: v => v + "%", haloT: v => v + "%", haloX: v => v + "%", haloY: v => v + "%", open: v => Math.round(v * 100) + "%", look: v => (v > 0 ? "right " : v < 0 ? "left " : "") + Math.round(Math.abs(v) * 100) + "%", dx: v => v + "%", dy: v => v + "%", rot: v => v + "°", glow: v => Math.round(v * 100) + "%", secs: v => v + "s", color: v => v };
+  const afmt = { haloOp: v => Math.round(v * 100) + "%", haloR: v => v + "%", haloT: v => v + "%", haloX: v => v + "%", haloY: v => v + "%", open: v => Math.round(v * 100) + "%", look: v => (v > 0 ? "right " : v < 0 ? "left " : "") + Math.round(Math.abs(v) * 100) + "%", dx: v => v + "%", dy: v => v + "%", rot: v => v + "°", glow: v => Math.round(v * 100) + "%", secs: v => v + "s", color: v => v };
   document.querySelectorAll("[data-a]").forEach(el => {
     const k = el.dataset.a, out = el.parentElement.querySelector("output");
     const show = () => { if (el.type === "checkbox") el.checked = S.advice[k]; else el.value = S.advice[k]; if (out && afmt[k]) out.textContent = afmt[k](S.advice[k]); };
@@ -929,7 +937,7 @@ function bind() {
       if (k === "loop") return setAdviceLoop();
       if (["hand", "willow"].includes(k)) { plan(); place(); still(); return; }
       if (k === "overflow") { place(); return; }
-      if (["which", "color", "open", "look", "haloR", "haloT", "haloX", "haloY"].includes(k)) { goldDirty = true; if (adviceK > 0 || S.advice.haloAlways) render(1, true); return; }
+      if (["which", "color", "open", "look", "haloFill", "haloOp", "haloR", "haloT", "haloX", "haloY"].includes(k)) { goldDirty = true; if (adviceK > 0 || S.advice.haloAlways) render(1, true); return; }
       if (["gold", "eyes", "halo", "haloAlways"].includes(k) && el.checked && (adviceK > 0 || S.advice.haloAlways)) render(1, true);
       applyAdvice(); if (adviceK > 0) setAdvice(adviceTo === 1);
     });
