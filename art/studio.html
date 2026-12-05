@@ -36,6 +36,7 @@
     background: linear-gradient(160deg, rgba(255,255,255,var(--tm-face-gloss)) 0%, rgba(255,255,255,0) 45%); }
   .tile canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
   /* the hand and willow sit in a layer over the face that may spill past the tile's edge */
+  .tile .part { position: absolute; inset: 0; }
   .tile .over { position: absolute; left: 0; top: 0; width: 100%; height: var(--h); border-radius: var(--r); pointer-events: none; }
   .mini { width: calc(320px * var(--s)); height: calc((320px * 1.463) * var(--s)); }
   .mini .tile { transform: scale(var(--s)); transform-origin: 0 0; }
@@ -140,6 +141,7 @@
     <div class="row"><span>Hand tilt</span><input type="range" data-a="rot" min="-30" max="30" step=".5"><output></output></div>
     <label class="check"><input type="checkbox" data-a="halo"> Gold circle around her head</label>
     <label class="check"><input type="checkbox" data-a="haloAlways"> Circle shown all the time</label>
+    <label class="check"><input type="checkbox" data-a="haloSpill"> Circle spills past the tile</label>
     <div class="row"><span>Circle style</span>
       <select data-a="haloFill" style="grid-column: span 2">
         <option value="fill">Filled</option>
@@ -150,6 +152,10 @@
     <div class="row"><span>Circle line</span><input type="range" data-a="haloT" min=".3" max="5" step=".1"><output></output></div>
     <div class="row"><span>Circle left / right</span><input type="range" data-a="haloX" min="-30" max="30" step=".5"><output></output></div>
     <div class="row"><span>Circle up / down</span><input type="range" data-a="haloY" min="-40" max="30" step=".5"><output></output></div>
+    <label class="check"><input type="checkbox" data-a="move"> She moves a little</label>
+    <div class="row"><span>Head tilt</span><input type="range" data-a="tilt" min="-6" max="6" step=".1"><output></output></div>
+    <div class="row"><span>Head lift</span><input type="range" data-a="lift" min="-3" max="4" step=".1"><output></output></div>
+    <div class="row"><span>Whole figure rises</span><input type="range" data-a="rise" min="-2" max="3" step=".1"><output></output></div>
     <label class="check"><input type="checkbox" data-a="eyes"> Her eyes open</label>
     <div class="row"><span>How open</span><input type="range" data-a="open" min=".1" max=".6" step=".01"><output></output></div>
     <div class="row"><span>Looking</span><input type="range" data-a="look" min="-.4" max=".4" step=".01"><output></output></div>
@@ -215,7 +221,8 @@ const DEFAULTS = {
   size: 153, x: 0, y: 27, rot: 0, clip: true,   // her pick, 2026-12-05 (second round)
   mode: "strokes", secs: 6, overlap: .35, soft: 62, loop: false,
   // advice: what the Coach tile does when she has something to say (dx/dy: % of the tile, like x/y above)
-  advice: { hand: true, willow: true, overflow: true, halo: true, haloAlways: false, haloFill: "fill", haloOp: .95, haloR: 30, haloT: 2.4, haloX: 0, haloY: -6, dx: 4, dy: -18, rot: 0, gold: true, which: "lines", color: "#c8961e",
+  advice: { hand: true, willow: true, overflow: true, halo: true, haloAlways: false, haloFill: "fill", haloOp: .95, haloR: 33, haloT: 2.4, haloX: 0, haloY: 0, haloSpill: true,
+            move: true, tilt: 2, lift: 1.2, rise: .5, dx: 4, dy: -18, rot: 0, gold: true, which: "lines", color: "#c8961e",
             glow: .6, pulse: true, secs: .8, loop: false,
             eyes: true, open: .26, look: 0 },
 };
@@ -238,12 +245,32 @@ const ctx = rawFig.getContext("2d", { willReadFrequently: true });
 // every tile face stacks: the figure; for advice, a gold glow and the gold version of the lines (faded in); the
 // hand's paper and the hand (they move together when she raises it)
 const SETS = [...document.querySelectorAll(".face canvas")].map(fig => {
-  const [halo, glow, gold, eyes, paper, extra] = [0, 0, 0, 0, 0, 0].map(() => document.createElement("canvas"));
-  fig.before(halo); fig.after(glow, gold, eyes, paper);
-  const over = document.createElement("div"); over.className = "over"; fig.parentElement.after(over); over.append(extra);
-  return { fig, halo, glow, gold, eyes, paper, extra, over };
+  const mk = () => document.createElement("canvas"), div = (c) => { const d = document.createElement("div"); d.className = c; return d; };
+  const [halo, glow, gold, eyes, paper, extra, haloOut] = [0, 0, 0, 0, 0, 0, 0].map(mk);
+  // the figure is drawn twice: the body, and over it the head (masked above the neck), which can tilt and lift
+  const face = fig.parentElement, body = div("part body"), head = div("part head");
+  face.append(halo, body, head, paper); body.append(fig, glow, gold, eyes);
+  const clones = [fig, glow, gold, eyes].map(() => mk()); head.append(...clones);
+  const haloOver = div("over halo-over"), over = div("over"); face.after(haloOver, over); haloOver.append(haloOut); over.append(extra);
+  return { fig, halo, haloOut, glow, gold, eyes, paper, extra, over, body, head, clones };
 });
-const LAYERS_OF = (st) => [st.halo, st.fig, st.glow, st.gold, st.eyes, st.paper, st.extra];
+const LAYERS_OF = (st) => [st.halo, st.haloOut, st.fig, st.glow, st.gold, st.eyes, st.paper, st.extra];
+function syncClones() {
+  for (const st of SETS) [st.fig, st.glow, st.gold, st.eyes].forEach((from, i) => { const to = st.clones[i];
+    if (to.width !== from.width || to.height !== from.height) { to.width = from.width; to.height = from.height; }
+    const g = to.getContext("2d"); g.clearRect(0, 0, to.width, to.height); if (from.width) g.drawImage(from, 0, 0); });
+}
+// a point of the cropped sketch, in tile units (the tile is 1 wide and 1.333 tall), as place() puts the canvases
+function tileXY(px, py) {
+  const k = S.size / 100 / FIG.w, cx = (FIG.x + FIG.w / 2) * k, cy = (FIG.y + FIG.h / 2) * k, r = S.rot * Math.PI / 180;
+  const vx = px * k - cx, vy = py * k - cy, qx = cx + vx * Math.cos(r) - vy * Math.sin(r), qy = cy + vx * Math.sin(r) + vy * Math.cos(r);
+  return [.5 - cx + S.x / 100 + qx, 1.333 / 2 - cy + S.y / 100 * 1.333 + qy];
+}
+function inTile(X, Y) {   // inside the tile face's rounded rectangle
+  if (X < 0 || Y < 0 || X > 1 || Y > 1.333) return false;
+  const r = .15, cx = Math.min(Math.max(X, r), 1 - r), cy = Math.min(Math.max(Y, r), 1.333 - r);
+  return (X - cx) ** 2 + (Y - cy) ** 2 <= r * r;
+}
 const minis = SETS.slice(1).map(s => s.fig);
 const PAPER = [248, 247, 242];   // the tile face's ivory where the hand sits
 let img2 = null, buf2 = null, paperImg = null;
@@ -586,7 +613,7 @@ function render(progress, gold = false) {
   if (paperK > 0) { pg.putImageData(paperImg, 0, 0); if (paperK < 1) { pg.globalCompositeOperation = "destination-in";
     pg.fillStyle = `rgba(0,0,0,${paperK})`; pg.fillRect(0, 0, W, H); pg.globalCompositeOperation = "source-over"; } }
   eg.putImageData(img2, 0, 0);
-  engrave(rawFig, main.fig);
+  engrave(rawFig, main.fig); syncClones();
   if (extraShown()) engrave(rawExtra, main.extra);
   if (progress >= 1 && ((adviceK > 0 && (S.advice.gold || S.advice.eyes || S.advice.halo)) || (S.advice.halo && S.advice.haloAlways))) { clearTimeout(render.gold); render.gold = setTimeout(() => render(1, true), 120); }
   // the small tiles each re-run the engraving filter when they change, which is what made a phone stutter: they
@@ -599,6 +626,7 @@ function copyMinis() {
   for (const st of SETS.slice(1)) for (const [from, to] of LAYERS_OF(main).map((cv, i) => [cv, LAYERS_OF(st)[i]])) {
     if (to.width !== from.width || to.height !== from.height) { to.width = from.width; to.height = from.height; }
     const g = to.getContext("2d"); g.clearRect(0, 0, to.width, to.height); g.drawImage(from, 0, 0); }
+  syncClones();
 }
 
 /* ---------- surface effect: engraving, worked out in the page ----------
@@ -753,15 +781,17 @@ function buildEyes() {
 let figSil = null;
 function renderHalo() {
   const main = SETS[0], g = main.halo.getContext("2d");
-  if (!S.advice.halo) { g.clearRect(0, 0, main.halo.width, main.halo.height); return; }
+  if (!S.advice.halo) { g.clearRect(0, 0, main.halo.width, main.halo.height); main.haloOut.getContext("2d").clearRect(0, 0, main.haloOut.width, main.haloOut.height); return; }
   if (!figSil) {
     const all = new Uint8Array(W * H);
     for (const L of data) if (L.full && !LAYERS.find(l => l.key === L.key).extra) for (let i = 0; i < all.length; i++) if (L.full[i] > all[i]) all[i] = L.full[i];
     figSil = silhouette(all, W, H);
   }
-  const F = data.find(L => L.key === "features"); let fx0 = W, fy0 = H, fx1 = 0, fy1 = 0;
-  for (const p of F.idx) { const x = p % W, y = (p / W) | 0; if (x < fx0) fx0 = x; if (x > fx1) fx1 = x; if (y < fy0) fy0 = y; if (y > fy1) fy1 = y; }
-  const A = S.advice, u = FIG.w / 100, cx = (fx0 + fx1) / 2 + A.haloX * u, cy = (fy0 + fy1) / 2 + A.haloY * u, R = A.haloR * u, T = A.haloT * u;
+  // her head: across, the face outline's middle; down, halfway from the top of her hair to her chin
+  const bb = (key) => { const L = data.find(L => L.key === key), b = [W, H, 0, 0]; if (L) for (const p of L.idx) { const x = p % W, y = (p / W) | 0;
+    if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; } return b; };
+  const fr = bb("frame"), hair = bb("fill");
+  const A = S.advice, u = FIG.w / 100, cx = (fr[0] + fr[2]) / 2 + A.haloX * u, cy = (Math.min(hair[1], fr[1]) + fr[3]) / 2 + A.haloY * u, R = A.haloR * u, T = A.haloT * u;
   // the fill is a lighter, warmer gold than the lines, so a large area reads as gold leaf rather than tan
   const col = A.haloFill === "fill" ? hex(A.color).map((v, i) => Math.round(v + ([255, 214, 120][i] - v) * .22)) : hex(A.color);
   const G = (i) => { let v = Math.imul(i ^ 0x27d4eb2f, 0x85ebca6b); v ^= v >>> 13; v = Math.imul(v, 0xc2b2ae35); return ((v ^ (v >>> 16)) >>> 0) / 4294967295; };
@@ -774,12 +804,24 @@ function renderHalo() {
     // filled: a disc with a soft edge; outline: a brushed ring
     let a = A.haloFill === "fill" ? Math.max(0, Math.min(1, R + .7 - d)) * A.haloOp : Math.max(0, Math.min(1, half + .7 - Math.abs(d - R)));
     if (!a) continue;
-    a *= (1 - figSil[i] / 255) * (.85 + .15 * G(i));
+    a *= .85 + .15 * G(i);
     if (a <= 0) continue;
     const o = i * 4; buf[o] = col[0]; buf[o + 1] = col[1]; buf[o + 2] = col[2]; buf[o + 3] = a * 255;
   }
-  ctx.putImageData(img, 0, 0); engrave(rawFig, main.halo);
+  ctx.putImageData(img, 0, 0); engrave(rawFig, haloTmp);
+  // split: inside the tile it's behind her (hidden within her outline); outside it spills freely
+  const w = haloTmp.width, h = haloTmp.height, src = haloTmp.getContext("2d").getImageData(0, 0, w, h), sc = W / w;
+  const inn = new ImageData(w, h), out = new ImageData(w, h), spill = S.clip && A.haloSpill;
+  for (let ey = 0; ey < h; ey++) for (let ex = 0; ex < w; ex++) {
+    const o = (ey * w + ex) * 4, a = src.data[o + 3]; if (!a) continue;
+    const px = Math.min(W - 1, Math.round(ex * sc)), py = Math.min(H - 1, Math.round(ey * sc)), [X, Y] = tileXY(px, py);
+    const inside = !S.clip || inTile(X, Y), keep = inside ? 1 - figSil[py * W + px] / 255 : (spill ? 1 : 0), dst = inside ? inn : out;
+    if (!keep) continue;
+    dst.data[o] = src.data[o]; dst.data[o + 1] = src.data[o + 1]; dst.data[o + 2] = src.data[o + 2]; dst.data[o + 3] = a * keep;
+  }
+  for (const [cv, im] of [[main.halo, inn], [main.haloOut, out]]) { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cv.getContext("2d").putImageData(im, 0, 0); }
 }
+const haloTmp = document.createElement("canvas");
 function renderEyes() {
   const main = SETS[0], g = main.eyes.getContext("2d");
   if (!S.advice.eyes) { g.clearRect(0, 0, main.eyes.width, main.eyes.height); return; }
@@ -806,7 +848,7 @@ function glowInto(src, dst) {
 
 /* ---------- size and position ---------- */
 function place() {
-  for (const cv of SETS.flatMap(LAYERS_OF)) {
+  for (const cv of SETS.flatMap(st => [...LAYERS_OF(st), ...st.clones])) {
     const face = cv.parentElement, fw = face.parentElement.offsetWidth || 320;   // the minis are laid out at 320px and scaled; the big tile is narrower on phones
     const k = fw * S.size / 100 / FIG.w, w = W * k, h = H * k;     // size = the figure's width on the tile
     const cx = (FIG.x + FIG.w / 2) * k, cy = (FIG.y + FIG.h / 2) * k; // figure centre inside the canvas
@@ -816,13 +858,32 @@ function place() {
     Object.assign(cv.style, { width: w + "px", height: h + "px", left: "50%", top: "50%",
       transformOrigin: `${cx}px ${cy}px`, transform: cv.dataset.base });
     // spilling: past the top and sides, but cut at the tile's bottom edge, so the hand comes up from inside it
-    if (face.classList.contains("over")) { const spill = !S.clip || S.advice.overflow;
+    if (face.classList.contains("part")) { /* the parts fill the face, which does the clipping */ }
+    else if (face.classList.contains("halo-over")) { face.style.overflow = "visible"; face.style.clipPath = "none"; }
+    else if (face.classList.contains("over")) { const spill = !S.clip || S.advice.overflow;
       face.style.overflow = spill ? "visible" : "hidden"; face.style.clipPath = spill && S.clip ? "inset(-300% -300% 0 -300%)" : "none"; }
     else face.style.overflow = S.clip ? "hidden" : "visible";
     if (SETS.some(st => st.extra === cv)) cv.style.display = extraShown() ? "" : "none";
     if (isPaper) cv.style.display = handShown() ? "" : "none";
   }
+  placeParts();
   applyAdvice();
+}
+// the neck: her face outline's bottom centre; the head part is above a soft band there, the body below
+let neck = null;
+function placeParts() {
+  const F = data.find(L => L.key === "frame"); if (!F) return;
+  let x0 = W, x1 = 0, y1 = 0; for (const p of F.idx) { const x = p % W, y = (p / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  const [X, Y] = tileXY((x0 + x1) / 2, y1); neck = [X, Y];
+  const pct = Y / 1.333 * 100, band = 3;
+  for (const st of SETS) {
+    const fw = st.fig.parentElement.parentElement.offsetWidth || 320;
+    const headMask = `linear-gradient(to bottom, #000 ${pct - band}%, transparent ${pct + band}%)`;
+    const bodyMask = `linear-gradient(to bottom, transparent ${pct - band}%, #000 ${pct - band}%)`;
+    st.head.style.webkitMaskImage = st.head.style.maskImage = headMask;
+    st.body.style.webkitMaskImage = st.body.style.maskImage = bodyMask;
+    st.head.style.transformOrigin = `${X * fw}px ${Y * fw}px`;
+  }
 }
 
 /* ---------- advice: the hand rises into the tile, the lines fade to gold over a breathing glow ---------- */
@@ -843,7 +904,11 @@ function applyAdvice(now = performance.now()) {
     // gold: the gold lines fade in over the normal ones; the glow breathes while she has advice
     const g = A.gold ? smooth(k) : 0, breathe = A.pulse ? .78 + .22 * Math.sin(now / 1000 * Math.PI * 2 / 2.4) : 1;
     st.gold.style.opacity = g; st.glow.style.opacity = g * A.glow * breathe;
-    st.halo.style.opacity = A.halo ? (A.haloAlways ? 1 : smooth(k)) : 0;
+    st.halo.style.opacity = st.haloOut.style.opacity = A.halo ? (A.haloAlways ? 1 : smooth(k)) : 0;
+    // she moves a little: the head tilts about her neck and lifts, the whole figure rises
+    const m = A.move ? smooth(k) : 0, rise = -A.rise / 100 * fw * 1.333 * m;
+    st.head.style.transform = `translateY(${rise - A.lift / 100 * fw * 1.333 * m}px) rotate(${A.tilt * m}deg)`;
+    st.body.style.transform = `translateY(${rise}px)`;
     st.eyes.style.opacity = A.eyes ? smooth(Math.max(0, Math.min(1, (k - .25) / .5))) : 0;   // they open a beat after the rest starts
   }
 }
@@ -927,7 +992,7 @@ function bind() {
     });
   }
   $("play").onclick = play; $("big").onclick = play;
-  const afmt = { haloOp: v => Math.round(v * 100) + "%", haloR: v => v + "%", haloT: v => v + "%", haloX: v => v + "%", haloY: v => v + "%", open: v => Math.round(v * 100) + "%", look: v => (v > 0 ? "right " : v < 0 ? "left " : "") + Math.round(Math.abs(v) * 100) + "%", dx: v => v + "%", dy: v => v + "%", rot: v => v + "°", glow: v => Math.round(v * 100) + "%", secs: v => v + "s", color: v => v };
+  const afmt = { tilt: v => v + "°", lift: v => v + "%", rise: v => v + "%", haloOp: v => Math.round(v * 100) + "%", haloR: v => v + "%", haloT: v => v + "%", haloX: v => v + "%", haloY: v => v + "%", open: v => Math.round(v * 100) + "%", look: v => (v > 0 ? "right " : v < 0 ? "left " : "") + Math.round(Math.abs(v) * 100) + "%", dx: v => v + "%", dy: v => v + "%", rot: v => v + "°", glow: v => Math.round(v * 100) + "%", secs: v => v + "s", color: v => v };
   document.querySelectorAll("[data-a]").forEach(el => {
     const k = el.dataset.a, out = el.parentElement.querySelector("output");
     const show = () => { if (el.type === "checkbox") el.checked = S.advice[k]; else el.value = S.advice[k]; if (out && afmt[k]) out.textContent = afmt[k](S.advice[k]); };
@@ -937,6 +1002,8 @@ function bind() {
       if (k === "loop") return setAdviceLoop();
       if (["hand", "willow"].includes(k)) { plan(); place(); still(); return; }
       if (k === "overflow") { place(); return; }
+      if (k === "haloSpill") { goldDirty = true; render(1, true); return; }
+      if (["tilt", "lift", "rise", "move"].includes(k)) { applyAdvice(); return; }
       if (["which", "color", "open", "look", "haloFill", "haloOp", "haloR", "haloT", "haloX", "haloY"].includes(k)) { goldDirty = true; if (adviceK > 0 || S.advice.haloAlways) render(1, true); return; }
       if (["gold", "eyes", "halo", "haloAlways"].includes(k) && el.checked && (adviceK > 0 || S.advice.haloAlways)) render(1, true);
       applyAdvice(); if (adviceK > 0) setAdvice(adviceTo === 1);
