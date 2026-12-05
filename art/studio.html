@@ -186,7 +186,11 @@ function merge(a, b) { for (const k in b) a[k] = (b[k] && typeof b[k] === "objec
 function save() { localStorage.setItem(STORE, JSON.stringify(S)); }
 
 const $ = (id) => document.getElementById(id);
-const art = $("art"), ctx = art.getContext("2d");
+const art = $("art");
+// the layers are composed at the sketch's own resolution in these off-screen canvases; the engraving is then
+// worked out once into the visible canvases (an SVG filter here made phones freeze: it re-ran on every repaint)
+const rawFig = document.createElement("canvas"), rawExtra = document.createElement("canvas");
+const ctx = rawFig.getContext("2d", { willReadFrequently: true });
 // every tile face stacks three canvases: the figure (engraved), the hand's paper (solid, not engraved, so it
 // hides the tile edge and anything behind it), then the willow and hand ink (engraved)
 const SETS = [...document.querySelectorAll(".face canvas")].map(fig => {
@@ -242,7 +246,7 @@ async function prepare() {
   const [x0, y0, x1, y1] = box(alphas), fb = box(alphas.filter((a, i) => !LAYERS[i].extra));
   W = x1 - x0 + 1; H = y1 - y0 + 1;
   FIG = { x: fb[0] - x0, y: fb[1] - y0, w: fb[2] - fb[0] + 1, h: fb[3] - fb[1] + 1 };
-  SETS.forEach(st => [st.fig, st.paper, st.extra].forEach(cv => { cv.width = W; cv.height = H; }));
+  [rawFig, rawExtra, ...SETS.map(st => st.paper)].forEach(cv => { cv.width = W; cv.height = H; });
   img = ctx.createImageData(W, H); buf = img.data; img2 = ctx.createImageData(W, H); buf2 = img2.data;
   data = alphas.map((full, li) => {
     const a = new Uint8Array(W * H);
@@ -515,11 +519,13 @@ function render(progress) {
     }
   }
   ctx.putImageData(img, 0, 0);
-  const main = SETS[0], pg = main.paper.getContext("2d"), eg = main.extra.getContext("2d");
+  const main = SETS[0], pg = main.paper.getContext("2d"), eg = rawExtra.getContext("2d");
   pg.clearRect(0, 0, W, H);
   if (paperK > 0) { pg.putImageData(paperImg, 0, 0); if (paperK < 1) { pg.globalCompositeOperation = "destination-in";
     pg.fillStyle = `rgba(0,0,0,${paperK})`; pg.fillRect(0, 0, W, H); pg.globalCompositeOperation = "source-over"; } }
   eg.putImageData(img2, 0, 0);
+  engrave(rawFig, main.fig);
+  if (S.layers.hand.on || S.layers.willow.on) engrave(rawExtra, main.extra);
   // the small tiles each re-run the engraving filter when they change, which is what made a phone stutter: they
   // only catch up once the drawing is finished and the sliders have been still for a moment
   clearTimeout(render.later);
@@ -528,33 +534,91 @@ function render(progress) {
 function copyMinis() {
   const main = SETS[0];
   for (const st of SETS.slice(1)) for (const [from, to] of [[main.fig, st.fig], [main.paper, st.paper], [main.extra, st.extra]]) {
-    const g = to.getContext("2d"); g.clearRect(0, 0, W, H); g.drawImage(from, 0, 0); }
+    if (to.width !== from.width || to.height !== from.height) { to.width = from.width; to.height = from.height; }
+    const g = to.getContext("2d"); g.clearRect(0, 0, to.width, to.height); g.drawImage(from, 0, 0); }
 }
 
-/* ---------- surface effect: an SVG filter on the art ---------- */
-function filter() {
-  const f = $("fx"), D = S.depth, sh = S.shadow, gr = S.grain, e = S.effect;
-  // the art canvas is drawn at its own pixel size and scaled by CSS; filter units are the canvas's CSS px
-  const grain = `<feTurbulence type="fractalNoise" baseFrequency=".09 .14" numOctaves="3" seed="7" result="n"/>
-    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${-1.6 * gr} ${1 + .5 * gr}" result="g"/>`;
-  const paint = e === "carved"
-    ? `<feFlood flood-color="#d9d6cb"/><feComposite in2="SourceAlpha" operator="in" result="p0"/>`
-    : `<feComposite in="SourceGraphic" in2="SourceGraphic" operator="over" result="p0"/>`;
-  const sign = e === "raised" ? -1 : 1;
-  if (e === "flat") { f.innerHTML = grain + `<feComposite in="SourceGraphic" in2="g" operator="in"/>`; return; }
-  f.innerHTML = grain + paint + `
-    <feComposite in="p0" in2="g" operator="in" result="paint"/>
-    <feOffset in="SourceAlpha" dy="${sign * D}" result="o1"/><feGaussianBlur in="o1" stdDeviation="${D * .45}" result="o1b"/>
-    <feComposite in="SourceAlpha" in2="o1b" operator="out" result="wallDark"/>
-    <feFlood flood-color="#1b140c" flood-opacity="${(e === "carved" ? .85 : .7) * sh}"/><feComposite in2="wallDark" operator="in" result="dark"/>
-    <feOffset in="SourceAlpha" dy="${-sign * D * .8}" result="o2"/><feGaussianBlur in="o2" stdDeviation="${D * .4}" result="o2b"/>
-    <feComposite in="SourceAlpha" in2="o2b" operator="out" result="wallLit"/>
-    <feFlood flood-color="#fff" flood-opacity="${.55 * sh}"/><feComposite in2="wallLit" operator="in" result="lit"/>
-    <feOffset in="SourceAlpha" dy="${sign * D * .6}" result="o3"/><feGaussianBlur in="o3" stdDeviation="${D * .35}" result="o3b"/>
-    <feComposite in="o3b" in2="SourceAlpha" operator="out" result="lipBand"/>
-    <feFlood flood-color="${e === "raised" ? "#3a2f20" : "#fff"}" flood-opacity="${(e === "raised" ? .35 : .9) * sh}"/><feComposite in2="lipBand" operator="in" result="lip"/>
-    <feMerge><feMergeNode in="lip"/><feMergeNode in="paint"/><feMergeNode in="dark"/><feMergeNode in="lit"/></feMerge>`;
+/* ---------- surface effect: engraving, worked out in the page ----------
+   The same recipe as the SVG filter it replaced, in CSS px of the drawing: the ink keeps its colour with a paint
+   grain; a dark wall where the cut falls away from the light (the ink shifted down by the depth, blurred, taken
+   away from the ink), a lit wall on the other side, and a light lip on the tile just below the cut. Done at the
+   resolution the big tile is shown at (at most 1.5x the screen), and only when something changes. */
+const fxWork = document.createElement("canvas"), fxg = fxWork.getContext("2d", { willReadFrequently: true });
+function engrave(src, dst) {
+  const cssW = parseFloat(SETS[0].fig.style.width) || W, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const sc = Math.min(1, cssW * dpr / W, Math.sqrt(1.1e6 / (W * H)));
+  const w = Math.max(1, Math.round(W * sc)), h = Math.max(1, Math.round(H * sc)), c = w / cssW;   // effect px per CSS px
+  if (fxWork.width !== w || fxWork.height !== h) { fxWork.width = w; fxWork.height = h; }
+  fxg.clearRect(0, 0, w, h); fxg.drawImage(src, 0, 0, w, h);
+  const im = fxg.getImageData(0, 0, w, h), px = im.data, n = w * h;
+  const e = S.effect, flat = e === "flat", D = S.depth * c, sh = S.shadow, gr = S.grain, sign = e === "raised" ? -1 : 1;
+  const A = new Float32Array(n); for (let i = 0; i < n; i++) A[i] = px[i * 4 + 3] / 255;
+  const G = grainFor(w, h, c);
+  let dark, lit, lip;
+  if (!flat && D > 0) [dark, lit, lip] = shiftBlurs(A, w, h, .4 * D, [[sign * D, .45 * D], [-sign * D * .8, .4 * D], [sign * D * .6, .35 * D]]);
+  const darkOp = (e === "carved" ? .85 : .7) * sh, litOp = .55 * sh, lipOp = (e === "raised" ? .35 : .9) * sh;
+  const lipC = e === "raised" ? [58, 47, 32] : [255, 255, 255], carved = e === "carved";
+  for (let i = 0, o = 0; i < n; i++, o += 4) {
+    const a = A[i];
+    let r = 0, g = 0, b = 0, al = 0;   // premultiplied
+    if (lip) { const k = lip[i] * (1 - a) * lipOp; if (k > 0) { r = lipC[0] * k; g = lipC[1] * k; b = lipC[2] * k; al = k; } }
+    if (a > 0) {
+      const gk = Math.min(1, Math.max(0, 1 + .5 * gr - 1.6 * gr * G[i])), k = a * gk, q = 1 - k;
+      const cr = carved ? 217 : px[o], cg = carved ? 214 : px[o + 1], cb = carved ? 203 : px[o + 2];
+      r = cr * k + r * q; g = cg * k + g * q; b = cb * k + b * q; al = k + al * q;
+      if (dark) { const kd = a * (1 - dark[i]) * darkOp, qd = 1 - kd; r = 27 * kd + r * qd; g = 20 * kd + g * qd; b = 12 * kd + b * qd; al = kd + al * qd; }
+      if (lit) { const kl = a * (1 - lit[i]) * litOp, ql = 1 - kl; r = 255 * kl + r * ql; g = 255 * kl + g * ql; b = 255 * kl + b * ql; al = kl + al * ql; }
+    }
+    if (al > 0) { px[o] = r / al; px[o + 1] = g / al; px[o + 2] = b / al; px[o + 3] = al * 255; } else px[o + 3] = 0;
+  }
+  fxg.putImageData(im, 0, 0);
+  if (dst.width !== w || dst.height !== h) { dst.width = w; dst.height = h; }
+  const dg = dst.getContext("2d"); dg.clearRect(0, 0, w, h); dg.drawImage(fxWork, 0, 0);
 }
+// the alpha shifted down by dy px and blurred (Gaussian), for several (dy, sigma) at once: one shared horizontal
+// pass (sigma sh), then a vertical pass each; rows with no ink anywhere near are skipped
+function gauss(sig) {
+  const R = sig < .25 ? 0 : Math.ceil(sig * 2.5), K = new Float32Array(2 * R + 1); let sum = 0;
+  for (let j = -R; j <= R; j++) sum += K[j + R] = R ? Math.exp(-j * j / (2 * sig * sig)) : 1;
+  for (let j = 0; j < K.length; j++) K[j] /= sum; return [K, R];
+}
+function shiftBlurs(A, w, h, sh, specs) {
+  const ink = new Uint8Array(h);
+  for (let y = 0; y < h; y++) { const row = y * w; for (let x = 0; x < w; x++) if (A[row + x] > 0) { ink[y] = 1; break; } }
+  const [KH, RH] = gauss(sh), t = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) { if (!ink[y]) continue; const row = y * w;
+    for (let x = 0; x < w; x++) { let v = 0; const lo = Math.max(-RH, -x), hi = Math.min(RH, w - 1 - x);
+      for (let j = lo; j <= hi; j++) v += KH[j + RH] * A[row + x + j]; t[row + x] = v; } }
+  return specs.map(([dy, sig]) => {
+    const [K, R] = gauss(sig), o = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const ro = y * w;
+      for (let j = -R; j <= R; j++) {
+        const yy = y - dy + j, y0 = Math.floor(yy), f = yy - y0, kw = K[j + R];
+        if (y0 >= 0 && y0 < h && ink[y0] && f < 1) { const k0 = kw * (1 - f), r0 = y0 * w; for (let x = 0; x < w; x++) o[ro + x] += k0 * t[r0 + x]; }
+        if (y0 + 1 >= 0 && y0 + 1 < h && ink[y0 + 1] && f > 0) { const k1 = kw * f, r1 = (y0 + 1) * w; for (let x = 0; x < w; x++) o[ro + x] += k1 * t[r1 + x]; }
+      }
+    }
+    return o;
+  });
+}
+// paint grain: smooth value noise, three octaves, at the filter's old scale (.09 x .14 cycles per CSS px)
+let grainCache = null;
+function grainFor(w, h, c) {
+  const key = w + "x" + h + "x" + c.toFixed(4); if (grainCache && grainCache.key === key) return grainCache.g;
+  const hash = (x, y) => { let v = Math.imul(x, 374761393) + Math.imul(y, 668265263) + 7; v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967295 * 2 - 1; };
+  const sm = (t) => t * t * (3 - 2 * t), g = new Float32Array(w * h);
+  for (const [amp, mul] of [[1, 1], [.5, 2], [.25, 4]]) {
+    const fx = .09 * mul / c, fy = .14 * mul / c;
+    for (let y = 0; y < h; y++) { const Y = y * fy, y0 = Math.floor(Y), ty = sm(Y - y0);
+      for (let x = 0; x < w; x++) { const X = x * fx, x0 = Math.floor(X), tx = sm(X - x0);
+        const a = hash(x0, y0), b = hash(x0 + 1, y0), cc = hash(x0, y0 + 1), d = hash(x0 + 1, y0 + 1);
+        g[y * w + x] += amp * ((a + (b - a) * tx) * (1 - ty) + (cc + (d - cc) * tx) * ty); } }
+  }
+  for (let i = 0; i < g.length; i++) g[i] = .5 + g[i] / 1.75 * .45;
+  grainCache = { key, g }; return g;
+}
+function filter() { if (data.length) still(); }
 
 /* ---------- size and position ---------- */
 function place() {
@@ -563,7 +627,7 @@ function place() {
     const k = fw * S.size / 100 / FIG.w, w = W * k, h = H * k;     // size = the figure's width on the tile
     const cx = (FIG.x + FIG.w / 2) * k, cy = (FIG.y + FIG.h / 2) * k; // figure centre inside the canvas
     const isPaper = SETS.some(st => st.paper === cv);
-    Object.assign(cv.style, { width: w + "px", height: h + "px", filter: isPaper ? "none" : "url(#fx)", left: "50%", top: "50%",
+    Object.assign(cv.style, { width: w + "px", height: h + "px", left: "50%", top: "50%",
       transformOrigin: `${cx}px ${cy}px`,
       transform: `translate(${-cx + S.x / 100 * fw}px, ${-cy + S.y / 100 * fw * 1.333}px) rotate(${S.rot}deg)` });
     face.style.overflow = S.clip ? "hidden" : "visible";
@@ -571,7 +635,7 @@ function place() {
     if (isPaper) cv.style.display = S.layers.hand.on ? "" : "none";
   }
 }
-addEventListener("resize", () => W && place());
+addEventListener("resize", () => { if (W) { place(); still(); } });
 
 /* ---------- playback ---------- */
 let raf = 0, t0 = 0;
@@ -626,7 +690,8 @@ function bind() {
     el.addEventListener("input", () => {
       S[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value; show(); save();
       if (["effect", "depth", "shadow", "grain"].includes(k)) filter();
-      else if (["size", "x", "y", "rot", "clip"].includes(k)) place();
+      else if (k === "size") { place(); still(); }   // the engraving is worked out at the tile's shown size
+      else if (["x", "y", "rot", "clip"].includes(k)) place();
       else if (k === "soft") still();
       else if (["mode", "secs", "overlap"].includes(k)) play();
     });
