@@ -215,16 +215,17 @@ const DEFAULTS = {
             accents: { weight: 1.2, on: true, color: "#c8141c", opacity: 1, anim: "strokes" },
             hand: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
             willow: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
-            strands: { weight: 3, on: true, color: "#111111", opacity: 1, anim: "strokes" },
+            strands: { weight: 3, on: true, color: "#111111", opacity: 1, anim: "fade" },
             fill: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "fade" } },
   effect: "engraved", depth: 1.2, shadow: .55, grain: .25,
   size: 153, x: 0, y: 27, rot: 0, clip: true,   // her pick, 2026-12-05 (second round)
   mode: "strokes", secs: 6, overlap: .35, soft: 62, loop: false,
   // advice: what the Coach tile does when she has something to say (dx/dy: % of the tile, like x/y above)
-  advice: { hand: true, willow: true, overflow: true, halo: true, haloAlways: false, haloFill: "fill", haloOp: .95, haloR: 33, haloT: 2.4, haloX: 0, haloY: 0, haloSpill: true,
-            move: true, tilt: 2, lift: 1.2, rise: .5, dx: 4, dy: -18, rot: 0, gold: true, which: "lines", color: "#c8961e",
+  // her pick, 2026-12-05: just the halo (bigger, a little right and up) and the movement
+  advice: { hand: false, willow: false, overflow: false, halo: true, haloAlways: false, haloFill: "fill", haloOp: .95, haloR: 41, haloT: 2.4, haloX: 5.5, haloY: -6, haloSpill: true,
+            move: true, tilt: 4.2, lift: .6, rise: .4, dx: 4, dy: -18, rot: 0, gold: false, which: "all", color: "#c8961e",
             glow: .6, pulse: true, secs: .8, loop: false,
-            eyes: true, open: .26, look: 0 },
+            eyes: false, open: .28, look: .08 },
 };
 const STORE = "guanyin-studio-v2";
 let S = load();
