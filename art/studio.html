@@ -246,19 +246,42 @@ const ctx = rawFig.getContext("2d", { willReadFrequently: true });
 // hand's paper and the hand (they move together when she raises it)
 const SETS = [...document.querySelectorAll(".face canvas")].map(fig => {
   const mk = () => document.createElement("canvas"), div = (c) => { const d = document.createElement("div"); d.className = c; return d; };
-  const [halo, glow, gold, eyes, paper, extra, haloOut] = [0, 0, 0, 0, 0, 0, 0].map(mk);
-  // the figure is drawn twice: the body, and over it the head (masked above the neck), which can tilt and lift
+  let [halo, glow, gold, eyes, paper, extra, haloOut] = [0, 0, 0, 0, 0, 0, 0].map(mk);
+  // The figure's layers are drawn into off-screen sources (the main tile only); each tile shows them twice,
+  // split in the pixels (not with CSS masks, which Safari on iPhone stopped repainting): the body, cut off
+  // above the neck, and the head, fading out across the neck, which can tilt and lift.
   const face = fig.parentElement, body = div("part body"), head = div("part head");
-  face.append(halo, body, head, paper); body.append(fig, glow, gold, eyes);
-  const clones = [fig, glow, gold, eyes].map(() => mk()); head.append(...clones);
+  const bodyCv = [fig, glow, gold, eyes], headCv = bodyCv.map(() => mk());
+  face.append(halo, body, head, paper); body.append(...bodyCv); head.append(...headCv);
+  const src = bodyCv.map(() => mk()); [fig, glow, gold, eyes] = src;
   const haloOver = div("over halo-over"), over = div("over"); face.after(haloOver, over); haloOver.append(haloOut); over.append(extra);
-  return { fig, halo, haloOut, glow, gold, eyes, paper, extra, over, body, head, clones };
+  return { fig, halo, haloOut, glow, gold, eyes, paper, extra, over, body, head, bodyCv, headCv, src };
 });
-const LAYERS_OF = (st) => [st.halo, st.haloOut, st.fig, st.glow, st.gold, st.eyes, st.paper, st.extra];
-function syncClones() {
-  for (const st of SETS) [st.fig, st.glow, st.gold, st.eyes].forEach((from, i) => { const to = st.clones[i];
-    if (to.width !== from.width || to.height !== from.height) { to.width = from.width; to.height = from.height; }
-    const g = to.getContext("2d"); g.clearRect(0, 0, to.width, to.height); if (from.width) g.drawImage(from, 0, 0); });
+// what place() sizes and positions: what each tile shows, and the main tile's sources
+const LAYERS_OF = (st) => [st.halo, st.haloOut, ...st.bodyCv, ...st.headCv, st.paper, st.extra];
+const ALL_PLACED = () => [...SETS.flatMap(LAYERS_OF), ...SETS[0].src];
+// a tile's canvases need only its own on-screen resolution: the main tile's, scaled down for the small ones
+function tileScale(st) {
+  if (st === SETS[0]) return 1;
+  return Math.min(1, st.body.closest(".tile").getBoundingClientRect().width / ($("big").getBoundingClientRect().width || 320) * 1.25);
+}
+function neckBand() {   // the neck band, as fractions of the canvas height (the canvases span the cropped sketch)
+  if (!neck) return [.6, .66];
+  const tileH = 1.333 * FIG.w * 100 / S.size, band = .03 * tileH;
+  return [(neck[2] - band) / H, (neck[2] + band) / H];
+}
+function splitOne(from, bodyTo, headTo, scale) {
+  const w = Math.max(1, Math.round(from.width * scale)), h = Math.max(1, Math.round(from.height * scale)), [b0, b1] = neckBand();
+  for (const cv of [bodyTo, headTo]) { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
+  const gb = bodyTo.getContext("2d"), gh = headTo.getContext("2d");
+  gb.clearRect(0, 0, w, h); gh.clearRect(0, 0, w, h); if (!from.width) return;
+  gb.drawImage(from, 0, 0, w, h); gb.clearRect(0, 0, w, Math.round(b0 * h));            // body: from the band down
+  gh.drawImage(from, 0, 0, w, h);                                                        // head: fading out across the band
+  const grad = gh.createLinearGradient(0, b0 * h, 0, b1 * h); grad.addColorStop(0, "#000"); grad.addColorStop(1, "rgba(0,0,0,0)");
+  gh.globalCompositeOperation = "destination-in"; gh.fillStyle = grad; gh.fillRect(0, 0, w, h); gh.globalCompositeOperation = "source-over";
+}
+function syncClones(sets = [SETS[0]]) {
+  for (const st of sets) { const sc = tileScale(st); SETS[0].src.forEach((from, i) => splitOne(from, st.bodyCv[i], st.headCv[i], sc)); }
 }
 // a point of the cropped sketch, in tile units (the tile is 1 wide and 1.333 tall), as place() puts the canvases
 function tileXY(px, py) {
@@ -606,7 +629,7 @@ function render(progress, gold = false) {
   }
   ctx.putImageData(img, 0, 0);
   const main = SETS[0];
-  if (gold) { if (S.advice.gold) { engrave(rawFig, main.gold); glowInto(rawFig, main.glow); } renderEyes(); renderHalo(); goldDirty = false; copyMinis(); return; }
+  if (gold) { if (S.advice.gold) { engrave(rawFig, main.gold); glowInto(rawFig, main.glow); } renderEyes(); renderHalo(); goldDirty = false; syncClones(); copyMinis(); return; }
   goldDirty = true;
   const pg = main.paper.getContext("2d"), eg = rawExtra.getContext("2d");
   pg.clearRect(0, 0, W, H);
@@ -623,10 +646,12 @@ function render(progress, gold = false) {
 }
 function copyMinis() {
   const main = SETS[0];
-  for (const st of SETS.slice(1)) for (const [from, to] of LAYERS_OF(main).map((cv, i) => [cv, LAYERS_OF(st)[i]])) {
-    if (to.width !== from.width || to.height !== from.height) { to.width = from.width; to.height = from.height; }
-    const g = to.getContext("2d"); g.clearRect(0, 0, to.width, to.height); g.drawImage(from, 0, 0); }
-  syncClones();
+  for (const st of SETS.slice(1)) { const sc = tileScale(st);
+    for (const k of ["halo", "haloOut", "paper", "extra"]) { const from = main[k], to = st[k];
+      const w = Math.max(1, Math.round(from.width * sc)), h = Math.max(1, Math.round(from.height * sc));
+      if (to.width !== w || to.height !== h) { to.width = w; to.height = h; }
+      const g = to.getContext("2d"); g.clearRect(0, 0, w, h); if (from.width) g.drawImage(from, 0, 0, w, h); } }
+  syncClones(SETS);
 }
 
 /* ---------- surface effect: engraving, worked out in the page ----------
@@ -637,7 +662,7 @@ function copyMinis() {
 const fxWork = document.createElement("canvas"), fxg = fxWork.getContext("2d", { willReadFrequently: true });
 // opt { sc, c } fixes the scale and the effect px per CSS px, for baking the game's image
 function engrave(src, dst, opt) {
-  const cssW = parseFloat(SETS[0].fig.style.width) || W, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const cssW = parseFloat(SETS[0].bodyCv[0].style.width) || W, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   const sc = opt ? opt.sc : Math.min(1, cssW * dpr / W, Math.sqrt(1.1e6 / (W * H)));
   const w = Math.max(1, Math.round(W * sc)), h = Math.max(1, Math.round(H * sc)), c = opt ? opt.c : w / cssW;   // effect px per CSS px
   if (fxWork.width !== w || fxWork.height !== h) { fxWork.width = w; fxWork.height = h; }
@@ -832,7 +857,7 @@ function renderEyes() {
 }
 let goldDirty = true;
 function glowInto(src, dst) {
-  const cssW = parseFloat(SETS[0].fig.style.width) || W, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const cssW = parseFloat(SETS[0].bodyCv[0].style.width) || W, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   const sc = Math.min(1, cssW * dpr / W, Math.sqrt(1.1e6 / (W * H))) * .5;   // half resolution: it's a soft blur anyway
   const w = Math.max(1, Math.round(W * sc)), h = Math.max(1, Math.round(H * sc)), c = w / cssW;
   if (fxWork.width !== w || fxWork.height !== h) { fxWork.width = w; fxWork.height = h; }
@@ -848,8 +873,8 @@ function glowInto(src, dst) {
 
 /* ---------- size and position ---------- */
 function place() {
-  for (const cv of SETS.flatMap(st => [...LAYERS_OF(st), ...st.clones])) {
-    const face = cv.parentElement, fw = face.parentElement.offsetWidth || 320;   // the minis are laid out at 320px and scaled; the big tile is narrower on phones
+  for (const cv of ALL_PLACED()) {
+    const face = cv.parentElement || SETS[0].body, fw = face.parentElement.offsetWidth || 320;   // the minis are laid out at 320px and scaled; the big tile is narrower on phones
     const k = fw * S.size / 100 / FIG.w, w = W * k, h = H * k;     // size = the figure's width on the tile
     const cx = (FIG.x + FIG.w / 2) * k, cy = (FIG.y + FIG.h / 2) * k; // figure centre inside the canvas
     const isPaper = SETS.some(st => st.paper === cv);
@@ -874,14 +899,9 @@ let neck = null;
 function placeParts() {
   const F = data.find(L => L.key === "frame"); if (!F) return;
   let x0 = W, x1 = 0, y1 = 0; for (const p of F.idx) { const x = p % W, y = (p / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > y1) y1 = y; }
-  const [X, Y] = tileXY((x0 + x1) / 2, y1); neck = [X, Y];
-  const pct = Y / 1.333 * 100, band = 3;
+  const [X, Y] = tileXY((x0 + x1) / 2, y1); neck = [X, Y, y1];
   for (const st of SETS) {
-    const fw = st.fig.parentElement.parentElement.offsetWidth || 320;
-    const headMask = `linear-gradient(to bottom, #000 ${pct - band}%, transparent ${pct + band}%)`;
-    const bodyMask = `linear-gradient(to bottom, transparent ${pct - band}%, #000 ${pct - band}%)`;
-    st.head.style.webkitMaskImage = st.head.style.maskImage = headMask;
-    st.body.style.webkitMaskImage = st.body.style.maskImage = bodyMask;
+    const fw = st.body.parentElement.offsetWidth || 320;
     st.head.style.transformOrigin = `${X * fw}px ${Y * fw}px`;
   }
 }
@@ -903,13 +923,13 @@ function applyAdvice(now = performance.now()) {
     st.paper.style.opacity = st.extra.style.opacity = shownHand;
     // gold: the gold lines fade in over the normal ones; the glow breathes while she has advice
     const g = A.gold ? smooth(k) : 0, breathe = A.pulse ? .78 + .22 * Math.sin(now / 1000 * Math.PI * 2 / 2.4) : 1;
-    st.gold.style.opacity = g; st.glow.style.opacity = g * A.glow * breathe;
+    const op = [1, g * A.glow * breathe, g, A.eyes ? smooth(Math.max(0, Math.min(1, (k - .25) / .5))) : 0];   // the eyes open a beat after the rest starts
+    op.forEach((o, i) => { st.bodyCv[i].style.opacity = st.headCv[i].style.opacity = o; });
     st.halo.style.opacity = st.haloOut.style.opacity = A.halo ? (A.haloAlways ? 1 : smooth(k)) : 0;
     // she moves a little: the head tilts about her neck and lifts, the whole figure rises
     const m = A.move ? smooth(k) : 0, rise = -A.rise / 100 * fw * 1.333 * m;
     st.head.style.transform = `translateY(${rise - A.lift / 100 * fw * 1.333 * m}px) rotate(${A.tilt * m}deg)`;
     st.body.style.transform = `translateY(${rise}px)`;
-    st.eyes.style.opacity = A.eyes ? smooth(Math.max(0, Math.min(1, (k - .25) / .5))) : 0;   // they open a beat after the rest starts
   }
 }
 function setAdvice(on) {
