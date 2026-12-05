@@ -166,9 +166,9 @@ const LAYERS = [
   { key: "fill",    name: "Hair fill",    src: "sketch/layer-fill.webp" },
 ];
 const DEFAULTS = {
-  layers: { lines: { weight: 0, on: true, color: "#1d8a64", opacity: 1, anim: "strokes" },
+  layers: { lines: { weight: -1.9, on: true, color: "#1d8a64", opacity: 1, anim: "strokes" },
             features: { weight: 0, weight_frame: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
-            accents: { weight: 0, on: true, color: "#c8141c", opacity: 1, anim: "strokes" },
+            accents: { weight: 1.2, on: true, color: "#c8141c", opacity: 1, anim: "strokes" },
             hand: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
             willow: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
             strands: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
@@ -544,10 +544,11 @@ function copyMinis() {
    away from the ink), a lit wall on the other side, and a light lip on the tile just below the cut. Done at the
    resolution the big tile is shown at (at most 1.5x the screen), and only when something changes. */
 const fxWork = document.createElement("canvas"), fxg = fxWork.getContext("2d", { willReadFrequently: true });
-function engrave(src, dst) {
+// opt { sc, c } fixes the scale and the effect px per CSS px, for baking the game's image
+function engrave(src, dst, opt) {
   const cssW = parseFloat(SETS[0].fig.style.width) || W, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  const sc = Math.min(1, cssW * dpr / W, Math.sqrt(1.1e6 / (W * H)));
-  const w = Math.max(1, Math.round(W * sc)), h = Math.max(1, Math.round(H * sc)), c = w / cssW;   // effect px per CSS px
+  const sc = opt ? opt.sc : Math.min(1, cssW * dpr / W, Math.sqrt(1.1e6 / (W * H)));
+  const w = Math.max(1, Math.round(W * sc)), h = Math.max(1, Math.round(H * sc)), c = opt ? opt.c : w / cssW;   // effect px per CSS px
   if (fxWork.width !== w || fxWork.height !== h) { fxWork.width = w; fxWork.height = h; }
   fxg.clearRect(0, 0, w, h); fxg.drawImage(src, 0, 0, w, h);
   const im = fxg.getImageData(0, 0, w, h), px = im.data, n = w * h;

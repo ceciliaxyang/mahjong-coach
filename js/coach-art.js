@@ -143,7 +143,7 @@ const GRANDMA = (() => {
   return f;
 })();
 
-const SKETCH = new URL("../img/guanyin-sketch.png", import.meta.url).href;
+const SKETCH = new URL("../img/guanyin-sketch.png?v=2", import.meta.url).href;
 const SKETCH_FRAMES = {
   tile: "660 77 684 1026",      // the Coach tile (2:3): as framed in the studio, head near the top, robe below
   portrait: "450 110 1000 1000", // the coach panel: head and shoulders
