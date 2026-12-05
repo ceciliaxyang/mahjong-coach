@@ -154,20 +154,22 @@ const LAYERS = [
   { key: "fill",    name: "Hair fill",    src: "sketch/layer-fill.webp" },
 ];
 const DEFAULTS = {
-  layers: { lines: { thin: 0, on: true, color: "#1d8a64", opacity: 1, anim: "strokes" },
-            features: { thin: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
-            accents: { thin: 0, on: true, color: "#c8141c", opacity: 1, anim: "strokes" },
-            hand: { thin: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
-            willow: { thin: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
-            strands: { thin: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
-            fill: { thin: 0, on: true, color: "#111111", opacity: 1, anim: "fade" } },
+  layers: { lines: { weight: 0, on: true, color: "#1d8a64", opacity: 1, anim: "strokes" },
+            features: { weight: 0, weight_frame: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
+            accents: { weight: 0, on: true, color: "#c8141c", opacity: 1, anim: "strokes" },
+            hand: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
+            willow: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
+            strands: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
+            fill: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "fade" } },
   effect: "engraved", depth: 1.2, shadow: .55, grain: .25,
   size: 153, x: 0, y: 27, rot: 0, clip: true,   // her pick, 2026-12-05
   mode: "strokes", secs: 6, overlap: .35, soft: 18, loop: false,
 };
 const STORE = "guanyin-studio-v2";
 let S = load();
-function load() { try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) return merge(structuredClone(DEFAULTS), s); } catch {} return structuredClone(DEFAULTS); }
+function load() { try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) return upgrade(merge(structuredClone(DEFAULTS), s)); } catch {} return structuredClone(DEFAULTS); }
+// settings from the first version had "thin" (0..3, thinner only); it's now "weight" (-3 thinner .. +3 thicker)
+function upgrade(st) { for (const c of Object.values(st.layers)) if ("thin" in c) { if (c.thin) c.weight = -c.thin; delete c.thin; } return st; }
 function merge(a, b) { for (const k in b) a[k] = (b[k] && typeof b[k] === "object" && !Array.isArray(b[k])) ? merge(a[k] || {}, b[k]) : b[k]; return a; }
 function save() { localStorage.setItem(STORE, JSON.stringify(S)); }
 
@@ -361,24 +363,40 @@ function strokes(a, li) {
     let len = 0, top = H; for (const m of members) { if (dist[m] > len) len = dist[m]; const my = (m / W) | 0; if (my < top) top = my; }
     list.push({ len: Math.max(len, 1), top, left: start % W, startY: (start / W) | 0, size: members.length });
   }
-  // keep only real ink pixels (the dilation was just for connectivity)
-  const idx = [], al = [], st = [], ds = [];
-  for (let p = 0; p < N; p++) if (a[p] > 3 && label[p] >= 0) { idx.push(p); al.push(a[p]); st.push(label[p]); ds.push(dist[p]); }
-  // thinner lines: the ink eroded by 1, 2 and 3 px (each pixel takes its darkest-to-lightest neighbour's ink),
-  // so a stroke loses weight from both edges and keeps its brush texture
-  const er = []; let cur = a;
-  for (let r = 1; r <= THIN_MAX; r++) { cur = erode1(cur); er.push(Uint8Array.from(idx, p => cur[p])); }
-  return { key: LAYERS[li].key, set: LAYERS[li].shares || LAYERS[li].key, idx: Uint32Array.from(idx), a: Uint8Array.from(al), stroke: Uint16Array.from(st),
-           d: Float32Array.from(ds), list, er };
+  // line weight: the ink eroded (thinner) and dilated (thicker) by 1..3 px, so a stroke gains or loses weight on
+  // both edges and keeps its brush texture
+  const downs = [], ups = []; let cur = a;
+  for (let r = 1; r <= WEIGHT_MAX; r++) downs.push(cur = morph(cur, false));
+  cur = a; for (let r = 1; r <= WEIGHT_MAX; r++) ups.push(cur = morph(cur, true));
+  // real ink pixels (the connectivity dilation above was only for grouping), then the band a thicker line can
+  // reach: those pixels take the stroke and brush distance of the ink next to them, so they draw in with it
+  const lab = new Int32Array(N).fill(-1), dd = new Float32Array(N), reach = ups[WEIGHT_MAX - 1];
+  for (let p = 0; p < N; p++) if (a[p] > 3 && label[p] >= 0) { lab[p] = label[p]; dd[p] = dist[p]; }
+  for (let r = 0; r < WEIGHT_MAX; r++) {
+    const nl = lab.slice(), nd = dd.slice();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const p = y * W + x; if (lab[p] >= 0 || reach[p] <= 3) continue;
+      search: for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+        const n = Y * W + X; if (lab[n] >= 0) { nl[p] = lab[n]; nd[p] = dd[n]; break search; } }
+    }
+    lab.set(nl); dd.set(nd);
+  }
+  const idx = []; for (let p = 0; p < N; p++) if (lab[p] >= 0) idx.push(p);
+  const pick = (arr) => Uint8Array.from(idx, p => arr[p]);
+  return { key: LAYERS[li].key, set: LAYERS[li].shares || LAYERS[li].key, idx: Uint32Array.from(idx), a: pick(a),
+           stroke: Uint16Array.from(idx, p => lab[p]), d: Float32Array.from(idx, p => dd[p]), list,
+           downs: downs.map(pick), ups: ups.map(pick) };
 }
 
-const THIN_MAX = 3;
-function erode1(a) {   // grayscale erosion by a 3x3 square, done as two 1-D passes
+const WEIGHT_MAX = 3;
+function morph(a, grow) {   // grayscale dilation (grow) or erosion by a 3x3 square, as two 1-D passes
   const t = new Uint8Array(W * H), o = new Uint8Array(W * H);
+  const f = grow ? (p, q, r) => (p > q ? (p > r ? p : r) : (q > r ? q : r)) : (p, q, r) => (p < q ? (p < r ? p : r) : (q < r ? q : r));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = y * W + x;
-    t[p] = Math.min(a[p], x > 0 ? a[p - 1] : 0, x < W - 1 ? a[p + 1] : 0); }
+    t[p] = f(a[p], x > 0 ? a[p - 1] : 0, x < W - 1 ? a[p + 1] : 0); }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = y * W + x;
-    o[p] = Math.min(t[p], y > 0 ? t[p - W] : 0, y < H - 1 ? t[p + W] : 0); }
+    o[p] = f(t[p], y > 0 ? t[p - W] : 0, y < H - 1 ? t[p + W] : 0); }
   return o;
 }
 
@@ -410,14 +428,18 @@ function plan() {
   timeline = { items, t };
 }
 
-/* the layer's ink at a thinness of 0..THIN_MAX px, blending between the erosion steps; cached per value */
-function inkFor(L, t) {
-  if (!t || !L.er) return L.a;
-  if (L.thinAt === t) return L.thinA;
-  const n = Math.min(Math.floor(t), THIN_MAX - 1), f = t - n, A = n ? L.er[n - 1] : L.a, B = L.er[n], out = new Uint8Array(A.length);
+/* the layer's ink at a weight of -WEIGHT_MAX (thinner) .. +WEIGHT_MAX px (thicker), blending between the
+   1 px steps; cached per value */
+function inkFor(L, w) {
+  if (!w || !L.ups) return L.a;
+  if (L.wAt === w) return L.wA;
+  const steps = [L.a, ...(w < 0 ? L.downs : L.ups)], t = Math.min(Math.abs(w), WEIGHT_MAX);
+  const n = Math.min(Math.floor(t), WEIGHT_MAX - 1), f = t - n, A = steps[n], B = steps[n + 1], out = new Uint8Array(A.length);
   for (let k = 0; k < A.length; k++) out[k] = A[k] + (B[k] - A[k]) * f;
-  L.thinAt = t; L.thinA = out; return out;
+  L.wAt = w; L.wA = out; return out;
 }
+// the face card has two weights: the outline (frame) and the brows, eyes and nose
+const weightField = (L) => L.key === L.set ? "weight" : "weight_" + L.key;
 
 /* ---------- render one frame (progress 0..1) into the canvas ---------- */
 const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // brush: press, travel, lift
@@ -452,7 +474,7 @@ function render(progress) {
         reveal[it.i] = p >= 1 ? Infinity : ease(p) * (L.list[it.i].len + S.soft); }
     }
     const { idx, stroke, d } = L, soft = S.soft;
-    const a = inkFor(L, cfg.thin || 0);
+    const a = inkFor(L, cfg[weightField(L)] || 0);
     for (let k = 0; k < idx.length; k++) {
       let f = fadeK;
       if (reveal) { const rv = reveal[stroke[k]]; f = rv === Infinity ? 1 : Math.max(0, Math.min(1, (rv - d[k]) / soft)); }
@@ -535,16 +557,18 @@ function bind() {
       <div class="swatches">${Object.entries(INKS).map(([n, c]) => `<button title="${n}" data-c="${c}" style="background:${c}"></button>`).join("")}
         <input type="color" data-f="color" title="Any colour"></div>
       <div class="row"><span>Opacity</span><input type="range" data-f="opacity" min="0" max="1" step=".01"><output></output></div>
-      <div class="row"><span>Thinner lines</span><input type="range" data-f="thin" min="0" max="3" step=".1"><output></output></div>
+      ${LAYERS.filter(m => (m.key === l.key || m.shares === l.key) && !m.mask).map((m, _, all) => `
+      <div class="row"><span>${all.length > 1 ? (m.key === l.key ? "Brows, eyes, nose" : "Outline") + " weight" : "Line weight"}</span>
+        <input type="range" data-f="${m.key === l.key ? "weight" : "weight_" + m.key}" min="-3" max="3" step=".1"><output></output></div>`).join("")}
     </div>`).join("");
   lay.querySelectorAll(".layer").forEach(el => {
     const cfg = () => S.layers[el.dataset.k];
     const sync = () => {
       el.querySelector('[data-f=on]').checked = cfg().on; el.querySelector('[data-f=anim]').value = cfg().anim;
       el.querySelector('[data-f=color]').value = cfg().color; el.querySelector('[data-f=opacity]').value = cfg().opacity;
-      el.querySelector('[data-f=thin]').value = cfg().thin || 0;
-      const outs = el.querySelectorAll('output'); outs[0].textContent = Math.round(cfg().opacity * 100) + "%";
-      outs[1].textContent = (cfg().thin || 0) ? "−" + (+cfg().thin).toFixed(1) + " px" : "0 px";
+      el.querySelector('output').textContent = Math.round(cfg().opacity * 100) + "%";
+      el.querySelectorAll('[data-f^=weight]').forEach(r => { const w = +(cfg()[r.dataset.f] || 0); r.value = w;
+        r.parentElement.querySelector('output').textContent = w ? (w > 0 ? "+" : "−") + Math.abs(w).toFixed(1) + " px" : "0 px"; });
       el.querySelectorAll('[data-c]').forEach(b => b.classList.toggle("on", b.dataset.c === cfg().color));
     };
     sync();
@@ -572,7 +596,7 @@ function bind() {
   $("copy").onclick = async () => { await navigator.clipboard.writeText(JSON.stringify(S, null, 2)); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy settings", 1200); };
   $("paste").onclick = () => { $("pastebox").hidden = !$("pastebox").hidden; $("pastetext").focus(); };
   $("apply").onclick = () => {
-    try { const v = JSON.parse($("pastetext").value); S = merge(structuredClone(DEFAULTS), v); save(); location.reload(); }
+    try { const v = JSON.parse($("pastetext").value); S = upgrade(merge(structuredClone(DEFAULTS), v)); save(); location.reload(); }
     catch { $("pastemsg").textContent = "That doesn't look like copied settings."; }
   };
   $("reset").onclick = () => { localStorage.removeItem(STORE); location.reload(); };
