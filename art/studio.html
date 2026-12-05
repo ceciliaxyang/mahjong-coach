@@ -853,15 +853,14 @@ const haloTmp = document.createElement("canvas"), haloSrc = document.createEleme
 let HALO_PAD = 0, padNext = false;   // the halo's canvases reach this many sketch px past each edge
 function clearEyes() { const e = SETS[0].eyes; e.getContext("2d").clearRect(0, 0, e.width, e.height); }
 // her whole outline, solid: on each row, from her leftmost to her rightmost ink, below the top of her ink in each
-// column (her veil is open at the sides, so a flood fill leaks into it); then opened (shrunk and grown back),
-// so a stray stroke sticking out doesn't drag a square corner of backing with it
+// column (her veil is open at the sides, so a flood fill leaks into it)
 function hull(a, iw, ih) {
   const L = new Int32Array(ih).fill(iw), R = new Int32Array(ih).fill(-1), T = new Int32Array(iw).fill(ih);
   for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) if (a[y * iw + x] > 40) {
     if (x < L[y]) L[y] = x; if (x > R[y]) R[y] = x; if (y < T[x]) T[x] = y; }
   let m = new Uint8Array(iw * ih);
   for (let y = 0; y < ih; y++) for (let x = L[y]; x <= R[y]; x++) if (y >= T[x]) m[y * iw + x] = 1;
-  const r = 12, pass = (src, horiz, grow) => {
+  const r = 20, pass = (src, horiz, grow) => {
     const dst = new Uint8Array(iw * ih), n = horiz ? iw : ih, lines = horiz ? ih : iw;
     for (let l = 0; l < lines; l++) {
       const at = (i) => horiz ? l * iw + i : i * iw + l;
@@ -873,7 +872,9 @@ function hull(a, iw, ih) {
     }
     return dst;
   };
-  m = pass(pass(pass(pass(m, true, false), false, false), true, true), false, true);
+  // closed (grown and shrunk back), so a row where a line has a break, or a thin stroke at the top of her veil,
+  // doesn't leave a stripe for the halo to show through
+  m = pass(pass(pass(pass(m, true, true), false, true), true, false), false, false);
   const out = new Uint8Array(iw * ih); for (let i = 0; i < out.length; i++) out[i] = m[i] ? 255 : 0;
   return out;
 }
