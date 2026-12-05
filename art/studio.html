@@ -135,6 +135,9 @@
     <div class="row"><span>Hand left / right</span><input type="range" data-a="dx" min="-60" max="60" step=".5"><output></output></div>
     <div class="row"><span>Hand up / down</span><input type="range" data-a="dy" min="-80" max="40" step=".5"><output></output></div>
     <div class="row"><span>Hand tilt</span><input type="range" data-a="rot" min="-30" max="30" step=".5"><output></output></div>
+    <label class="check"><input type="checkbox" data-a="eyes"> Her eyes open</label>
+    <div class="row"><span>How open</span><input type="range" data-a="open" min=".1" max=".6" step=".01"><output></output></div>
+    <div class="row"><span>Looking</span><input type="range" data-a="look" min="-.4" max=".4" step=".01"><output></output></div>
     <label class="check"><input type="checkbox" data-a="gold"> Lines turn gold</label>
     <div class="row"><span>Which lines</span>
       <select data-a="which" style="grid-column: span 2">
@@ -198,7 +201,8 @@ const DEFAULTS = {
   mode: "strokes", secs: 6, overlap: .35, soft: 62, loop: false,
   // advice: what the Coach tile does when she has something to say (dx/dy: % of the tile, like x/y above)
   advice: { hand: true, willow: false, dx: 4, dy: -18, rot: 0, gold: true, which: "lines", color: "#c8961e",
-            glow: .6, pulse: true, secs: .8, loop: false },
+            glow: .6, pulse: true, secs: .8, loop: false,
+            eyes: true, open: .26, look: 0 },
 };
 const STORE = "guanyin-studio-v2";
 let S = load();
@@ -219,10 +223,10 @@ const ctx = rawFig.getContext("2d", { willReadFrequently: true });
 // every tile face stacks: the figure; for advice, a gold glow and the gold version of the lines (faded in); the
 // hand's paper and the hand (they move together when she raises it)
 const SETS = [...document.querySelectorAll(".face canvas")].map(fig => {
-  const [glow, gold, paper, extra] = [0, 0, 0, 0].map(() => document.createElement("canvas"));
-  fig.after(glow, gold, paper, extra); return { fig, glow, gold, paper, extra };
+  const [glow, gold, eyes, paper, extra] = [0, 0, 0, 0, 0].map(() => document.createElement("canvas"));
+  fig.after(glow, gold, eyes, paper, extra); return { fig, glow, gold, eyes, paper, extra };
 });
-const LAYERS_OF = (st) => [st.fig, st.glow, st.gold, st.paper, st.extra];
+const LAYERS_OF = (st) => [st.fig, st.glow, st.gold, st.eyes, st.paper, st.extra];
 const minis = SETS.slice(1).map(s => s.fig);
 const PAPER = [248, 247, 242];   // the tile face's ivory where the hand sits
 let img2 = null, buf2 = null, paperImg = null;
@@ -558,7 +562,7 @@ function render(progress, gold = false) {
   }
   ctx.putImageData(img, 0, 0);
   const main = SETS[0];
-  if (gold) { engrave(rawFig, main.gold); glowInto(rawFig, main.glow); goldDirty = false; copyMinis(); return; }
+  if (gold) { if (S.advice.gold) { engrave(rawFig, main.gold); glowInto(rawFig, main.glow); } renderEyes(); goldDirty = false; copyMinis(); return; }
   goldDirty = true;
   const pg = main.paper.getContext("2d"), eg = rawExtra.getContext("2d");
   pg.clearRect(0, 0, W, H);
@@ -567,7 +571,7 @@ function render(progress, gold = false) {
   eg.putImageData(img2, 0, 0);
   engrave(rawFig, main.fig);
   if (extraShown()) engrave(rawExtra, main.extra);
-  if (progress >= 1 && adviceK > 0 && S.advice.gold) { clearTimeout(render.gold); render.gold = setTimeout(() => render(1, true), 120); }
+  if (progress >= 1 && adviceK > 0 && (S.advice.gold || S.advice.eyes)) { clearTimeout(render.gold); render.gold = setTimeout(() => render(1, true), 120); }
   // the small tiles each re-run the engraving filter when they change, which is what made a phone stutter: they
   // only catch up once the drawing is finished and the sliders have been still for a moment
   clearTimeout(render.later);
@@ -662,6 +666,78 @@ function grainFor(w, h, c) {
   grainCache = { key, g }; return g;
 }
 function filter() { if (data.length) still(); }
+
+/* ---------- open eyes, made from her own closed-eye strokes ----------
+   Her closed eye is one curved line. It stays, as the lower lid; an upper lid arches above it with the same
+   brush weight, and an iris sits between them, lowered a little (her gaze stays gentle and downcast). The far
+   eye is the lower arm of a stroke shared with its brow, told apart by position. A first try: a drawn
+   eyes-open layer from Procreate would replace this. */
+function eyePixels() {
+  const L = data.find(L => L.key === "features"); if (!L) return [];
+  const pts = [[], []];
+  // the near eye is the stroke whose box is widest of those below the brows; the far eye is the far brow
+  // stroke's lower arm
+  const bb = L.list.map(() => [1e9, 1e9, 0, 0]);
+  for (let k = 0; k < L.idx.length; k++) { const p = L.idx[k], x = p % W, y = (p / W) | 0, b = bb[L.stroke[k]];
+    if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; }
+  const byLeft = bb.map((b, i) => [b, i]).sort((a, b) => a[0][0] - b[0][0]);
+  const far = byLeft[0][1];                                     // leftmost: far brow + far eye
+  // the near eye: of the other wide, flat strokes (the near brow and eye), the lower one
+  const flat = bb.map((b, i) => [b, i]).filter(([b, i]) => i !== far && b[2] - b[0] > (b[3] - b[1]) * 1.5).sort((a, b) => b[0][1] - a[0][1]);
+  const near = flat[0]?.[1];
+  const fb = bb[far], cut = fb[3] - (fb[3] - fb[1]) * .2;
+  for (let k = 0; k < L.idx.length; k++) { if (L.a[k] < 60) continue; const p = L.idx[k], x = p % W, y = (p / W) | 0;
+    if (L.stroke[k] === near) pts[0].push([x, y, L.a[k]]);
+    else if (L.stroke[k] === far && y >= cut - 6 && x > fb[0] + (fb[2] - fb[0]) * .3) pts[1].push([x, y, L.a[k]]); }
+  return pts.filter(p => p.length > 40);
+}
+let eyesAlpha = null, eyesKey = "";
+function buildEyes() {
+  const key = S.advice.open + "/" + S.advice.look; if (eyesAlpha && eyesKey === key) return eyesAlpha;
+  const out = new Float32Array(W * H);
+  const G = (i) => { let v = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); v ^= v >>> 13; v = Math.imul(v, 0xc2b2ae35); return ((v ^ (v >>> 16)) >>> 0) / 4294967295; };
+  for (const P of eyePixels()) {
+    // the eye's axis (principal direction) and its ends
+    let mx = 0, my = 0; for (const [x, y] of P) { mx += x; my += y; } mx /= P.length; my /= P.length;
+    let sxx = 0, sxy = 0, syy = 0; for (const [x, y] of P) { const dx = x - mx, dy = y - my; sxx += dx * dx; sxy += dx * dy; syy += dy * dy; }
+    const ang = .5 * Math.atan2(2 * sxy, sxx - syy); let ux = Math.cos(ang), uy = Math.sin(ang); if (ux < 0) { ux = -ux; uy = -uy; }
+    let nx = uy, ny = -ux; if (ny > 0) { nx = -nx; ny = -ny; }      // the normal pointing up the page
+    const ts = P.map(([x, y]) => (x - mx) * ux + (y - my) * uy).sort((a, b) => a - b);
+    const t0 = ts[Math.floor(ts.length * .02)], t1 = ts[Math.floor(ts.length * .98)], len = t1 - t0;
+    // the closed line's own curve: its height above the axis along its length (lower lid), and its weight
+    const lowV = (t) => { let s = 0, n = 0; for (const [x, y] of P) { const tt = (x - mx) * ux + (y - my) * uy; if (Math.abs(tt - t) < len * .08) { s += (x - mx) * nx + (y - my) * ny; n++; } } return n ? s / n : 0; };
+    const vA = lowV(t0 + len * .05), vM = lowV((t0 + t1) / 2), vB = lowV(t1 - len * .05);
+    const lower = (t) => { const u = (t - t0) / len; return vA * (1 - u) * (1 - 2 * u) + vM * 4 * u * (1 - u) + vB * u * (2 * u - 1); };
+    const weight = Math.max(3, P.length / len * .9), hOpen = len * S.advice.open;
+    const upper = (t) => { const u = (t - t0) / len; return lower(t) + hOpen * Math.pow(Math.sin(Math.PI * u), .8); };
+    const minT = t0 - weight, maxT = t1 + weight, minV = Math.min(vA, vM, vB) - weight * 2, maxV = Math.max(vA, vM, vB) + hOpen + weight * 2;
+    const r = Math.min(hOpen * .58, len * .16), ic = (t0 + t1) / 2 + S.advice.look * len * .5;   // iris: lowered, tucked under the upper lid
+    for (let y = Math.floor(my - len); y <= my + len; y++) for (let x = Math.floor(mx - len); x <= mx + len; x++) {
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      const t = (x - mx) * ux + (y - my) * uy, v = (x - mx) * nx + (y - my) * ny;
+      if (t < minT || t > maxT || v < minV || v > maxV) continue;
+      const u = Math.min(1, Math.max(0, (t - t0) / len)), taper = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(.04, u))), .45);
+      // upper lid: a brush line along the arc, tapering at the corners
+      const dl = Math.abs(v - upper(Math.min(t1, Math.max(t0, t)))), half = weight * .45 * taper;
+      let a = Math.max(0, Math.min(1, half + .8 - dl));
+      // iris: a disc sitting on the lower lid, cut by the upper one
+      const ivc = lower(ic) + r * .7, di = Math.hypot(t - ic, v - ivc);
+      if (t > t0 && t < t1 && v > lower(t) && v < upper(t) - half * .6) a = Math.max(a, Math.max(0, Math.min(1, r + .7 - di)) * .96);
+      if (a <= 0) continue;
+      const i = y * W + x, gk = .82 + .18 * G(i);
+      out[i] = Math.max(out[i], a * gk);
+    }
+  }
+  eyesAlpha = out; eyesKey = key; return out;
+}
+function renderEyes() {
+  const main = SETS[0], g = main.eyes.getContext("2d");
+  if (!S.advice.eyes) { g.clearRect(0, 0, main.eyes.width, main.eyes.height); return; }
+  const A = buildEyes(), col = hex(S.advice.gold && S.advice.which === "all" ? S.advice.color : S.layers.features.color);
+  buf.fill(0);
+  for (let i = 0, o = 0; i < A.length; i++, o += 4) if (A[i] > 0) { buf[o] = col[0]; buf[o + 1] = col[1]; buf[o + 2] = col[2]; buf[o + 3] = A[i] * 255; }
+  ctx.putImageData(img, 0, 0); engrave(rawFig, main.eyes);
+}
 let goldDirty = true;
 function glowInto(src, dst) {
   const cssW = parseFloat(SETS[0].fig.style.width) || W, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -714,11 +790,12 @@ function applyAdvice(now = performance.now()) {
     // gold: the gold lines fade in over the normal ones; the glow breathes while she has advice
     const g = A.gold ? smooth(k) : 0, breathe = A.pulse ? .78 + .22 * Math.sin(now / 1000 * Math.PI * 2 / 2.4) : 1;
     st.gold.style.opacity = g; st.glow.style.opacity = g * A.glow * breathe;
+    st.eyes.style.opacity = A.eyes ? smooth(Math.max(0, Math.min(1, (k - .25) / .5))) : 0;   // they open a beat after the rest starts
   }
 }
 function setAdvice(on) {
   adviceTo = on ? 1 : 0; $("advise").textContent = on ? "Back to quiet" : "Show advice";
-  if (on && S.advice.gold && goldDirty) render(1, true);
+  if (on && (S.advice.gold || S.advice.eyes) && goldDirty) render(1, true);
   cancelAnimationFrame(adviceRaf);
   let last = performance.now();
   const step = (now) => {
@@ -796,7 +873,7 @@ function bind() {
     });
   }
   $("play").onclick = play; $("big").onclick = play;
-  const afmt = { dx: v => v + "%", dy: v => v + "%", rot: v => v + "°", glow: v => Math.round(v * 100) + "%", secs: v => v + "s", color: v => v };
+  const afmt = { open: v => Math.round(v * 100) + "%", look: v => (v > 0 ? "right " : v < 0 ? "left " : "") + Math.round(Math.abs(v) * 100) + "%", dx: v => v + "%", dy: v => v + "%", rot: v => v + "°", glow: v => Math.round(v * 100) + "%", secs: v => v + "s", color: v => v };
   document.querySelectorAll("[data-a]").forEach(el => {
     const k = el.dataset.a, out = el.parentElement.querySelector("output");
     const show = () => { if (el.type === "checkbox") el.checked = S.advice[k]; else el.value = S.advice[k]; if (out && afmt[k]) out.textContent = afmt[k](S.advice[k]); };
@@ -805,8 +882,8 @@ function bind() {
       S.advice[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value; show(); save();
       if (k === "loop") return setAdviceLoop();
       if (["hand", "willow"].includes(k)) { plan(); place(); still(); return; }
-      if (["which", "color"].includes(k)) { goldDirty = true; if (adviceK > 0) render(1, true); return; }
-      if (k === "gold" && el.checked && adviceK > 0) render(1, true);
+      if (["which", "color", "open", "look"].includes(k)) { goldDirty = true; if (adviceK > 0) render(1, true); return; }
+      if ((k === "gold" || k === "eyes") && el.checked && adviceK > 0) render(1, true);
       applyAdvice(); if (adviceK > 0) setAdvice(adviceTo === 1);
     });
   });
