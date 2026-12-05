@@ -154,13 +154,13 @@ const LAYERS = [
   { key: "fill",    name: "Hair fill",    src: "sketch/layer-fill.webp" },
 ];
 const DEFAULTS = {
-  layers: { lines: { on: true, color: "#1d8a64", opacity: 1, anim: "strokes" },
-            features: { on: true, color: "#111111", opacity: 1, anim: "strokes" },
-            accents: { on: true, color: "#c8141c", opacity: 1, anim: "strokes" },
-            hand: { on: false, color: "#111111", opacity: 1, anim: "strokes" },
-            willow: { on: false, color: "#111111", opacity: 1, anim: "strokes" },
-            strands: { on: true, color: "#111111", opacity: 1, anim: "strokes" },
-            fill: { on: true, color: "#111111", opacity: 1, anim: "fade" } },
+  layers: { lines: { thin: 0, on: true, color: "#1d8a64", opacity: 1, anim: "strokes" },
+            features: { thin: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
+            accents: { thin: 0, on: true, color: "#c8141c", opacity: 1, anim: "strokes" },
+            hand: { thin: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
+            willow: { thin: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
+            strands: { thin: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
+            fill: { thin: 0, on: true, color: "#111111", opacity: 1, anim: "fade" } },
   effect: "engraved", depth: 1.2, shadow: .55, grain: .25,
   size: 153, x: 0, y: 27, rot: 0, clip: true,   // her pick, 2026-12-05
   mode: "strokes", secs: 6, overlap: .35, soft: 18, loop: false,
@@ -364,8 +364,22 @@ function strokes(a, li) {
   // keep only real ink pixels (the dilation was just for connectivity)
   const idx = [], al = [], st = [], ds = [];
   for (let p = 0; p < N; p++) if (a[p] > 3 && label[p] >= 0) { idx.push(p); al.push(a[p]); st.push(label[p]); ds.push(dist[p]); }
+  // thinner lines: the ink eroded by 1, 2 and 3 px (each pixel takes its darkest-to-lightest neighbour's ink),
+  // so a stroke loses weight from both edges and keeps its brush texture
+  const er = []; let cur = a;
+  for (let r = 1; r <= THIN_MAX; r++) { cur = erode1(cur); er.push(Uint8Array.from(idx, p => cur[p])); }
   return { key: LAYERS[li].key, set: LAYERS[li].shares || LAYERS[li].key, idx: Uint32Array.from(idx), a: Uint8Array.from(al), stroke: Uint16Array.from(st),
-           d: Float32Array.from(ds), list };
+           d: Float32Array.from(ds), list, er };
+}
+
+const THIN_MAX = 3;
+function erode1(a) {   // grayscale erosion by a 3x3 square, done as two 1-D passes
+  const t = new Uint8Array(W * H), o = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = y * W + x;
+    t[p] = Math.min(a[p], x > 0 ? a[p - 1] : 0, x < W - 1 ? a[p + 1] : 0); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = y * W + x;
+    o[p] = Math.min(t[p], y > 0 ? t[p - W] : 0, y < H - 1 ? t[p + W] : 0); }
+  return o;
 }
 
 /* ---------- timeline ---------- */
@@ -394,6 +408,15 @@ function plan() {
   }
   fades.forEach((it, k) => { const a0 = S.mode === "fade" ? k * .15 : drawShare - .08; t.set(it, [a0, Math.min(1, a0 + (S.mode === "fade" ? .7 : .3))]); });
   timeline = { items, t };
+}
+
+/* the layer's ink at a thinness of 0..THIN_MAX px, blending between the erosion steps; cached per value */
+function inkFor(L, t) {
+  if (!t || !L.er) return L.a;
+  if (L.thinAt === t) return L.thinA;
+  const n = Math.min(Math.floor(t), THIN_MAX - 1), f = t - n, A = n ? L.er[n - 1] : L.a, B = L.er[n], out = new Uint8Array(A.length);
+  for (let k = 0; k < A.length; k++) out[k] = A[k] + (B[k] - A[k]) * f;
+  L.thinAt = t; L.thinA = out; return out;
 }
 
 /* ---------- render one frame (progress 0..1) into the canvas ---------- */
@@ -428,7 +451,8 @@ function render(progress) {
       for (const it of mine) { const [a0, a1] = timeline.t.get(it); const p = Math.max(0, Math.min(1, (progress - a0) / (a1 - a0)));
         reveal[it.i] = p >= 1 ? Infinity : ease(p) * (L.list[it.i].len + S.soft); }
     }
-    const { idx, a, stroke, d } = L, soft = S.soft;
+    const { idx, stroke, d } = L, soft = S.soft;
+    const a = inkFor(L, cfg.thin || 0);
     for (let k = 0; k < idx.length; k++) {
       let f = fadeK;
       if (reveal) { const rv = reveal[stroke[k]]; f = rv === Infinity ? 1 : Math.max(0, Math.min(1, (rv - d[k]) / soft)); }
@@ -511,13 +535,16 @@ function bind() {
       <div class="swatches">${Object.entries(INKS).map(([n, c]) => `<button title="${n}" data-c="${c}" style="background:${c}"></button>`).join("")}
         <input type="color" data-f="color" title="Any colour"></div>
       <div class="row"><span>Opacity</span><input type="range" data-f="opacity" min="0" max="1" step=".01"><output></output></div>
+      <div class="row"><span>Thinner lines</span><input type="range" data-f="thin" min="0" max="3" step=".1"><output></output></div>
     </div>`).join("");
   lay.querySelectorAll(".layer").forEach(el => {
     const cfg = () => S.layers[el.dataset.k];
     const sync = () => {
       el.querySelector('[data-f=on]').checked = cfg().on; el.querySelector('[data-f=anim]').value = cfg().anim;
       el.querySelector('[data-f=color]').value = cfg().color; el.querySelector('[data-f=opacity]').value = cfg().opacity;
-      el.querySelector('output').textContent = Math.round(cfg().opacity * 100) + "%";
+      el.querySelector('[data-f=thin]').value = cfg().thin || 0;
+      const outs = el.querySelectorAll('output'); outs[0].textContent = Math.round(cfg().opacity * 100) + "%";
+      outs[1].textContent = (cfg().thin || 0) ? "−" + (+cfg().thin).toFixed(1) + " px" : "0 px";
       el.querySelectorAll('[data-c]').forEach(b => b.classList.toggle("on", b.dataset.c === cfg().color));
     };
     sync();
