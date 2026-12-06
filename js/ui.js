@@ -16,6 +16,7 @@ import { tileHtml, backHtml, tileName, WINDS, WIND_EN } from "./tiles.js";
 
 // ?autoplay and ?sandbox are for testing: they save to their own slot so your real game is untouched.
 const QS = new URLSearchParams(location.search);
+const dev = { advice: false };   // Developer settings (Settings → Developer): states forced for checking how they look
 const TEST = QS.has("autoplay") || QS.has("sandbox");
 const KEY = TEST ? "mahjong-coach:test" : "mahjong-coach:v1";
 const $ = (id) => document.getElementById(id);
@@ -1217,7 +1218,7 @@ function renderCoach() {
   if (av) av.outerHTML = coachTileHtml();  // first render: draw the floating Coach tile
   // a new note flips the coach to the red seal (instead of a number badge)
   const u = unread();
-  c.classList.toggle("has-note", u > 0);
+  c.classList.toggle("has-note", u > 0 || dev.advice);
   $("coach").setAttribute("aria-label", u ? `Coach: ${u} new note${u > 1 ? "s" : ""}` : "Open coach");
 }
 
@@ -1518,6 +1519,22 @@ $("settingsBtn").addEventListener("click", (e) => { e.stopPropagation(); toggleS
 $("undoBtn").addEventListener("click", (e) => { e.stopPropagation(); undo(); });
 $("settingsClose").addEventListener("click", (e) => { e.stopPropagation(); toggleSettings(false); $("settingsBtn").focus(); });
 document.addEventListener("click", (e) => { if (!$("settings").hidden && !e.target.closest(".settings-wrap")) toggleSettings(false); });
+/* Developer settings (index.html #devSettings): on the preview site, locally, or with ?dev */
+if (QS.has("dev") || /localhost|127\.0\.0\.1/.test(location.hostname) || location.pathname.includes("mahjong-coach-preview")) $("devSettings").hidden = false;
+$("devAdviceBtn").addEventListener("click", () => {
+  dev.advice = !dev.advice;
+  $("devAdviceBtn").setAttribute("aria-checked", String(dev.advice));
+  renderCoach();
+});
+$("devAdviceReplayBtn").addEventListener("click", () => {
+  // she goes back to rest, then (once her move back has played) into advice again
+  dev.advice = false; $("devAdviceBtn").setAttribute("aria-checked", "true"); renderCoach();
+  setTimeout(() => { dev.advice = true; renderCoach(); }, 900);
+});
+$("devBubbleBtn").addEventListener("click", () => {
+  toggleSettings(false);
+  showBubble({ id: "dev-sample", bubble: "Keep the 5 Bamboo: it fits two of your runs." });
+});
 $("sortBtn").addEventListener("click", () => {
   // turning it off starts your own order from the sorted one you were looking at
   if (prefs.autoSort) {
