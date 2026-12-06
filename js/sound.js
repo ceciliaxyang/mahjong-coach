@@ -2,18 +2,18 @@
 // filtered noise (the knock) plus a quick high ping (the tile's ring), with a little randomness so no two match.
 
 let ctx = null;
-let enabled = false;   // (off until the Sound switch turns it on: sound starts off on every platform)
+let enabled = false;   // (until ui.js applies the Sound switch: off on the website, on in the app)
 
-export function setSoundEnabled(on) { enabled = on; }
+export function setSoundEnabled(on) { enabled = on; if (on) unlock(); }   // (turned on with a tap: that tap lets sound play at once)
 
 // Phones only let a page start sound during a tap, and the first clack plays later (mid-animation). So the
-// audio is switched on at the first tap anywhere, with a silent blip. On iPhone the page also asks to play
-// like media ("playback") so the clatter isn't muted by the ring/silent switch; the in-game Sound switch
-// is the way to turn it off.
+// audio is switched on at the first tap anywhere, with a silent blip. On iPhone it plays as "ambient" sound: quiet
+// when the phone's ring/silent switch is on silent, and mixed in with any music rather than stopping it. The
+// in-game Sound switch turns it off altogether.
 function unlock() {
   if (!enabled) return;
   try {
-    if (navigator.audioSession) navigator.audioSession.type = "playback";
+    if (navigator.audioSession) navigator.audioSession.type = "ambient";
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state !== "running") ctx.resume();
     const b = ctx.createBuffer(1, 1, ctx.sampleRate);

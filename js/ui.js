@@ -10,7 +10,7 @@ import { setSoundEnabled, clack } from "./sound.js";
 import { tileConfetti } from "./confetti.js";
 import { setLang, zh, term, callChar, localize } from "./lang.js";
 import { swipeToClose } from "./swipe.js";
-import { haptic } from "./native.js";
+import { haptic, NATIVE } from "./native.js";
 import { spring } from "./spring.js";
 import { tileHtml, backHtml, tileName, WINDS, WIND_EN } from "./tiles.js";
 
@@ -30,8 +30,8 @@ const PREFS = TEST ? "mahjong-coach:test-prefs" : "mahjong-coach:prefs";
 // before that switch was remembered as a choice carry "mandarin" just because it was the old default).
 const savedPrefs = loadPrefs();
 if (!savedPrefs.langChosen) delete savedPrefs.lang;
-if (!savedPrefs.soundChosen) delete savedPrefs.sound;   // (sound starts off: a saved "on" counts only if the Sound switch itself was tapped)
-const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: false, noFlowers: true, specialHands: false, lang: "cantonese", coach: "liqingzhao", ...savedPrefs };
+if (!savedPrefs.soundChosen) delete savedPrefs.sound;   // (sound starts off on the website and on in the app, where it follows the silent switch: a saved choice counts only if the Sound switch itself was tapped)
+const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: NATIVE, noFlowers: true, specialHands: false, lang: "cantonese", coach: "liqingzhao", ...savedPrefs };
 if (prefs.coach === "guanyin") prefs.coach = "liqingzhao";   // Li Qingzhao replaced Guanyin as the coach
 setCoachFigure(prefs.coach);  // Li Qingzhao or Grandma on the Coach tile and in the coach panel
 // specialHands: seven pairs and thirteen orphans also win (off by default: a win is always four sets and a pair)
