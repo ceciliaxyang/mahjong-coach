@@ -155,9 +155,10 @@ const SKETCH_HEAD = [950, 560];  // where her head is, for the halo
 
 // gradients are referenced by id, so each drawing on the page gets its own
 let uid = 0;
-// who the coach is: "guanyin" (the default), "grandma" or "liqingzhao" (Settings → Coach)
-let who = "guanyin";
-export function setCoachFigure(name) { who = ["grandma", "liqingzhao"].includes(name) ? name : "guanyin"; }
+// who the coach is: "liqingzhao" (the default) or "grandma" (Settings → Coach). Li Qingzhao replaced Guanyin as the
+// coach on 2026-12-06, so a saved "guanyin" means her now; Guanyin's drawing is kept only for the link preview's code
+let who = "liqingzhao";
+export function setCoachFigure(name) { who = name === "grandma" ? "grandma" : "liqingzhao"; }
 // Li Qingzhao: baked from art/studio-li-qingzhao.html. Every picture is 544 x 704: the Coach tile's face (1 wide,
 // 1.5 tall) plus .35 of its width on every side, at 320 px per tile width
 const LQZ = new URL("../img/li-qingzhao/", import.meta.url).href, LQZ_V = 1;

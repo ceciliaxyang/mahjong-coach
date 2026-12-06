@@ -29,8 +29,9 @@ const PREFS = TEST ? "mahjong-coach:test-prefs" : "mahjong-coach:prefs";
 // before that switch was remembered as a choice carry "mandarin" just because it was the old default).
 const savedPrefs = loadPrefs();
 if (!savedPrefs.langChosen) delete savedPrefs.lang;
-const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: true, noFlowers: true, specialHands: false, lang: "cantonese", coach: "guanyin", ...savedPrefs };
-setCoachFigure(prefs.coach);  // Guanyin, Grandma or Li Qingzhao on the Coach tile and in the coach panel
+const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: true, noFlowers: true, specialHands: false, lang: "cantonese", coach: "liqingzhao", ...savedPrefs };
+if (prefs.coach === "guanyin") prefs.coach = "liqingzhao";   // Li Qingzhao replaced Guanyin as the coach
+setCoachFigure(prefs.coach);  // Li Qingzhao or Grandma on the Coach tile and in the coach panel
 // specialHands: seven pairs and thirteen orphans also win (off by default: a win is always four sets and a pair)
 RULES.special = prefs.specialHands;
 setLang(prefs.lang);
@@ -1213,8 +1214,8 @@ function unread() { return notes.filter((n) => !n.read).length; }
 function renderCoach() {
   const c = $("coach");
   const av = $("coachAv");
-  if (av) av.outerHTML = coachTileHtml();  // first render: draw the floating Guanyin tile
-  // a new note flips Guanyin to the red seal (instead of a number badge)
+  if (av) av.outerHTML = coachTileHtml();  // first render: draw the floating Coach tile
+  // a new note flips the coach to the red seal (instead of a number badge)
   const u = unread();
   c.classList.toggle("has-note", u > 0);
   $("coach").setAttribute("aria-label", u ? `Coach: ${u} new note${u > 1 ? "s" : ""}` : "Open coach");
@@ -1258,7 +1259,7 @@ function renderPane() {
   el.classList.toggle("open", pane.open);
   el.setAttribute("aria-hidden", String(!pane.open));
   if (!pane.open) return;
-  // the panel's header shows Guanyin in place of the word "Coach"
+  // the panel's header shows the coach in place of the word "Coach"
   const pav = $("paneAv");
   if (pav && !pav.firstChild) pav.outerHTML = coachPortraitHtml().replace('class="coach-portrait"', 'id="paneAv" class="coach-portrait head"');
   const body = $("paneBody");
@@ -1613,7 +1614,7 @@ new MutationObserver((list) => {
 localize(document.body);
 // each Coach choice in Settings shows that coach's face
 document.querySelectorAll("[data-ico]").forEach((el) => { el.outerHTML = coachIconHtml(el.dataset.ico); });
-/* Coach: Guanyin, Grandma or Li Qingzhao. Swaps the drawing on the Coach tile and in the coach panel's header straight away. */
+/* Coach: Li Qingzhao or Grandma. Swaps the drawing on the Coach tile and in the coach panel's header straight away. */
 document.querySelectorAll("[data-coach]").forEach((b) => b.addEventListener("click", () => {
   prefs.coach = b.dataset.coach;
   setCoachFigure(prefs.coach);
