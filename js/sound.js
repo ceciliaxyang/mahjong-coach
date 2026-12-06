@@ -2,7 +2,7 @@
 // filtered noise (the knock) plus a quick high ping (the tile's ring), with a little randomness so no two match.
 
 let ctx = null;
-let enabled = true;
+let enabled = false;   // (off until the Sound switch turns it on: sound starts off on every platform)
 
 export function setSoundEnabled(on) { enabled = on; }
 

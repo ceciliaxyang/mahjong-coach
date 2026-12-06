@@ -30,7 +30,8 @@ const PREFS = TEST ? "mahjong-coach:test-prefs" : "mahjong-coach:prefs";
 // before that switch was remembered as a choice carry "mandarin" just because it was the old default).
 const savedPrefs = loadPrefs();
 if (!savedPrefs.langChosen) delete savedPrefs.lang;
-const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: true, noFlowers: true, specialHands: false, lang: "cantonese", coach: "liqingzhao", ...savedPrefs };
+if (!savedPrefs.soundChosen) delete savedPrefs.sound;   // (sound starts off: a saved "on" counts only if the Sound switch itself was tapped)
+const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: false, noFlowers: true, specialHands: false, lang: "cantonese", coach: "liqingzhao", ...savedPrefs };
 if (prefs.coach === "guanyin") prefs.coach = "liqingzhao";   // Li Qingzhao replaced Guanyin as the coach
 setCoachFigure(prefs.coach);  // Li Qingzhao or Grandma on the Coach tile and in the coach panel
 // specialHands: seven pairs and thirteen orphans also win (off by default: a win is always four sets and a pair)
@@ -1649,6 +1650,7 @@ document.querySelectorAll("[data-diff]").forEach((b) => b.addEventListener("clic
 }));
 $("soundBtn").addEventListener("click", () => {
   prefs.sound = !prefs.sound;
+  prefs.soundChosen = true;
   savePrefs();
   render();
 });
