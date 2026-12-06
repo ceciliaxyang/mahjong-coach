@@ -550,9 +550,11 @@ span.scope { cursor: default; }
 .ct-halo-out { left: 0; top: 0; width: var(--w); height: calc(var(--w) * 1.5); }
 .gya .ct-face { overflow: hidden; }
 .gya-halo { opacity: 0; transition: opacity .8s ease; }
+.gya-eyes { opacity: 0; transition: opacity .4s ease; }   /* her eyes open only while she has advice */
 .gya-body, .gya-head { transition: transform .8s ease; }
 .gya-head { transform-origin: 45.8% 72.2%; }   /* her neck */
 .coach.has-note .gya-halo { opacity: 1; }
+.coach.has-note .gya-eyes { opacity: 1; transition-delay: .2s; }   /* a beat after the rest starts, like the studio */
 /* she rises a little and her head tilts and lifts (her studio settings: rise .4, lift .6, tilt 4.2) */
 .coach.has-note .gya-body { transform: translateY(-.36%); }
 .coach.has-note .gya-head { transform: translateY(-.89%) rotate(4.2deg); }

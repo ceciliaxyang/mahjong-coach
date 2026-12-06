@@ -221,11 +221,11 @@ const DEFAULTS = {
   size: 153, x: 0, y: 27, rot: 0, clip: true,   // her pick, 2026-12-05 (second round)
   mode: "strokes", secs: 6, overlap: .35, soft: 62, loop: false,
   // advice: what the Coach tile does when she has something to say (dx/dy: % of the tile, like x/y above)
-  // her pick, 2026-12-05: just the halo (bigger, a little right and up) and the movement
+  // her pick, 2026-12-05: the halo (bigger, a little right and up), the movement and her eyes opening
   advice: { hand: false, willow: false, overflow: false, halo: true, haloAlways: false, haloFill: "fill", haloOp: .95, haloR: 41, haloT: 2.4, haloX: 5.5, haloY: -6, haloSpill: true,
             move: true, tilt: 4.2, lift: .6, rise: .4, dx: 4, dy: -18, rot: 0, gold: false, which: "all", color: "#c8961e",
             glow: .6, pulse: true, secs: .8, loop: false,
-            eyes: false, open: .28, look: .08 },
+            eyes: true, open: .22, look: .03 },
 };
 const STORE = "guanyin-studio-v2";
 let S = load();
