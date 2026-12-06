@@ -161,7 +161,7 @@ let who = "liqingzhao";
 export function setCoachFigure(name) { who = name === "grandma" ? "grandma" : "liqingzhao"; }
 // Li Qingzhao: baked from art/studio-li-qingzhao.html. Every picture is 544 x 704: the Coach tile's face (1 wide,
 // 1.5 tall) plus .35 of its width on every side, at 320 px per tile width
-const LQZ = new URL("../img/li-qingzhao/", import.meta.url).href, LQZ_V = 1;
+const LQZ = new URL("../img/li-qingzhao/", import.meta.url).href, LQZ_V = 2;
 const LQZ_FRAMES = { portrait: "130 150 300 300", icon: "160 200 190 190", tile: "112 112 320 480" };
 function guanyinSvg(cls, viewBox, haloR = 33, haloY = 30, haloK = 1, figureName = who, frame = "portrait") {
   const id = ++uid;

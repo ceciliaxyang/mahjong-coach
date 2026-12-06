@@ -86,8 +86,6 @@
     </div>
     <div class="previews">
       <figure><div class="mini" style="--s:.32"><div class="tile"><div class="side"></div><div class="face"><canvas></canvas></div></div></div><figcaption>Coach tile</figcaption></figure>
-      <figure><div class="mini" style="--s:.17"><div class="tile"><div class="side"></div><div class="face"><canvas></canvas></div></div></div><figcaption>In the hand</figcaption></figure>
-      <figure><div class="mini" style="--s:.11"><div class="tile"><div class="side"></div><div class="face"><canvas></canvas></div></div></div><figcaption>Discard</figcaption></figure>
     </div>
     <div class="hint" id="status">Loading the sketch…</div>
   </section>
@@ -117,6 +115,7 @@
     <div class="row"><span>Up / down</span><input type="range" id="y" min="-100" max="100" step=".5"><output></output></div>
     <label class="check"><input type="checkbox" id="clip"> Keep the drawing inside the tile</label>
     <div class="row"><span>Tilt</span><input type="range" id="rot" min="-20" max="20" step=".5"><output></output></div>
+    <div class="row"><span>Coach tile lines</span><input type="range" id="coachBold" min="0" max="1" step=".05"><output></output></div>
 
     <h2>Drawing animation</h2>
     <div class="row"><span>Style</span>
@@ -135,7 +134,6 @@
     <div class="btns"><button class="btn primary" id="advise">Show advice</button>
       <label class="check" style="margin:0"><input type="checkbox" data-a="loop"> Repeat</label></div>
     <label class="check"><input type="checkbox" data-a="hand"> She raises the scroll</label>
-    <label class="check"><input type="checkbox" data-a="overflow"> Hand and scroll spill past the tile</label>
     <div class="hint">Resting: where the scroll waits, mostly hidden. With advice: where it comes to.</div>
     <div class="row"><span>Resting left / right</span><input type="range" data-a="restDx" min="-60" max="60" step=".5"><output></output></div>
     <div class="row"><span>Resting up / down</span><input type="range" data-a="restDy" min="-80" max="60" step=".5"><output></output></div>
@@ -143,32 +141,10 @@
     <div class="row"><span>Advice left / right</span><input type="range" data-a="dx" min="-60" max="60" step=".5"><output></output></div>
     <div class="row"><span>Advice up / down</span><input type="range" data-a="dy" min="-80" max="60" step=".5"><output></output></div>
     <div class="row"><span>Advice tilt</span><input type="range" data-a="rot" min="-30" max="30" step=".5"><output></output></div>
-    <label class="check"><input type="checkbox" data-a="halo"> Circle behind her head (a moon)</label>
-    <label class="check"><input type="checkbox" data-a="haloAlways"> Circle shown all the time</label>
-    <label class="check"><input type="checkbox" data-a="haloSpill"> Circle spills past the tile</label>
-    <div class="row"><span>Circle style</span>
-      <select data-a="haloFill" style="grid-column: span 2">
-        <option value="fill">Filled</option>
-        <option value="ring">Outline</option>
-      </select></div>
-    <div class="row"><span>Fill strength</span><input type="range" data-a="haloOp" min=".1" max="1" step=".01"><output></output></div>
-    <div class="row"><span>Circle size</span><input type="range" data-a="haloR" min="10" max="70" step=".5"><output></output></div>
-    <div class="row"><span>Circle line</span><input type="range" data-a="haloT" min=".3" max="5" step=".1"><output></output></div>
-    <div class="row"><span>Circle left / right</span><input type="range" data-a="haloX" min="-30" max="30" step=".5"><output></output></div>
-    <div class="row"><span>Circle up / down</span><input type="range" data-a="haloY" min="-40" max="30" step=".5"><output></output></div>
     <label class="check"><input type="checkbox" data-a="move"> She moves a little</label>
     <div class="row"><span>Head tilt</span><input type="range" data-a="tilt" min="-6" max="6" step=".1"><output></output></div>
     <div class="row"><span>Head lift</span><input type="range" data-a="lift" min="-3" max="4" step=".1"><output></output></div>
     <div class="row"><span>Whole figure rises</span><input type="range" data-a="rise" min="-2" max="3" step=".1"><output></output></div>
-    <label class="check"><input type="checkbox" data-a="gold"> Lines turn gold</label>
-    <div class="row"><span>Which lines</span>
-      <select data-a="which" style="grid-column: span 2">
-        <option value="lines">Body and clothes</option>
-        <option value="all">Every line except her lips</option>
-      </select></div>
-    <div class="row"><span>Gold</span><input type="color" data-a="color" style="width:44px;height:28px;border:0;padding:0;background:none"><output></output></div>
-    <div class="row"><span>Glow</span><input type="range" data-a="glow" min="0" max="1" step=".01"><output></output></div>
-    <label class="check"><input type="checkbox" data-a="pulse"> Glow breathes</label>
     <div class="row"><span>Speed</span><input type="range" data-a="secs" min=".2" max="2" step=".05"><output></output></div>
     <div id="pastebox" hidden style="margin-top:10px">
       <textarea id="pastetext" rows="6" placeholder="Paste settings copied from another copy of the studio" style="width:100%;font:13px ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:8px"></textarea>
@@ -186,8 +162,10 @@
 <script>
 const INKS = { Red: "#c8141c", Green: "#00803d", Blue: "#0b3fa8", Ink: "#111111", Gold: "#b08a3e", Jade: "#1d8a64" };
 const LAYERS = [
-  // Her six Procreate layers (2224 x 1668, white paper): 1 the line drawing, 2 hair strands and the hand with the
-  // scroll, 3 soft eye shading, 4 a dark stroke on the near eye, 5 the ink wash of her hair, 6 the blush.
+  // Her Procreate layers (2224 x 1668, white paper): 1 the line drawing, 2 hair strands and the hand with the
+  // scroll, 3 soft eye shading, 4 a dark stroke on the near eye, 5 the ink wash of her hair, 6 the blush,
+  // 7 the grey wash of her robe, 8 of the near sleeve, 9 the faint wash on the scroll (2026-12-06, second round;
+  // reference.png is her own composite of them all on a tile).
   // In drawing order, top first. Lifted out of a layer ("from"): whole brush marks inside these boxes (image px).
   { key: "frame", shares: "features", name: "Face and hair outline", from: "lines", boxes: [[734, 200, 1184, 940]] },
   { key: "features", name: "Face", from: "lines", boxes: [[767, 523, 990, 778]] },
@@ -199,9 +177,15 @@ const LAYERS = [
   // from their outline) so the robe lines behind the sleeve don't show through, and they can rise with advice
   { key: "hand",    name: "Hand and scroll", from: "strands", boxes: [[440, 980, 1000, 1668]], extra: true },
   { key: "handBlush", shares: "blush", name: "Hand blush", from: "blush", boxes: [[520, 1180, 880, 1500]], extra: true },
+  // the sleeve and scroll washes travel with the hand; they take the robe wash's colour and strength
+  { key: "sleeveWash", shares: "robeWash", name: "Sleeve wash", src: "li-qingzhao-draft/layer-8.png", extra: true, wash: true },
+  { key: "scrollWash", shares: "robeWash", name: "Scroll wash", src: "li-qingzhao-draft/layer-9.png", extra: true, wash: true },
   { key: "mask",    shares: "hand", name: "Sleeve paper", extra: true, mask: true },
   { key: "strands", name: "Hair strands", src: "li-qingzhao-draft/layer-2.png" },
   { key: "fill",    name: "Hair wash",    src: "li-qingzhao-draft/layer-5.png" },
+  // watercolour washes: read from the faintest grey (254) to black, so they keep the lightness she painted, and
+  // left out of the figure's measured size (the robe wash runs off the bottom of her page)
+  { key: "robeWash", name: "Robe wash", src: "li-qingzhao-draft/layer-7.png", wash: true },
   // the blush is pale colour, not ink: its darkness is read from near-white (253) to its deepest peach (169)
   { key: "blush",   name: "Blush", src: "li-qingzhao-draft/layer-6.png", range: [169, 253] },
 ];
@@ -216,13 +200,18 @@ const DEFAULTS = {
             willow: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
             strands: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
             fill: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "fade" },
-            blush: { weight: .1, weight_handBlush: .2, on: false, color: "#e1967d", opacity: .3, anim: "fade" } },
-  effect: "engraved", depth: 5.5, shadow: .23, grain: .25,
-  size: 88, x: 6, y: 14.5, rot: 0, clip: true,
+            robeWash: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "fade" },
+            // blush on at full strength (2026-12-06), as in her own composite: #e1967d at full strength is her deepest peach
+            blush: { weight: .1, weight_handBlush: .2, on: true, color: "#e1967d", opacity: 1, anim: "fade" } },
+  effect: "engraved", depth: 5.6, shadow: .4, grain: .15,   // her pick, 2026-12-06 (fourth round)
+  size: 88, x: 6, y: 14.5, rot: 0, clip: true, coachBold: .4,
+  // small tiles draw their lines thicker, up to this many screen px on the smallest (a discard), less as they grow
+  // (1, then .35 per side, were too thick for her: it's now the whole width added, not each side; renamed each time so
+  // a saved value doesn't stay)
   mode: "strokes", secs: 6, overlap: .35, soft: 40, loop: false,
   // advice: what the Coach tile does when she has something to say (dx/dy: % of the tile, like x/y above).
   // The scroll waits at rest* (mostly out of view) and comes to dx/dy/rot with advice.
-  advice: { hand: true, willow: false, overflow: false, halo: false, haloAlways: false, haloFill: "fill", haloOp: .6, haloR: 55, haloT: 2.4, haloX: 16.5, haloY: -2, haloSpill: false,
+  advice: { hand: true, willow: false, halo: false, haloAlways: false, haloFill: "fill", haloOp: .6, haloR: 55, haloT: 2.4, haloX: 16.5, haloY: -2, haloSpill: false,
             move: true, tilt: 4.3, lift: -.1, rise: 2.4, restDx: -18, restDy: -1.5, restRot: -30, dx: -10.5, dy: -18.5, rot: -13, gold: false, which: "all", color: "#c8961e",
             glow: .6, pulse: true, secs: .8, loop: false,
             eyes: false, open: .22, look: .03 },
@@ -234,7 +223,11 @@ function load() { try { const s = JSON.parse(localStorage.getItem(STORE)); if (s
 // they are dropped, and the scroll rests and comes in where the defaults say
 function fromOld(v) { if (v && v.advice && !("restDx" in v.advice)) { delete v.advice.dx; delete v.advice.dy; delete v.advice.rot; } return v; }
 // settings from the first version had "thin" (0..3, thinner only); it's now "weight" (-3 thinner .. +3 thicker)
-function upgrade(st) { for (const c of Object.values(st.layers)) if ("thin" in c) { if (c.thin) c.weight = -c.thin; delete c.thin; } return st; }
+function upgrade(st) { for (const c of Object.values(st.layers)) if ("thin" in c) { if (c.thin) c.weight = -c.thin; delete c.thin; }
+  // saved before the blush was turned on to match her composite: take the new blush once
+  if (st.advice) { st.advice.halo = false; st.advice.gold = false; }   // the circle and the gold lines were dropped (her pick, 2026-12-06)
+  if (!st.blushV2) { Object.assign(st.layers.blush, { on: true, opacity: 1, color: "#e1967d" }); st.blushV2 = true; }
+  return st; }
 function merge(a, b) { for (const k in b) a[k] = (b[k] && typeof b[k] === "object" && !Array.isArray(b[k])) ? merge(a[k] || {}, b[k]) : b[k]; return a; }
 function save() { localStorage.setItem(STORE, JSON.stringify(S)); }
 
@@ -288,7 +281,31 @@ function splitOne(from, bodyTo, headTo, scale) {
   gh.globalCompositeOperation = "destination-in"; gh.fillStyle = grad; gh.fillRect(0, 0, w, h); gh.globalCompositeOperation = "source-over";
 }
 function syncClones(sets = [SETS[0]]) {
-  for (const st of sets) { const sc = tileScale(st); SETS[0].src.forEach((from, i) => splitOne(from, st.bodyCv[i], st.headCv[i], sc)); }
+  for (const st of sets) { const sc = tileScale(st); SETS[0].src.forEach((from, i) => splitOne(from, st.bodyCv[i], st.headCv[i], sc));
+    if (st !== SETS[0]) { const L = linesOnly(SETS[0].src[1]), T = syncClones.t || (syncClones.t = [0, 0].map(() => document.createElement("canvas")));
+      splitOne(L, T[0], T[1], sc); thicken(st.bodyCv[1], st, T[0]); thicken(st.headCv[1], st, T[1]); } }   // the lines (not the backing)
+}
+/* the ink lines of a full-size canvas, without the washes and blush: solid, dark pixels only. Picked out at full size,
+   where a line is solid; shrunk to a small tile it's as faint as a wash and can't be told apart */
+function linesOnly(from) {
+  const c = document.createElement("canvas"); c.width = from.width; c.height = from.height; if (!c.width) return c;
+  const g = c.getContext("2d"); g.drawImage(from, 0, 0);
+  const id = g.getImageData(0, 0, c.width, c.height), px = id.data;
+  for (let i = 0; i < px.length; i += 4) if (px[i + 3] < 200 || .299 * px[i] + .587 * px[i + 1] + .114 * px[i + 2] > 110) px[i + 3] = 0;
+  g.putImageData(id, 0, 0); return c;
+}
+/* The Coach tile is small, so its lines are spread a little in every direction to stay legible: S.coachBold is the
+   line's whole added width in screen px. Only the lines (given at cv's size) are spread: copies of the see-through
+   washes and blush stacked up would only make them darker. "darken" keeps the ink dark where the copies overlap. */
+function thicken(cv, st, lines) {
+  const t = S.coachBold || 0, shown = cv.getBoundingClientRect().width; if (t <= 0 || !cv.width || !shown) return;
+  const r = t / 2 * cv.width / shown;   // half on each side, the same screen width on the figure, hand and scroll
+  const tmp = thicken.tmp || (thicken.tmp = document.createElement("canvas")); tmp.width = cv.width; tmp.height = cv.height;
+  tmp.getContext("2d").drawImage(lines, 0, 0, tmp.width, tmp.height);
+  const g = cv.getContext("2d"); g.globalCompositeOperation = "darken";
+  for (let a = 0; a < 12; a++) { const q = a * Math.PI / 6; g.drawImage(tmp, Math.cos(q) * r, Math.sin(q) * r);
+    if (r > 1.5) g.drawImage(tmp, Math.cos(q + .26) * r / 2, Math.sin(q + .26) * r / 2); }
+  g.globalCompositeOperation = "source-over";
 }
 // a point of the cropped sketch, in tile units (the tile is 1 wide and 1.333 tall), as place() puts the canvases
 function tileXY(px, py) {
@@ -327,7 +344,7 @@ async function prepare() {
     const px = g.getImageData(0, 0, iw, ih).data, a = new Uint8Array(iw * ih);
     for (let i = 0, j = 0; j < a.length; i += 4, j++) {
       const L = .299 * px[i] + .587 * px[i + 1] + .114 * px[i + 2];
-      const [lo, hi] = LAYERS[li].range || [45, 235];   // paper (>= hi) clears, ink (<= lo) is solid
+      const [lo, hi] = LAYERS[li].range || (LAYERS[li].wash ? [0, 254] : [45, 235]);   // paper (>= hi) clears, ink (<= lo) is solid
       a[j] = Math.max(0, Math.min(255, (hi - L) * 255 / (hi - lo)));
     }
     return a;
@@ -348,7 +365,7 @@ async function prepare() {
   };
   // the canvas holds everything; size and position are measured on the figure alone, so adding the hand
   // or the willow doesn't move or shrink her
-  const [x0, y0, x1, y1] = box(alphas), fb = box(alphas.filter((a, i) => !LAYERS[i].extra));
+  const [x0, y0, x1, y1] = box(alphas), fb = box(alphas.filter((a, i) => !LAYERS[i].extra && !LAYERS[i].wash));
   W = x1 - x0 + 1; H = y1 - y0 + 1;
   FIG = { x: fb[0] - x0, y: fb[1] - y0, w: fb[2] - fb[0] + 1, h: fb[3] - fb[1] + 1 };
   [rawFig, rawExtra, ...SETS.map(st => st.paper)].forEach(cv => { cv.width = W; cv.height = H; });
@@ -447,9 +464,9 @@ function liftOut(src, dst, boxes, iw, ih, cuts = []) {
 /* ---------- strokes: connected brush marks, each with a distance along its own length ---------- */
 function strokes(a, li) {
   const N = W * H, core = new Uint8Array(N);
-  const R = 1;
+  const R = 1, th = (LAYERS[li].wash || LAYERS[li].range) ? 3 : 60;   // a watercolour wash or the blush is faint all over: keep all of it
   // bridge dry-brush gaps: core = ink dilated by R px, so one stroke with a broken texture stays one stroke
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[y * W + x] > 60)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[y * W + x] > th)
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
       const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H) core[Y * W + X] = 1; }
   const label = new Int32Array(N).fill(-1), dist = new Float32Array(N), q = new Int32Array(N);
@@ -599,7 +616,8 @@ function render(progress, gold = false) {
   // painted bottom up: hair fill, strands, the line drawing, the face; then the sleeve mask wipes what the hand
   // covers, and the willow and the hand go on top
   const figure = data.filter(L => !LAYERS.find(l => l.key === L.key).extra).reverse();
-  const extras = ["mask", "willow", "handBlush", "hand"].map(k => data.find(L => L.key === k)).filter(Boolean);
+  // the hand's own layers, bottom up: paper, then its washes, blush and lines (every "extra" layer, so a new one is painted too)
+  const extras = data.filter(L => LAYERS.find(l => l.key === L.key).extra).reverse();
   for (const L of [...figure, ...extras]) {
     const cfg = S.layers[L.set]; if (!isOn(L)) continue;
     if (gold && !goldKeys.includes(L.key)) continue;   // the gold pass draws only the lines that turn gold
@@ -658,7 +676,8 @@ function copyMinis() {
     for (const k of ["halo", "haloOut", "paper", "extra"]) { const from = main[k], to = st[k];
       const w = Math.max(1, Math.round(from.width * sc)), h = Math.max(1, Math.round(from.height * sc));
       if (to.width !== w || to.height !== h) { to.width = w; to.height = h; }
-      const g = to.getContext("2d"); g.clearRect(0, 0, w, h); if (from.width) g.drawImage(from, 0, 0, w, h); } }
+      const g = to.getContext("2d"); g.clearRect(0, 0, w, h); if (from.width) g.drawImage(from, 0, 0, w, h);
+      if (k === "extra") thicken(to, st, linesOnly(from)); } }
   syncClones(SETS);
 }
 
@@ -888,7 +907,7 @@ function hull(a, iw, ih) {
 let backKey = "";
 function renderBacking() {
   const main = SETS[0], cv = main.back;
-  const on = data.filter(L => L.full && !L.mask && isOn(L) && !LAYERS.find(l => l.key === L.key).extra);
+  const on = data.filter(L => L.full && !L.mask && isOn(L) && !LAYERS.find(l => l.key === L.key).extra && !LAYERS.find(l => l.key === L.key).wash);
   const silKey = on.map(L => L.key).join() + W;
   if (silKey !== figSilKey) { const all = new Uint8Array(W * H);
     for (const L of on) for (let i = 0; i < all.length; i++) if (L.full[i] > all[i]) all[i] = L.full[i];
@@ -940,7 +959,7 @@ function place() {
     // spilling: past the top and sides, but cut at the tile's bottom edge, so the hand comes up from inside it
     if (face.classList.contains("part")) { /* the parts fill the face, which does the clipping */ }
     else if (face.classList.contains("halo-over")) { face.style.overflow = "visible"; face.style.clipPath = "none"; }
-    else if (face.classList.contains("over")) { const spill = !S.clip || S.advice.overflow;
+    else if (face.classList.contains("over")) { const spill = !S.clip;   // the hand stays inside the tile (her pick, 2026-12-06: the spill option is gone)
       face.style.overflow = spill ? "visible" : "hidden"; face.style.clipPath = spill && S.clip ? "inset(-300% -300% 0 -300%)" : "none"; }
     else face.style.overflow = S.clip ? "hidden" : "visible";
     if (SETS.some(st => st.extra === cv)) cv.style.display = extraShown() ? "" : "none";
@@ -1053,9 +1072,9 @@ function bind() {
     el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { cfg().color = b.dataset.c; sync(); save(); still(); });
   });
   const fmt = { depth: v => v + "px", shadow: v => Math.round(v * 100) + "%", grain: v => Math.round(v * 100) + "%",
-    size: v => v + "%", x: v => v + "%", y: v => v + "%", rot: v => v + "°", secs: v => v + "s",
+    size: v => v + "%", x: v => v + "%", y: v => v + "%", rot: v => v + "°", secs: v => v + "s", coachBold: v => v ? "+" + v + " px" : "off",
     overlap: v => Math.round(v * 100) + "%", soft: v => v + "px" };
-  for (const k of ["effect", "depth", "shadow", "grain", "size", "x", "y", "rot", "clip", "mode", "secs", "overlap", "soft", "loop"]) {
+  for (const k of ["effect", "depth", "shadow", "grain", "size", "x", "y", "rot", "coachBold", "clip", "mode", "secs", "overlap", "soft", "loop"]) {
     const el = $(k), out = el.parentElement.querySelector("output");
     const show = () => { if (el.type === "checkbox") el.checked = S[k]; else el.value = S[k]; if (out && fmt[k]) out.textContent = fmt[k](S[k]); };
     show();
@@ -1065,6 +1084,7 @@ function bind() {
       else if (k === "size") { place(); still(); }   // the engraving is worked out at the tile's shown size
       else if (["x", "y", "rot", "clip"].includes(k)) place();
       else if (k === "soft") still();
+      else if (k === "coachBold") copyMinis();
       else if (["mode", "secs", "overlap"].includes(k)) play();
     });
   }
@@ -1078,7 +1098,6 @@ function bind() {
       S.advice[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value; show(); save();
       if (k === "loop") return setAdviceLoop();
       if (["hand", "willow"].includes(k)) { plan(); place(); still(); return; }
-      if (k === "overflow") { place(); return; }
       if (k === "haloSpill") { goldDirty = true; render(1, true); return; }
       if (["tilt", "lift", "rise", "move"].includes(k)) { applyAdvice(); return; }
       if (["which", "color", "open", "look", "haloFill", "haloOp", "haloR", "haloT", "haloX", "haloY"].includes(k)) { goldDirty = true; if (adviceK > 0 || S.advice.haloAlways) render(1, true); return; }
