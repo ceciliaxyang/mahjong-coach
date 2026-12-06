@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Li Qingzhao tile studio</title>
+<title>Coach tile studio</title>
 <!-- A workbench for Cecilia's hand-drawn Li Qingzhao (art/li-qingzhao-draft/layer-N.png, Procreate layers on white),
      made from the Guanyin studio (studio.html): same engine, her layers and controls.
      Each layer becomes an ink mask that can be coloured, carved into the tile (SVG filter), sized and placed,
@@ -55,6 +55,9 @@
   }
 
   /* ---- panel ---- */
+  .who { display: flex; gap: 4px; padding: 3px; margin: 8px 0 10px; background: #f1eee6; border-radius: 10px; }
+  .who button { flex: 1; font: inherit; font-weight: 600; padding: 7px 8px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+  .who button[aria-pressed="true"] { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
   aside { background: var(--panel); border-left: 1px solid var(--line); padding: 20px 20px 40px; overflow-y: auto; max-height: 100vh; position: sticky; top: 0; }
   @media (max-width: 820px) { aside { max-height: none; position: static; border-left: 0; border-top: 1px solid var(--line); } }
   h1 { font-size: 17px; margin: 0 0 4px; }
@@ -91,7 +94,8 @@
   </section>
 
   <aside>
-    <h1>Li Qingzhao tile studio</h1>
+    <h1>Coach tile studio</h1>
+    <div class="who" id="who"><button type="button" data-who="liqingzhao">Li Qingzhao</button><button type="button" data-who="grandma">Grandma</button></div>
     <div class="hint">Your sketch, one layer per file. Tap the tile to watch it drawn.</div>
 
     <h2>Layers</h2>
@@ -115,6 +119,10 @@
     <div class="row"><span>Up / down</span><input type="range" id="y" min="-100" max="100" step=".5"><output></output></div>
     <label class="check"><input type="checkbox" id="clip"> Keep the drawing inside the tile</label>
     <div class="row"><span>Tilt</span><input type="range" id="rot" min="-20" max="20" step=".5"><output></output></div>
+    <div class="hint">Her head at rest. With advice it moves to the head tilt and lift set under advice.</div>
+    <div class="row"><span>Resting head tilt</span><input type="range" id="headRot" min="-15" max="15" step=".1"><output></output></div>
+    <div class="row"><span>Resting head left / right</span><input type="range" id="headX" min="-5" max="5" step=".1"><output></output></div>
+    <div class="row"><span>Resting head up / down</span><input type="range" id="headY" min="-5" max="5" step=".1"><output></output></div>
     <div class="row"><span>Coach tile lines</span><input type="range" id="coachBold" min="0" max="1" step=".05"><output></output></div>
 
     <h2>Drawing animation</h2>
@@ -133,6 +141,7 @@
     <div class="hint">A preview of how the Coach tile could change when she has something to say.</div>
     <div class="btns"><button class="btn primary" id="advise">Show advice</button>
       <label class="check" style="margin:0"><input type="checkbox" data-a="loop"> Repeat</label></div>
+    <div id="handOpts">
     <label class="check"><input type="checkbox" data-a="hand"> She raises the scroll</label>
     <div class="hint">Resting: where the scroll waits, mostly hidden. With advice: where it comes to.</div>
     <div class="row"><span>Resting left / right</span><input type="range" data-a="restDx" min="-60" max="60" step=".5"><output></output></div>
@@ -141,10 +150,19 @@
     <div class="row"><span>Advice left / right</span><input type="range" data-a="dx" min="-60" max="60" step=".5"><output></output></div>
     <div class="row"><span>Advice up / down</span><input type="range" data-a="dy" min="-80" max="60" step=".5"><output></output></div>
     <div class="row"><span>Advice tilt</span><input type="range" data-a="rot" min="-30" max="30" step=".5"><output></output></div>
+    </div>
     <label class="check"><input type="checkbox" data-a="move"> She moves a little</label>
-    <div class="row"><span>Head tilt</span><input type="range" data-a="tilt" min="-6" max="6" step=".1"><output></output></div>
-    <div class="row"><span>Head lift</span><input type="range" data-a="lift" min="-3" max="4" step=".1"><output></output></div>
+    <div class="row"><span>Head tilt</span><input type="range" data-a="tilt" min="-20" max="20" step=".1"><output></output></div>
+    <div class="row"><span>Head lift</span><input type="range" data-a="lift" min="-6" max="6" step=".1"><output></output></div>
+    <div class="row"><span>Body tilt</span><input type="range" data-a="bodyTilt" min="-10" max="10" step=".1"><output></output></div>
+    <div class="row"><span>Whole figure left / right</span><input type="range" data-a="shiftX" min="-15" max="15" step=".1"><output></output></div>
     <div class="row"><span>Whole figure rises</span><input type="range" data-a="rise" min="-2" max="3" step=".1"><output></output></div>
+    <div id="specsOpts">
+    <div class="row"><span>Her glasses</span>
+      <select data-a="specs" style="grid-column: span 2"><option value="off">Stay put</option><option value="up">She pushes them up</option><option value="over">She peers over them</option></select></div>
+    <div class="row"><span>How far</span><input type="range" data-a="specsAmt" min="0" max="4" step=".1"><output></output></div>
+    <label class="check"><input type="checkbox" data-a="glint"> A glint on her glasses</label>
+    </div>
     <div class="row"><span>Speed</span><input type="range" data-a="secs" min=".2" max="2" step=".05"><output></output></div>
     <div id="pastebox" hidden style="margin-top:10px">
       <textarea id="pastetext" rows="6" placeholder="Paste settings copied from another copy of the studio" style="width:100%;font:13px ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:8px"></textarea>
@@ -161,7 +179,7 @@
 
 <script>
 const INKS = { Red: "#c8141c", Green: "#00803d", Blue: "#0b3fa8", Ink: "#111111", Gold: "#b08a3e", Jade: "#1d8a64" };
-const LAYERS = [
+const LQZ_LAYERS = [
   // Her Procreate layers (2224 x 1668, white paper): 1 the line drawing, 2 hair strands and the hand with the
   // scroll, 3 soft eye shading, 4 a dark stroke on the near eye, 5 the ink wash of her hair, 6 the blush,
   // 7 the grey wash of her robe, 8 of the near sleeve, 9 the faint wash on the scroll (2026-12-06, second round;
@@ -172,6 +190,11 @@ const LAYERS = [
   { key: "eyeDark", name: "Eye line (dark)", src: "li-qingzhao-draft/layer-4.png" },
   { key: "eyeSoft", name: "Eye shading (soft)", src: "li-qingzhao-draft/layer-3.png" },
   { key: "accents", name: "Lips", from: "lines", boxes: [[884, 784, 967, 845]] },
+  // the flower in her hair (2026-12-06, so she can colour it): its outline lifted out of the line drawing, and the
+  // shading inside that outline lifted out of the hair wash
+  { key: "flower",  name: "Flower in her hair", from: "lines", boxes: [[1100, 230, 1315, 404]],
+    // its lowest petals run on into hair strokes: take only their part above the hair
+    cuts: [[1160, 380], [1200, 392], [1235, 380], [1280, 362], [1255, 345]].map(seed => ({ seed, box: [1100, 240, 1315, 404] })) },
   { key: "lines",   name: "Body and clothes", src: "li-qingzhao-draft/layer-1.png" },
   // the hand and scroll, lifted out of the strands layer; drawn over the figure, on paper of their own (worked out
   // from their outline) so the robe lines behind the sleeve don't show through, and they can rise with advice
@@ -182,6 +205,7 @@ const LAYERS = [
   { key: "scrollWash", shares: "robeWash", name: "Scroll wash", src: "li-qingzhao-draft/layer-9.png", extra: true, wash: true },
   { key: "mask",    shares: "hand", name: "Sleeve paper", extra: true, mask: true },
   { key: "strands", name: "Hair strands", src: "li-qingzhao-draft/layer-2.png" },
+  { key: "flowerWash", shares: "flower", name: "Flower shading", from: "fill", inside: "flower", wash: true },
   { key: "fill",    name: "Hair wash",    src: "li-qingzhao-draft/layer-5.png" },
   // watercolour washes: read from the faintest grey (254) to black, so they keep the lightness she painted, and
   // left out of the figure's measured size (the robe wash runs off the bottom of her page)
@@ -189,7 +213,7 @@ const LAYERS = [
   // the blush is pale colour, not ink: its darkness is read from near-white (253) to its deepest peach (169)
   { key: "blush",   name: "Blush", src: "li-qingzhao-draft/layer-6.png", range: [169, 253] },
 ];
-const DEFAULTS = {
+const LQZ_DEFAULTS = {
   // her pick, 2026-12-06 (third round)
   layers: { lines: { weight: 1.1, on: true, color: "#111111", opacity: 1, anim: "strokes" },
             features: { weight: 0, weight_frame: 1.4, on: true, color: "#111111", opacity: 1, anim: "strokes" },
@@ -197,14 +221,15 @@ const DEFAULTS = {
             eyeSoft: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "fade" },
             accents: { weight: 3, on: true, color: "#c8141c", opacity: 1, anim: "strokes" },
             hand: { weight: 1, on: true, color: "#111111", opacity: 1, anim: "strokes" },
+            flower: { weight: 1.4, on: true, color: "#c8141c", opacity: 1, anim: "strokes" },   // her pick, 2026-12-06
             willow: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
             strands: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
             fill: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "fade" },
-            robeWash: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "fade" },
+            robeWash: { weight: 0, on: true, color: "#111111", opacity: .61, anim: "fade" },
             // blush on at full strength (2026-12-06), as in her own composite: #e1967d at full strength is her deepest peach
             blush: { weight: .1, weight_handBlush: .2, on: true, color: "#e1967d", opacity: 1, anim: "fade" } },
   effect: "engraved", depth: 5.6, shadow: .4, grain: .15,   // her pick, 2026-12-06 (fourth round)
-  size: 88, x: 6, y: 14.5, rot: 0, clip: true, coachBold: .4,
+  size: 88, x: 6, y: 14.5, rot: 0, headRot: 0, headX: 0, headY: 0, clip: true, coachBold: .4,
   // small tiles draw their lines thicker, up to this many screen px on the smallest (a discard), less as they grow
   // (1, then .35 per side, were too thick for her: it's now the whole width added, not each side; renamed each time so
   // a saved value doesn't stay)
@@ -214,9 +239,49 @@ const DEFAULTS = {
   advice: { hand: true, willow: false, halo: false, haloAlways: false, haloFill: "fill", haloOp: .6, haloR: 55, haloT: 2.4, haloX: 16.5, haloY: -2, haloSpill: false,
             move: true, tilt: 4.3, lift: -.1, rise: 2.4, restDx: -18, restDy: -1.5, restRot: -30, dx: -10.5, dy: -18.5, rot: -13, gold: false, which: "all", color: "#c8961e",
             glow: .6, pulse: true, secs: .8, loop: false,
-            eyes: false, open: .22, look: .03 },
+            eyes: false, open: .22, look: .03, specs: "off", specsAmt: 1.2, glint: false, bodyTilt: 0, shiftX: 0 },
 };
-const STORE = "li-qingzhao-studio-v1";
+
+/* Grandma: her Procreate layers (art/grandma-draft/, 2224 x 1668, white paper, 2026-12-06): 1 head (face, hair,
+   features, lips), 2 jacket lines and frog buttons, 3 glasses, 4 a dark stroke on the near eye, 5 the grey wash of
+   her hair, 6 the grey wash of her jacket, 7 the blush; reference.png is her own composite on a tile. No hand. */
+const GRANDMA_LAYERS = [
+  { key: "frame",    shares: "features", name: "Face and hair outline", src: "grandma-draft/layer-1.png" },
+  { key: "features", name: "Face", from: "frame", boxes: [[823, 617, 1084, 823]] },
+  { key: "glasses",  name: "Glasses", src: "grandma-draft/layer-3.png" },
+  { key: "eyeDark",  name: "Eye line (dark)", src: "grandma-draft/layer-4.png" },
+  // her lips touch the cheek lines on both sides: follow the lip mark and keep only its part between them
+  { key: "accents",  name: "Lips", from: "frame", boxes: [], cuts: [{ seed: [960, 872], box: [909, 846, 1014, 894] }] },
+  { key: "lines",    name: "Jacket", src: "grandma-draft/layer-2.png", body: true },
+  { key: "fill",     name: "Hair wash", src: "grandma-draft/layer-5.png", wash: true },
+  { key: "robeWash", name: "Jacket wash", src: "grandma-draft/layer-6.png", wash: true, body: true },
+  // her blush is a pale beige: read from near-white (254) to its deepest (#f0d8c9, lightness 221)
+  { key: "blush",    name: "Blush", src: "grandma-draft/layer-7.png", range: [221, 254] },
+];
+const GRANDMA_DEFAULTS = {
+  // her pick, 2026-12-06 (second round)
+  layers: { lines: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
+            features: { weight: 1.1, weight_frame: .4, on: true, color: "#111111", opacity: 1, anim: "strokes" },
+            glasses: { weight: .6, on: true, color: "#c8141c", opacity: 1, anim: "strokes" },
+            eyeDark: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "fade" },
+            accents: { weight: 0, on: true, color: "#a30047", opacity: 1, anim: "strokes" },
+            fill: { weight: 0, on: true, color: "#111111", opacity: .53, anim: "fade" },
+            robeWash: { weight: .5, on: true, color: "#00803d", opacity: .56, anim: "fade" },
+            blush: { weight: 0, on: true, color: "#f0d8c9", opacity: .16, anim: "fade" },
+            hand: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },   // she has none
+            willow: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" } },
+  effect: "engraved", depth: 5.6, shadow: .4, grain: .15,
+  size: 98, x: -1, y: 16, rot: .5, headRot: 8, headX: 2.3, headY: -.1, clip: true, coachBold: .35,
+  mode: "strokes", secs: 6, overlap: .35, soft: 40, loop: false,
+  advice: { ...LQZ_DEFAULTS.advice, hand: false, move: true, tilt: 5.7, lift: 1.4, rise: -.4,   // third round
+            specs: "over", specsAmt: 3.2, glint: true, bodyTilt: -3.3, shiftX: 7.8 },
+};
+
+// which character the studio is showing: chosen with the switch at the top, remembered on this device
+const CHARS = { liqingzhao: { layers: LQZ_LAYERS, defaults: LQZ_DEFAULTS, store: "li-qingzhao-studio-v1" },
+                grandma: { layers: GRANDMA_LAYERS, defaults: GRANDMA_DEFAULTS, store: "grandma-studio-v1" } };
+const WHO = (() => { try { const w = localStorage.getItem("coach-studio-who"); if (CHARS[w]) return w; } catch {} return "liqingzhao"; })();
+const LAYERS = CHARS[WHO].layers, DEFAULTS = CHARS[WHO].defaults, STORE = CHARS[WHO].store;
 let S = load();
 function load() { try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) return upgrade(merge(structuredClone(DEFAULTS), fromOld(s))); } catch {} return structuredClone(DEFAULTS); }
 // settings saved before the scroll had a resting place: their dx/dy/rot was where she'd moved it to hide it, so
@@ -226,7 +291,7 @@ function fromOld(v) { if (v && v.advice && !("restDx" in v.advice)) { delete v.a
 function upgrade(st) { for (const c of Object.values(st.layers)) if ("thin" in c) { if (c.thin) c.weight = -c.thin; delete c.thin; }
   // saved before the blush was turned on to match her composite: take the new blush once
   if (st.advice) { st.advice.halo = false; st.advice.gold = false; }   // the circle and the gold lines were dropped (her pick, 2026-12-06)
-  if (!st.blushV2) { Object.assign(st.layers.blush, { on: true, opacity: 1, color: "#e1967d" }); st.blushV2 = true; }
+  if (WHO === "liqingzhao" && !st.blushV2) { Object.assign(st.layers.blush, { on: true, opacity: 1, color: "#e1967d" }); st.blushV2 = true; }
   return st; }
 function merge(a, b) { for (const k in b) a[k] = (b[k] && typeof b[k] === "object" && !Array.isArray(b[k])) ? merge(a[k] || {}, b[k]) : b[k]; return a; }
 function save() { localStorage.setItem(STORE, JSON.stringify(S)); }
@@ -243,19 +308,22 @@ const ctx = rawFig.getContext("2d", { willReadFrequently: true });
 // hand's paper and the hand (they move together when she raises it)
 const SETS = [...document.querySelectorAll(".face canvas")].map(fig => {
   const mk = () => document.createElement("canvas"), div = (c) => { const d = document.createElement("div"); d.className = c; return d; };
-  let [halo, glow, gold, eyes, paper, extra, haloOut, back] = [0, 0, 0, 0, 0, 0, 0, 0].map(mk);
+  let [halo, glow, gold, eyes, paper, extra, haloOut, back, specs, shine, figBody] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0].map(mk);
   // The figure's layers are drawn into off-screen sources (the main tile only); each tile shows them twice,
   // split in the pixels (not with CSS masks, which Safari on iPhone stopped repainting): the body, cut off
   // above the neck, and the head, fading out across the neck, which can tilt and lift.
   const face = fig.parentElement, body = div("part body"), head = div("part head");
   // back: an ivory backing over her whole outline, so nothing behind her (the halo) shows through her
-  const bodyCv = [back, fig, glow, gold, eyes], headCv = bodyCv.map(() => mk());
+  // specs: her glasses, drawn apart so they can move on her face; shine: a glint that sweeps across the lenses
+  // figBody: the layers that never move with her head (her jacket), when the character splits by layer, not by a line
+  const bodyCv = [back, fig, glow, gold, eyes, specs, shine, figBody], headCv = bodyCv.map(() => mk());
   [glow, gold, eyes].forEach(cv => cv.style.opacity = 0);   // advice-only, hidden until advice says otherwise
   face.append(halo, body, head, paper); body.append(...bodyCv); head.append(...headCv);
-  const src = bodyCv.map(() => mk()); [back, fig, glow, gold, eyes] = src;
+  const src = bodyCv.map(() => mk()); [back, fig, glow, gold, eyes, specs, shine, figBody] = src;
+  for (const cv of [specs, shine, figBody]) cv.width = cv.height = 0;
   headCv.slice(2).forEach(cv => cv.style.opacity = 0);
   const haloOver = div("over halo-over"), over = div("over"); face.after(haloOver, over); haloOver.append(haloOut); over.append(extra);
-  return { fig, back, halo, haloOut, glow, gold, eyes, paper, extra, over, body, head, bodyCv, headCv, src };
+  return { fig, back, halo, haloOut, glow, gold, eyes, specs, shine, figBody, paper, extra, over, body, head, bodyCv, headCv, src };
 });
 // what place() sizes and positions: what each tile shows, and the main tile's sources
 const LAYERS_OF = (st) => [st.halo, st.haloOut, ...st.bodyCv, ...st.headCv, st.paper, st.extra];
@@ -270,20 +338,26 @@ function neckBand() {   // the neck band, as fractions of the canvas height (the
   const tileH = 1.333 * FIG.w * 100 / S.size, band = .03 * tileH;
   return [(neck[2] - band) / H, (neck[2] + band) / H];
 }
-function splitOne(from, bodyTo, headTo, scale) {
+// mode: "band" splits at the neck; "head" / "body" puts it all in one part (characters split by layer)
+const BY_LAYER = LAYERS.some(l => l.body);
+const splitMode = (i) => i === 7 ? "body" : !BY_LAYER ? "band" : i === 1 ? "head" : i === 0 ? "body" : "band";   // her backing stays with the jacket, so it never covers the collar
+function splitOne(from, bodyTo, headTo, scale, mode = "band") {
   const w = Math.max(1, Math.round(from.width * scale)), h = Math.max(1, Math.round(from.height * scale)), [b0, b1] = neckBand();
   for (const cv of [bodyTo, headTo]) { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
   const gb = bodyTo.getContext("2d"), gh = headTo.getContext("2d");
   gb.clearRect(0, 0, w, h); gh.clearRect(0, 0, w, h); if (!from.width) return;
+  if (mode !== "band") { (mode === "head" ? gh : gb).drawImage(from, 0, 0, w, h); return; }
   gb.drawImage(from, 0, 0, w, h); gb.clearRect(0, 0, w, Math.round(b0 * h));            // body: from the band down
   gh.drawImage(from, 0, 0, w, h);                                                        // head: fading out across the band
   const grad = gh.createLinearGradient(0, b0 * h, 0, b1 * h); grad.addColorStop(0, "#000"); grad.addColorStop(1, "rgba(0,0,0,0)");
   gh.globalCompositeOperation = "destination-in"; gh.fillStyle = grad; gh.fillRect(0, 0, w, h); gh.globalCompositeOperation = "source-over";
 }
 function syncClones(sets = [SETS[0]]) {
-  for (const st of sets) { const sc = tileScale(st); SETS[0].src.forEach((from, i) => splitOne(from, st.bodyCv[i], st.headCv[i], sc));
+  for (const st of sets) { const sc = tileScale(st); SETS[0].src.forEach((from, i) => splitOne(from, st.bodyCv[i], st.headCv[i], sc, splitMode(i)));
     if (st !== SETS[0]) { const L = linesOnly(SETS[0].src[1]), T = syncClones.t || (syncClones.t = [0, 0].map(() => document.createElement("canvas")));
-      splitOne(L, T[0], T[1], sc); thicken(st.bodyCv[1], st, T[0]); thicken(st.headCv[1], st, T[1]); } }   // the lines (not the backing)
+      splitOne(L, T[0], T[1], sc, splitMode(1)); thicken(st.bodyCv[1], st, T[0]); thicken(st.headCv[1], st, T[1]);
+      if (BY_LAYER) { splitOne(linesOnly(SETS[0].src[7]), T[0], T[1], sc, "body"); thicken(st.bodyCv[7], st, T[0]); }
+      if (HAS_SPECS) { splitOne(linesOnly(SETS[0].src[5]), T[0], T[1], sc); thicken(st.headCv[5], st, T[1]); } } }   // the lines (not the backing)
 }
 /* the ink lines of a full-size canvas, without the washes and blush: solid, dark pixels only. Picked out at full size,
    where a line is solid; shrunk to a small tile it's as faint as a wash and can't be told apart */
@@ -320,7 +394,9 @@ function inTile(X, Y) {   // inside the tile face's rounded rectangle
 }
 const minis = SETS.slice(1).map(s => s.fig);
 const PAPER = [248, 247, 242];   // the tile face's ivory where the hand sits
-let img2 = null, buf2 = null, paperImg = null;
+let img2 = null, buf2 = null, paperImg = null, img3 = null, buf3 = null, lensMask = null, lensBox = null;
+const HAS_SPECS = LAYERS.some(l => l.key === "glasses"), rawSpecs = document.createElement("canvas"), rawBody = document.createElement("canvas");
+let img4 = null, buf4 = null;
 let MASK_NOTE = "", W = 0, H = 0, FIG = null, buf = null, img = null, data = [];   // data[i]: per-layer pixel lists and strokes
 
 /* ---------- load the sketch: paper-white becomes transparent, ink darkness becomes alpha ---------- */
@@ -351,8 +427,13 @@ async function prepare() {
   });
   // later layers first, so the dot and lips are taken before the face's larger box can claim them
   // no usable painted mask: make the hand solid from its own outline
-  [...LAYERS.entries()].reverse().forEach(([li, l]) => { if (l.from) liftOut(alphas[LAYERS.findIndex(s => s.key === l.from)], alphas[li], l.boxes, iw, ih, l.cuts); });
-  if (MASK_NOTE === "auto" || !LAYERS.find(l => l.key === "mask").src) {
+  [...LAYERS.entries()].reverse().forEach(([li, l]) => { if (l.from && !l.inside) liftOut(alphas[LAYERS.findIndex(s => s.key === l.from)], alphas[li], l.boxes, iw, ih, l.cuts); });
+  // "inside": take what lies within another layer's outline (the flower's shading out of the hair wash)
+  LAYERS.forEach((l, li) => { if (!l.inside) return;
+    const sil = silhouette(alphas[LAYERS.findIndex(s => s.key === l.inside)], iw, ih, false), src = alphas[LAYERS.findIndex(s => s.key === l.from)], dst = alphas[li];
+    for (let p = 0; p < sil.length; p++) if (sil[p] && src[p]) { dst[p] = src[p]; src[p] = 0; } });
+  const ML = LAYERS.find(l => l.key === "mask");
+  if (ML && (MASK_NOTE === "auto" || !ML.src)) {
     const hi = LAYERS.findIndex(l => l.key === "hand"), mi = LAYERS.findIndex(l => l.key === "mask");
     alphas[mi] = silhouette(alphas[hi], iw, ih);
   }
@@ -370,6 +451,8 @@ async function prepare() {
   FIG = { x: fb[0] - x0, y: fb[1] - y0, w: fb[2] - fb[0] + 1, h: fb[3] - fb[1] + 1 };
   [rawFig, rawExtra, ...SETS.map(st => st.paper)].forEach(cv => { cv.width = W; cv.height = H; });
   img = ctx.createImageData(W, H); buf = img.data; img2 = ctx.createImageData(W, H); buf2 = img2.data;
+  img3 = ctx.createImageData(W, H); buf3 = img3.data; rawSpecs.width = W; rawSpecs.height = H;
+  img4 = ctx.createImageData(W, H); buf4 = img4.data; rawBody.width = W; rawBody.height = H;
   data = alphas.map((full, li) => {
     const a = new Uint8Array(W * H);
     for (let y = 0; y < H; y++) a.set(full.subarray((y + y0) * iw + x0, (y + y0) * iw + x0 + W), y * W);
@@ -379,6 +462,15 @@ async function prepare() {
     }
     return strokes(a, li);
   });
+  // the lenses: the inside of her glasses' outline, less the frames themselves (the glint stays on the glass)
+  const GL = data.find(L => L.key === "glasses");
+  if (GL) { const sil = lensFill(GL.full, W, H) || silhouette(GL.full, W, H, false); lensMask = document.createElement("canvas"); lensMask.width = W; lensMask.height = H;
+    const lg = lensMask.getContext("2d"), li = lg.createImageData(W, H); let bx0 = W, by0 = H, bx1 = 0, by1 = 0;
+    for (let p = 0; p < sil.length; p++) if (sil[p]) { const o = p * 4, x = p % W, y = (p / W) | 0;
+      li.data[o] = li.data[o + 1] = li.data[o + 2] = 255; li.data[o + 3] = Math.max(0, 255 - GL.full[p] * 2);
+      if (GL.full[p] > 30) continue;   // the glass's extent, not the frames' (the arms run off to her ear)
+      if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
+    lg.putImageData(li, 0, 0); lensBox = [bx0, by0, bx1, by1]; }
   const M = data.find(L => L.mask); paperImg = ctx.createImageData(W, H);
   if (M) for (let j = 0; j < M.idx.length; j++) { const o = M.idx[j] * 4;
     paperImg.data[o] = PAPER[0]; paperImg.data[o + 1] = PAPER[1]; paperImg.data[o + 2] = PAPER[2]; paperImg.data[o + 3] = M.a[j]; }
@@ -386,7 +478,7 @@ async function prepare() {
 
 /* the inside of a line drawing that's open at the bottom (a hand and its sleeve): close the small gaps between
    strokes, seal the bottom edge, and fill everything the paper outside can't reach */
-function silhouette(a, iw, ih) {
+function silhouette(a, iw, ih, seal = true) {   // seal: close the open bottom (a sleeve); a flower needs none
   const R = 16;   // gaps narrower than about 2R close up
   let x0 = iw, y0 = ih, x1 = 0, y1 = 0;
   for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) if (a[y * iw + x] > 40) {
@@ -417,7 +509,7 @@ function silhouette(a, iw, ih) {
   // seal the bottom: across the lowest ink, from its leftmost to its rightmost stroke
   const by = y1 - Y0; let lx = w, rx = -1;
   for (let y = Math.max(0, by - 12); y <= by; y++) for (let x = 0; x < w; x++) if (ink[y * w + x]) { if (x < lx) lx = x; if (x > rx) rx = x; }
-  for (let y = Math.max(0, by - 3); y <= by; y++) for (let x = lx; x <= rx; x++) c[y * w + x] = 1;
+  if (seal) for (let y = Math.max(0, by - 3); y <= by; y++) for (let x = lx; x <= rx; x++) c[y * w + x] = 1;
   // flood the paper from the edges; whatever it doesn't reach is the hand
   const seen = new Uint8Array(w * h), q = new Int32Array(w * h); let t = 0, hd = 0;
   const push = (p) => { if (!c[p] && !seen[p]) { seen[p] = 1; q[t++] = p; } };
@@ -427,6 +519,19 @@ function silhouette(a, iw, ih) {
     if (x > 0) push(p - 1); if (x < w - 1) push(p + 1); if (y > 0) push(p - w); if (y < h - 1) push(p + w); }
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!seen[y * w + x]) out[(y + Y0) * iw + x + X0] = 255;
   return out;
+}
+
+/* the glass inside closed rims: the paper the outside can't reach, with the rims as the only walls (no gap closing,
+   which would also fill the strip between the lenses); null if a rim is open and the outside floods in */
+function lensFill(a, w, h) {
+  const out = new Uint8Array(w * h), seen = new Uint8Array(w * h), q = new Int32Array(w * h); let t = 0, hd = 0;
+  const push = (p) => { if (a[p] <= 30 && !seen[p]) { seen[p] = 1; q[t++] = p; } };
+  for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+  while (hd < t) { const p = q[hd++], x = p % w, y = (p / w) | 0;
+    if (x > 0) push(p - 1); if (x < w - 1) push(p + 1); if (y > 0) push(p - w); if (y < h - 1) push(p + w); }
+  let n = 0; for (let p = 0; p < out.length; p++) if (!seen[p]) { out[p] = 1; if (a[p] <= 30) n++; }
+  return n > 2000 ? out : null;
 }
 
 /* move whole brush marks that lie inside a box from one layer's alpha to another's */
@@ -611,7 +716,7 @@ const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 function render(progress, gold = false) {
   if (!timeline) plan();
   const goldKeys = gold ? (S.advice.which === "all" ? data.filter(L => !L.mask && L.set !== "accents" && !LAYERS.find(l => l.key === L.key).extra).map(L => L.key) : ["lines"]) : null;
-  buf.fill(0); buf2.fill(0);
+  buf.fill(0); buf2.fill(0); if (buf3) buf3.fill(0); if (buf4) buf4.fill(0);
   let paperK = 0;
   // painted bottom up: hair fill, strands, the line drawing, the face; then the sleeve mask wipes what the hand
   // covers, and the willow and the hand go on top
@@ -630,7 +735,8 @@ function render(progress, gold = false) {
       for (let j = 0; j < L.idx.length; j++) { const o = L.idx[j] * 4 + 3; buf[o] *= 1 - L.a[j] / 255 * k; }
       paperK = k; continue;
     }
-    const B = LAYERS.find(l => l.key === L.key).extra ? buf2 : buf;
+    const LL = LAYERS.find(l => l.key === L.key);
+    const B = LL.extra ? buf2 : L.key === "glasses" ? buf3 : (LL.body && !gold) ? buf4 : buf;   // the glasses on their own, so they can move; the jacket stays put
     const [r, g, b] = hex(gold ? S.advice.color : cfg.color), op = cfg.opacity;
     const mine = timeline.items.filter(it => it.L === L);
     const fade = mine.find(it => it.fade);
@@ -662,7 +768,10 @@ function render(progress, gold = false) {
   if (paperK > 0) { pg.putImageData(paperImg, 0, 0); if (paperK < 1) { pg.globalCompositeOperation = "destination-in";
     pg.fillStyle = `rgba(0,0,0,${paperK})`; pg.fillRect(0, 0, W, H); pg.globalCompositeOperation = "source-over"; } }
   eg.putImageData(img2, 0, 0);
-  engrave(rawFig, main.fig); renderBacking(); syncClones();
+  engrave(rawFig, main.fig);
+  if (HAS_SPECS) { rawSpecs.getContext("2d").putImageData(img3, 0, 0); engrave(rawSpecs, main.specs); }
+  if (BY_LAYER) { rawBody.getContext("2d").putImageData(img4, 0, 0); engrave(rawBody, main.figBody); }
+  renderBacking(); syncClones();
   if (extraShown()) engrave(rawExtra, main.extra);
   if (progress >= 1 && ((adviceK > 0 && (S.advice.gold || S.advice.eyes || S.advice.halo)) || (S.advice.halo && S.advice.haloAlways))) { clearTimeout(render.gold); render.gold = setTimeout(() => render(1, true), 120); }
   // the small tiles each re-run the engraving filter when they change, which is what made a phone stutter: they
@@ -969,14 +1078,16 @@ function place() {
   applyAdvice();
 }
 // the neck: her face outline's bottom centre; the head part is above a soft band there, the body below
-let neck = null;
+let neck = null, hips = [.5, 1.333];
 function placeParts() {
   const F = data.find(L => L.key === "frame"); if (!F) return;
   let x0 = W, x1 = 0, y1 = 0; for (const p of F.idx) { const x = p % W, y = (p / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > y1) y1 = y; }
   const [X, Y] = tileXY((x0 + x1) / 2, y1); neck = [X, Y, y1];
+  hips = tileXY(FIG.x + FIG.w / 2, FIG.y + FIG.h);   // the body leans about the bottom of the figure
   for (const st of SETS) {
     const fw = st.body.parentElement.offsetWidth || 320;
     st.head.style.transformOrigin = `${X * fw}px ${Y * fw}px`;
+    st.body.style.transformOrigin = `${hips[0] * fw}px ${hips[1] * fw}px`;
   }
 }
 
@@ -998,17 +1109,51 @@ function applyAdvice(now = performance.now()) {
     st.paper.style.opacity = st.extra.style.opacity = shownHand;
     // gold: the gold lines fade in over the normal ones; the glow breathes while she has advice
     const g = A.gold ? smooth(k) : 0, breathe = A.pulse ? .78 + .22 * Math.sin(now / 1000 * Math.PI * 2 / 2.4) : 1;
-    const op = [1, 1, g * A.glow * breathe, g, A.eyes ? smooth(Math.max(0, Math.min(1, (k - .25) / .5))) : 0];   // the eyes open a beat after the rest starts
+    const op = [1, 1, g * A.glow * breathe, g, A.eyes ? smooth(Math.max(0, Math.min(1, (k - .25) / .5))) : 0, 1, 1, 1];   // the eyes open a beat after the rest starts
     op.forEach((o, i) => { st.bodyCv[i].style.opacity = st.headCv[i].style.opacity = o; });
     st.halo.style.opacity = st.haloOut.style.opacity = A.halo ? (A.haloAlways ? 1 : smooth(k)) : 0;
     // she moves a little: the head tilts about her neck and lifts, the whole figure rises
     const m = A.move ? smooth(k) : 0, rise = -A.rise / 100 * fw * 1.333 * m;
-    st.head.style.transform = `translateY(${rise - A.lift / 100 * fw * 1.333 * m}px) rotate(${A.tilt * m}deg)`;
-    st.body.style.transform = `translateY(${rise}px)`;
+    // her head moves from its resting pose (tilt about the neck, and a nudge) to the advice pose, which the advice
+    // sliders set on their own: the resting pose doesn't add to or cancel the advice tilt
+    const hr = S.headRot || 0, hx = (S.headX || 0) * (1 - m), hy = (S.headY || 0) * (1 - m);
+    // the body leans about its bottom; the head is carried along (the same turn about the same point), then tilts on its own
+    const bt = (A.bodyTilt || 0) * m, carry = neck && bt ? (() => { const px = (hips[0] - neck[0]) * fw, py = (hips[1] - neck[1]) * fw;
+      return `translate(${px}px, ${py}px) rotate(${bt}deg) translate(${-px}px, ${-py}px) `; })() : "";
+    const sx = (A.shiftX || 0) / 100 * fw * m;   // the whole figure slides sideways with advice (so a lean stays in the tile)
+    st.head.style.transform = `translateX(${sx}px) ` + carry + `translate(${hx / 100 * fw}px, ${rise - A.lift / 100 * fw * 1.333 * m + hy / 100 * fw * 1.333}px) rotate(${hr + (A.tilt - hr) * m}deg)`;
+    st.body.style.transform = `translate(${sx}px, ${rise}px) rotate(${bt}deg)`;
+    // her glasses: pushed up (they rise and settle back as she turns to you) or slid down her nose to peer over
+    const sk = Math.min(1, k * 1.15), amt = (A.specsAmt || 0) / 100 * fw * 1.333;
+    const sy = A.specs === "up" ? -Math.sin(Math.PI * sk) * amt : A.specs === "over" ? smooth(k) * amt : 0;
+    const srot = A.specs === "over" ? -1.5 * smooth(k) : 0;
+    for (const cv of [st.headCv[5], st.headCv[6]]) cv.style.transform = (cv.dataset.base || "") + ` translateY(${sy}px) rotate(${srot}deg)`;
   }
+}
+/* a glint: a soft white band sweeps once across the lenses, just after she's turned to you */
+let glintRaf = 0;
+function glint(delay = 0) {
+  cancelAnimationFrame(glintRaf); if (!lensMask || !S.advice.glint) return;
+  const t0 = performance.now() + delay, dur = 650;
+  const draw = (p) => {
+    for (const st of SETS) {
+      const ref = st.headCv[1], cv = st.headCv[6];
+      if (cv.width !== ref.width || cv.height !== ref.height) { cv.width = ref.width; cv.height = ref.height; }
+      const g = cv.getContext("2d"), w = cv.width, h = cv.height; g.clearRect(0, 0, w, h); if (p <= 0 || p >= 1) continue;
+      const sx = w / W, sy = h / H, [x0, y0, x1, y1] = lensBox;
+      g.drawImage(lensMask, 0, 0, w, h); g.globalCompositeOperation = "destination-in";
+      const gr = g.createLinearGradient(x0 * sx, y0 * sy, x1 * sx, (y0 + (y1 - y0) * 1.6) * sy), c = -.15 + 1.3 * p;
+      gr.addColorStop(Math.max(0, Math.min(1, c - .09)), "rgba(255,255,255,0)"); gr.addColorStop(Math.max(0, Math.min(1, c)), "rgba(255,255,255,.85)");
+      gr.addColorStop(Math.max(0, Math.min(1, c + .09)), "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "source-over";
+    }
+  };
+  const step = (now) => { const p = (now - t0) / dur; draw(p); if (p < 1) glintRaf = requestAnimationFrame(step); };
+  glintRaf = requestAnimationFrame(step);
 }
 function setAdvice(on) {
   adviceTo = on ? 1 : 0; $("advise").textContent = on ? "Back to quiet" : "Show advice";
+  if (on && S.advice.glint) glint(S.advice.secs * 1000 * (1 - adviceK) * .85);
   if (on && (S.advice.gold || S.advice.eyes || S.advice.halo) && goldDirty) render(1, true);
   cancelAnimationFrame(adviceRaf);
   let last = performance.now();
@@ -1051,7 +1196,7 @@ function bind() {
       <div class="swatches">${Object.entries(INKS).map(([n, c]) => `<button title="${n}" data-c="${c}" style="background:${c}"></button>`).join("")}
         <input type="color" data-f="color" title="Any colour"></div>
       <div class="row"><span>Opacity</span><input type="range" data-f="opacity" min="0" max="1" step=".01"><output></output></div>
-      ${LAYERS.filter(m => (m.key === l.key || m.shares === l.key) && !m.mask).map((m, _, all) => `
+      ${LAYERS.filter(m => (m.key === l.key || m.shares === l.key) && !m.mask && !(m.inside)).map((m, _, all) => `
       <div class="row"><span>${all.length > 1 ? (m.key === l.key ? (l.key === "features" ? "Brows, eyes, nose" : l.name) : m.name.replace("Face and hair outline", "Outline")) + " weight" : "Line weight"}</span>
         <input type="range" data-f="${m.key === l.key ? "weight" : "weight_" + m.key}" min="-3" max="3" step=".1"><output></output></div>`).join("")}
     </div>`).join("");
@@ -1072,9 +1217,9 @@ function bind() {
     el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { cfg().color = b.dataset.c; sync(); save(); still(); });
   });
   const fmt = { depth: v => v + "px", shadow: v => Math.round(v * 100) + "%", grain: v => Math.round(v * 100) + "%",
-    size: v => v + "%", x: v => v + "%", y: v => v + "%", rot: v => v + "°", secs: v => v + "s", coachBold: v => v ? "+" + v + " px" : "off",
+    size: v => v + "%", x: v => v + "%", y: v => v + "%", rot: v => v + "°", headRot: v => v + "°", headX: v => v + "%", headY: v => v + "%", secs: v => v + "s", coachBold: v => v ? "+" + v + " px" : "off",
     overlap: v => Math.round(v * 100) + "%", soft: v => v + "px" };
-  for (const k of ["effect", "depth", "shadow", "grain", "size", "x", "y", "rot", "coachBold", "clip", "mode", "secs", "overlap", "soft", "loop"]) {
+  for (const k of ["effect", "depth", "shadow", "grain", "size", "x", "y", "rot", "headRot", "headX", "headY", "coachBold", "clip", "mode", "secs", "overlap", "soft", "loop"]) {
     const el = $(k), out = el.parentElement.querySelector("output");
     const show = () => { if (el.type === "checkbox") el.checked = S[k]; else el.value = S[k]; if (out && fmt[k]) out.textContent = fmt[k](S[k]); };
     show();
@@ -1083,13 +1228,21 @@ function bind() {
       if (["effect", "depth", "shadow", "grain"].includes(k)) filter();
       else if (k === "size") { place(); still(); }   // the engraving is worked out at the tile's shown size
       else if (["x", "y", "rot", "clip"].includes(k)) place();
+      else if (["headRot", "headX", "headY"].includes(k)) applyAdvice();
       else if (k === "soft") still();
       else if (k === "coachBold") copyMinis();
       else if (["mode", "secs", "overlap"].includes(k)) play();
     });
   }
   $("play").onclick = play; $("big").onclick = play;
-  const afmt = { tilt: v => v + "°", lift: v => v + "%", rise: v => v + "%", haloOp: v => Math.round(v * 100) + "%", haloR: v => v + "%", haloT: v => v + "%", haloX: v => v + "%", haloY: v => v + "%", open: v => Math.round(v * 100) + "%", look: v => (v > 0 ? "right " : v < 0 ? "left " : "") + Math.round(Math.abs(v) * 100) + "%", dx: v => v + "%", dy: v => v + "%", rot: v => v + "°", restDx: v => v + "%", restDy: v => v + "%", restRot: v => v + "°", glow: v => Math.round(v * 100) + "%", secs: v => v + "s", color: v => v };
+  // the character switch: remember the choice and start over with her layers and settings
+  document.querySelectorAll("#who button").forEach(b => {
+    b.setAttribute("aria-pressed", b.dataset.who === WHO);
+    b.onclick = () => { if (b.dataset.who === WHO) return; try { localStorage.setItem("coach-studio-who", b.dataset.who); } catch {} location.reload(); };
+  });
+  $("handOpts").hidden = !LAYERS.some(l => l.key === "hand");
+  $("specsOpts").hidden = !HAS_SPECS;
+  const afmt = { shiftX: v => v + "%", bodyTilt: v => v + "°", specsAmt: v => v + "%", tilt: v => v + "°", lift: v => v + "%", rise: v => v + "%", haloOp: v => Math.round(v * 100) + "%", haloR: v => v + "%", haloT: v => v + "%", haloX: v => v + "%", haloY: v => v + "%", open: v => Math.round(v * 100) + "%", look: v => (v > 0 ? "right " : v < 0 ? "left " : "") + Math.round(Math.abs(v) * 100) + "%", dx: v => v + "%", dy: v => v + "%", rot: v => v + "°", restDx: v => v + "%", restDy: v => v + "%", restRot: v => v + "°", glow: v => Math.round(v * 100) + "%", secs: v => v + "s", color: v => v };
   document.querySelectorAll("[data-a]").forEach(el => {
     const k = el.dataset.a, out = el.parentElement.querySelector("output");
     const show = () => { if (el.type === "checkbox") el.checked = S.advice[k]; else el.value = S.advice[k]; if (out && afmt[k]) out.textContent = afmt[k](S.advice[k]); };
@@ -1099,7 +1252,8 @@ function bind() {
       if (k === "loop") return setAdviceLoop();
       if (["hand", "willow"].includes(k)) { plan(); place(); still(); return; }
       if (k === "haloSpill") { goldDirty = true; render(1, true); return; }
-      if (["tilt", "lift", "rise", "move"].includes(k)) { applyAdvice(); return; }
+      if (["tilt", "lift", "rise", "move", "specs", "specsAmt", "bodyTilt", "shiftX"].includes(k)) { applyAdvice(); return; }
+      if (k === "glint") { if (el.checked && adviceK > 0) glint(); return; }
       if (["which", "color", "open", "look", "haloFill", "haloOp", "haloR", "haloT", "haloX", "haloY"].includes(k)) { goldDirty = true; if (adviceK > 0 || S.advice.haloAlways) render(1, true); return; }
       if (["gold", "eyes", "halo", "haloAlways"].includes(k) && el.checked && (adviceK > 0 || S.advice.haloAlways)) render(1, true);
       applyAdvice(); if (adviceK > 0) setAdvice(adviceTo === 1);

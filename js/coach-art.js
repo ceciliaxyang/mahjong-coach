@@ -161,14 +161,19 @@ let who = "liqingzhao";
 export function setCoachFigure(name) { who = name === "grandma" ? "grandma" : "liqingzhao"; }
 // Li Qingzhao: baked from art/studio-li-qingzhao.html. Every picture is 544 x 704: the Coach tile's face (1 wide,
 // 1.5 tall) plus .35 of its width on every side, at 320 px per tile width
-const LQZ = new URL("../img/li-qingzhao/", import.meta.url).href, LQZ_V = 2;
+const LQZ = new URL("../img/li-qingzhao/", import.meta.url).href, LQZ_V = 3;
 const LQZ_FRAMES = { portrait: "130 150 300 300", icon: "160 200 190 190", tile: "112 112 320 480" };
+// Grandma: Cecilia's drawing (2026-12-06), baked from the same studio (its Grandma switch) in the same 544 x 704 frame
+const GM = new URL("../img/grandma/", import.meta.url).href, GM_V = 1;
+const GM_FRAMES = { portrait: "115 160 310 310", icon: "135 200 235 235", tile: "112 112 320 480" };
 function guanyinSvg(cls, viewBox, haloR = 33, haloY = 30, haloK = 1, figureName = who, frame = "portrait") {
   const id = ++uid;
   // haloK sets how strong the gold is (1 = full)
   const defs = `<defs>
     <radialGradient id="gyHalo${id}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff3c4" stop-opacity="${haloK}"/><stop offset=".45" stop-color="#ffd76a" stop-opacity="${haloK}"/><stop offset=".75" stop-color="#f3ae2a" stop-opacity="${0.85 * haloK}"/><stop offset="1" stop-color="#e8961a" stop-opacity="0"/></radialGradient>
     <radialGradient id="gyShade${id}" cx="50%" cy="46%" r="50%"><stop offset=".55" stop-color="#c9d3df" stop-opacity=".6"/><stop offset="1" stop-color="#c9d3df" stop-opacity="0"/></radialGradient></defs>`;
+  if (figureName === "grandma")
+    return `<svg class="${cls}" viewBox="${GM_FRAMES[frame] || GM_FRAMES.portrait}" aria-hidden="true"><image href="${GM}fig.png?v=${GM_V}" x="0" y="0" width="544" height="704"/></svg>`;
   if (figureName === "liqingzhao")
     return `<svg class="${cls}" viewBox="${LQZ_FRAMES[frame] || LQZ_FRAMES.portrait}" aria-hidden="true"><image href="${LQZ}fig.png?v=${LQZ_V}" x="0" y="0" width="544" height="704"/></svg>`;
   if (figureName !== "grandma") {
@@ -185,10 +190,17 @@ function guanyinSvg(cls, viewBox, haloR = 33, haloY = 30, haloK = 1, figureName 
    itself (two edge layers for its thickness, and the face). Sizes and motion are in the CSS (.coach-tile). */
 export function coachTileHtml() {
   // the "Coach" label sits on the tile's face, over the bottom of her robe (it's also the button's name)
-  if (who === "grandma") return `<span class="coach-tile">
+  // Grandma in layers (css/style.css, .coach.has-note): her jacket on its paper, her head, and her glasses, which
+  // slide down her nose as she leans in to peer over them, with a glint across the lenses
+  if (who === "grandma") {
+    const im = (n) => `<img src="${GM}${n}.png?v=${GM_V}" alt="" draggable="false">`;
+    return `<span class="coach-tile gma">
     <span class="ct-glow"></span><span class="ct-shadow"></span>
-    <span class="ct-body"><span class="ct-rim"></span><span class="ct-edge"></span><span class="ct-face">${guanyinSvg("gy", "12 6 56 68", 0, 30, 1, who, "tile")}</span><span class="ct-label">Coach</span></span>
+    <span class="ct-body"><span class="ct-rim"></span><span class="ct-edge"></span>
+      <span class="ct-face"><span class="gm-part gm-body">${im("body")}</span><span class="gm-part gm-head">${im("head")}<span class="gm-part gm-specs">${im("specs")}<span class="gm-glint" style="--lens: url('${GM}lens.png?v=${GM_V}')"></span></span></span></span>
+      <span class="ct-label">Coach</span></span>
   </span>`;
+  }
   // Li Qingzhao in layers, for when she has advice (css/style.css, .coach.has-note): her body and head as separate
   // pieces (the head tilts as she rises), and her hand with the scroll, which waits low at the tile's corner with only
   // its curl showing and comes up beside her face
