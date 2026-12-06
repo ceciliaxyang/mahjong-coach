@@ -1,0 +1,1107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Li Qingzhao tile studio</title>
+<!-- A workbench for Cecilia's hand-drawn Li Qingzhao (art/li-qingzhao-draft/layer-N.png, Procreate layers on white),
+     made from the Guanyin studio (studio.html): same engine, her layers and controls.
+     Each layer becomes an ink mask that can be coloured, carved into the tile (SVG filter), sized and placed,
+     and drawn stroke by stroke: every connected brush mark is one stroke, revealed along its own length
+     (geodesic distance from its top or left end), in reading order. Settings stay in localStorage;
+     "Copy settings" puts them on the clipboard so they can be carried into the game. -->
+<link rel="stylesheet" href="../css/tile-materials.css">
+<style>
+  :root { --bg: #efece4; --panel: #fff; --text: #1c1b18; --muted: #77736a; --line: #e2ded4; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.35 "SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+  main { display: grid; grid-template-columns: 1fr 340px; min-height: 100vh; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+
+  /* ---- stage ---- */
+  .stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 48px; padding: 40px 16px 64px; }
+  .previews { display: flex; align-items: flex-end; gap: 28px; }
+  .previews figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .previews figcaption, .hint { color: var(--muted); font-size: 12px; }
+
+  /* the tile: a face over a side that fades from ivory into jade, like the game's stone tiles */
+  .tile { --w: 320px; --h: calc(var(--w) * 1.333); --depth: calc(var(--w) * .13); --r: calc(var(--w) * .15);
+    position: relative; width: var(--w); height: calc(var(--h) + var(--depth)); cursor: pointer; }
+  .tile .side, .tile .face { position: absolute; left: 0; width: 100%; height: var(--h); border-radius: var(--r); }
+  .tile .side { top: var(--depth); background: var(--tm-sides-ombre-gradient);
+    box-shadow: 0 calc(var(--w) * .05) calc(var(--w) * .06) var(--tm-shadow-near), 0 calc(var(--w) * .16) calc(var(--w) * .2) var(--tm-shadow-far); }
+  .tile .face { top: 0; overflow: hidden; background: linear-gradient(var(--tm-face-ivory-1), var(--tm-face-ivory-2));
+    box-shadow: inset 0 calc(var(--w) * -.012) 0 rgba(255,255,255,.7), inset 0 0 0 1px rgba(0,0,0,.03); }
+  .tile .face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(160deg, rgba(255,255,255,var(--tm-face-gloss)) 0%, rgba(255,255,255,0) 45%); }
+  .tile canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  /* the hand and willow sit in a layer over the face that may spill past the tile's edge */
+  .tile .part { position: absolute; inset: 0; }
+  .tile .over { position: absolute; left: 0; top: 0; width: 100%; height: var(--h); border-radius: var(--r); pointer-events: none; }
+  .mini { width: calc(320px * var(--s)); height: calc((320px * 1.463) * var(--s)); }
+  .mini .tile { transform: scale(var(--s)); transform-origin: 0 0; }
+  /* phones: the tiles stay pinned in one compact row at the top while the controls scroll underneath, so a
+     slider's effect is always in view */
+  @media (max-width: 820px) {
+    .stage { position: sticky; top: 0; z-index: 2; flex-direction: row; align-items: flex-end; justify-content: center;
+      gap: 10px; padding: 34px 10px 10px; background: var(--bg); box-shadow: 0 1px 0 var(--line); }
+    #big { --w: 140px; }
+    .previews { gap: 10px; }
+    .previews figure { gap: 4px; }
+    .previews figure:first-child .mini { --s: .26 !important; }
+    .previews figcaption { font-size: 10px; }
+    .stage .hint { display: none; }
+  }
+
+  /* ---- panel ---- */
+  aside { background: var(--panel); border-left: 1px solid var(--line); padding: 20px 20px 40px; overflow-y: auto; max-height: 100vh; position: sticky; top: 0; }
+  @media (max-width: 820px) { aside { max-height: none; position: static; border-left: 0; border-top: 1px solid var(--line); } }
+  h1 { font-size: 17px; margin: 0 0 4px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 26px 0 10px; font-weight: 600; }
+  .row { display: grid; grid-template-columns: 92px 1fr 44px; align-items: center; gap: 10px; margin: 8px 0; }
+  .row output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+  input[type=range] { width: 100%; accent-color: #1d8a64; }
+  select { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .layer { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+  .layer header { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; }
+  .layer header label { display: flex; align-items: center; gap: 8px; }
+  .swatches { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 2px; align-items: center; }
+  .swatches button { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; }
+  .swatches button.on { box-shadow: 0 0 0 2px var(--text); }
+  .swatches input[type=color] { width: 28px; height: 28px; border: 0; padding: 0; background: none; cursor: pointer; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .btn { font: inherit; font-weight: 600; padding: 9px 14px; border-radius: 999px; border: 0; background: #ecebe5; color: var(--text); cursor: pointer; }
+  .btn.primary { background: #1c1b18; color: #fff; }
+  .check { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><filter id="fx" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"></filter></defs></svg>
+
+<main>
+  <section class="stage">
+    <div class="tile" id="big" title="Tap to draw">
+      <div class="side"></div><div class="face"><canvas id="art"></canvas></div>
+    </div>
+    <div class="previews">
+      <figure><div class="mini" style="--s:.32"><div class="tile"><div class="side"></div><div class="face"><canvas></canvas></div></div></div><figcaption>Coach tile</figcaption></figure>
+      <figure><div class="mini" style="--s:.17"><div class="tile"><div class="side"></div><div class="face"><canvas></canvas></div></div></div><figcaption>In the hand</figcaption></figure>
+      <figure><div class="mini" style="--s:.11"><div class="tile"><div class="side"></div><div class="face"><canvas></canvas></div></div></div><figcaption>Discard</figcaption></figure>
+    </div>
+    <div class="hint" id="status">Loading the sketch…</div>
+  </section>
+
+  <aside>
+    <h1>Li Qingzhao tile studio</h1>
+    <div class="hint">Your sketch, one layer per file. Tap the tile to watch it drawn.</div>
+
+    <h2>Layers</h2>
+    <div id="layers"></div>
+
+    <h2>Surface</h2>
+    <div class="row"><span>Effect</span>
+      <select id="effect" style="grid-column: span 2">
+        <option value="flat">Flat ink</option>
+        <option value="engraved">Engraved, painted</option>
+        <option value="carved">Carved, unpainted</option>
+        <option value="raised">Raised</option>
+      </select></div>
+    <div class="row"><span>Depth</span><input type="range" id="depth" min="0" max="6" step=".1"><output></output></div>
+    <div class="row"><span>Shadow</span><input type="range" id="shadow" min="0" max="1" step=".01"><output></output></div>
+    <div class="row"><span>Paint grain</span><input type="range" id="grain" min="0" max="1" step=".01"><output></output></div>
+
+    <h2>Size and position</h2>
+    <div class="row"><span>Size</span><input type="range" id="size" min="30" max="300" step="1"><output></output></div>
+    <div class="row"><span>Left / right</span><input type="range" id="x" min="-100" max="100" step=".5"><output></output></div>
+    <div class="row"><span>Up / down</span><input type="range" id="y" min="-100" max="100" step=".5"><output></output></div>
+    <label class="check"><input type="checkbox" id="clip"> Keep the drawing inside the tile</label>
+    <div class="row"><span>Tilt</span><input type="range" id="rot" min="-20" max="20" step=".5"><output></output></div>
+
+    <h2>Drawing animation</h2>
+    <div class="row"><span>Style</span>
+      <select id="mode" style="grid-column: span 2">
+        <option value="strokes">Stroke by stroke</option>
+        <option value="together">All strokes at once</option>
+        <option value="fade">Fade in</option>
+      </select></div>
+    <div class="row"><span>Length</span><input type="range" id="secs" min="1" max="12" step=".5"><output></output></div>
+    <div class="row"><span>Overlap</span><input type="range" id="overlap" min="0" max="0.9" step=".05"><output></output></div>
+    <div class="row"><span>Brush tip</span><input type="range" id="soft" min="2" max="80" step="1"><output></output></div>
+    <label class="check"><input type="checkbox" id="loop"> Loop</label>
+
+    <h2>When she has advice</h2>
+    <div class="hint">A preview of how the Coach tile could change when she has something to say.</div>
+    <div class="btns"><button class="btn primary" id="advise">Show advice</button>
+      <label class="check" style="margin:0"><input type="checkbox" data-a="loop"> Repeat</label></div>
+    <label class="check"><input type="checkbox" data-a="hand"> She raises the scroll</label>
+    <label class="check"><input type="checkbox" data-a="overflow"> Hand and scroll spill past the tile</label>
+    <div class="hint">Resting: where the scroll waits, mostly hidden. With advice: where it comes to.</div>
+    <div class="row"><span>Resting left / right</span><input type="range" data-a="restDx" min="-60" max="60" step=".5"><output></output></div>
+    <div class="row"><span>Resting up / down</span><input type="range" data-a="restDy" min="-80" max="60" step=".5"><output></output></div>
+    <div class="row"><span>Resting tilt</span><input type="range" data-a="restRot" min="-30" max="30" step=".5"><output></output></div>
+    <div class="row"><span>Advice left / right</span><input type="range" data-a="dx" min="-60" max="60" step=".5"><output></output></div>
+    <div class="row"><span>Advice up / down</span><input type="range" data-a="dy" min="-80" max="60" step=".5"><output></output></div>
+    <div class="row"><span>Advice tilt</span><input type="range" data-a="rot" min="-30" max="30" step=".5"><output></output></div>
+    <label class="check"><input type="checkbox" data-a="halo"> Circle behind her head (a moon)</label>
+    <label class="check"><input type="checkbox" data-a="haloAlways"> Circle shown all the time</label>
+    <label class="check"><input type="checkbox" data-a="haloSpill"> Circle spills past the tile</label>
+    <div class="row"><span>Circle style</span>
+      <select data-a="haloFill" style="grid-column: span 2">
+        <option value="fill">Filled</option>
+        <option value="ring">Outline</option>
+      </select></div>
+    <div class="row"><span>Fill strength</span><input type="range" data-a="haloOp" min=".1" max="1" step=".01"><output></output></div>
+    <div class="row"><span>Circle size</span><input type="range" data-a="haloR" min="10" max="70" step=".5"><output></output></div>
+    <div class="row"><span>Circle line</span><input type="range" data-a="haloT" min=".3" max="5" step=".1"><output></output></div>
+    <div class="row"><span>Circle left / right</span><input type="range" data-a="haloX" min="-30" max="30" step=".5"><output></output></div>
+    <div class="row"><span>Circle up / down</span><input type="range" data-a="haloY" min="-40" max="30" step=".5"><output></output></div>
+    <label class="check"><input type="checkbox" data-a="move"> She moves a little</label>
+    <div class="row"><span>Head tilt</span><input type="range" data-a="tilt" min="-6" max="6" step=".1"><output></output></div>
+    <div class="row"><span>Head lift</span><input type="range" data-a="lift" min="-3" max="4" step=".1"><output></output></div>
+    <div class="row"><span>Whole figure rises</span><input type="range" data-a="rise" min="-2" max="3" step=".1"><output></output></div>
+    <label class="check"><input type="checkbox" data-a="gold"> Lines turn gold</label>
+    <div class="row"><span>Which lines</span>
+      <select data-a="which" style="grid-column: span 2">
+        <option value="lines">Body and clothes</option>
+        <option value="all">Every line except her lips</option>
+      </select></div>
+    <div class="row"><span>Gold</span><input type="color" data-a="color" style="width:44px;height:28px;border:0;padding:0;background:none"><output></output></div>
+    <div class="row"><span>Glow</span><input type="range" data-a="glow" min="0" max="1" step=".01"><output></output></div>
+    <label class="check"><input type="checkbox" data-a="pulse"> Glow breathes</label>
+    <div class="row"><span>Speed</span><input type="range" data-a="secs" min=".2" max="2" step=".05"><output></output></div>
+    <div id="pastebox" hidden style="margin-top:10px">
+      <textarea id="pastetext" rows="6" placeholder="Paste settings copied from another copy of the studio" style="width:100%;font:13px ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:8px"></textarea>
+      <div class="btns"><button class="btn primary" id="apply">Apply</button><span class="hint" id="pastemsg"></span></div>
+    </div>
+    <div class="btns">
+      <button class="btn primary" id="play">Draw</button>
+      <button class="btn" id="copy">Copy settings</button>
+      <button class="btn" id="paste">Paste settings</button>
+      <button class="btn" id="reset">Reset</button>
+    </div>
+  </aside>
+</main>
+
+<script>
+const INKS = { Red: "#c8141c", Green: "#00803d", Blue: "#0b3fa8", Ink: "#111111", Gold: "#b08a3e", Jade: "#1d8a64" };
+const LAYERS = [
+  // Her six Procreate layers (2224 x 1668, white paper): 1 the line drawing, 2 hair strands and the hand with the
+  // scroll, 3 soft eye shading, 4 a dark stroke on the near eye, 5 the ink wash of her hair, 6 the blush.
+  // In drawing order, top first. Lifted out of a layer ("from"): whole brush marks inside these boxes (image px).
+  { key: "frame", shares: "features", name: "Face and hair outline", from: "lines", boxes: [[734, 200, 1184, 940]] },
+  { key: "features", name: "Face", from: "lines", boxes: [[767, 523, 990, 778]] },
+  { key: "eyeDark", name: "Eye line (dark)", src: "li-qingzhao-draft/layer-4.png" },
+  { key: "eyeSoft", name: "Eye shading (soft)", src: "li-qingzhao-draft/layer-3.png" },
+  { key: "accents", name: "Lips", from: "lines", boxes: [[884, 784, 967, 845]] },
+  { key: "lines",   name: "Body and clothes", src: "li-qingzhao-draft/layer-1.png" },
+  // the hand and scroll, lifted out of the strands layer; drawn over the figure, on paper of their own (worked out
+  // from their outline) so the robe lines behind the sleeve don't show through, and they can rise with advice
+  { key: "hand",    name: "Hand and scroll", from: "strands", boxes: [[440, 980, 1000, 1668]], extra: true },
+  { key: "handBlush", shares: "blush", name: "Hand blush", from: "blush", boxes: [[520, 1180, 880, 1500]], extra: true },
+  { key: "mask",    shares: "hand", name: "Sleeve paper", extra: true, mask: true },
+  { key: "strands", name: "Hair strands", src: "li-qingzhao-draft/layer-2.png" },
+  { key: "fill",    name: "Hair wash",    src: "li-qingzhao-draft/layer-5.png" },
+  // the blush is pale colour, not ink: its darkness is read from near-white (253) to its deepest peach (169)
+  { key: "blush",   name: "Blush", src: "li-qingzhao-draft/layer-6.png", range: [169, 253] },
+];
+const DEFAULTS = {
+  // her pick, 2026-12-06 (third round)
+  layers: { lines: { weight: 1.1, on: true, color: "#111111", opacity: 1, anim: "strokes" },
+            features: { weight: 0, weight_frame: 1.4, on: true, color: "#111111", opacity: 1, anim: "strokes" },
+            eyeDark: { weight: .4, on: true, color: "#111111", opacity: 1, anim: "fade" },
+            eyeSoft: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "fade" },
+            accents: { weight: 3, on: true, color: "#c8141c", opacity: 1, anim: "strokes" },
+            hand: { weight: 1, on: true, color: "#111111", opacity: 1, anim: "strokes" },
+            willow: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
+            strands: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
+            fill: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "fade" },
+            blush: { weight: .1, weight_handBlush: .2, on: false, color: "#e1967d", opacity: .3, anim: "fade" } },
+  effect: "engraved", depth: 5.5, shadow: .23, grain: .25,
+  size: 88, x: 6, y: 14.5, rot: 0, clip: true,
+  mode: "strokes", secs: 6, overlap: .35, soft: 40, loop: false,
+  // advice: what the Coach tile does when she has something to say (dx/dy: % of the tile, like x/y above).
+  // The scroll waits at rest* (mostly out of view) and comes to dx/dy/rot with advice.
+  advice: { hand: true, willow: false, overflow: false, halo: false, haloAlways: false, haloFill: "fill", haloOp: .6, haloR: 55, haloT: 2.4, haloX: 16.5, haloY: -2, haloSpill: false,
+            move: true, tilt: 4.3, lift: -.1, rise: 2.4, restDx: -18, restDy: -1.5, restRot: -30, dx: -10.5, dy: -18.5, rot: -13, gold: false, which: "all", color: "#c8961e",
+            glow: .6, pulse: true, secs: .8, loop: false,
+            eyes: false, open: .22, look: .03 },
+};
+const STORE = "li-qingzhao-studio-v1";
+let S = load();
+function load() { try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) return upgrade(merge(structuredClone(DEFAULTS), fromOld(s))); } catch {} return structuredClone(DEFAULTS); }
+// settings saved before the scroll had a resting place: their dx/dy/rot was where she'd moved it to hide it, so
+// they are dropped, and the scroll rests and comes in where the defaults say
+function fromOld(v) { if (v && v.advice && !("restDx" in v.advice)) { delete v.advice.dx; delete v.advice.dy; delete v.advice.rot; } return v; }
+// settings from the first version had "thin" (0..3, thinner only); it's now "weight" (-3 thinner .. +3 thicker)
+function upgrade(st) { for (const c of Object.values(st.layers)) if ("thin" in c) { if (c.thin) c.weight = -c.thin; delete c.thin; } return st; }
+function merge(a, b) { for (const k in b) a[k] = (b[k] && typeof b[k] === "object" && !Array.isArray(b[k])) ? merge(a[k] || {}, b[k]) : b[k]; return a; }
+function save() { localStorage.setItem(STORE, JSON.stringify(S)); }
+
+const $ = (id) => document.getElementById(id);
+const art = $("art");
+// the layers are composed at the sketch's own resolution in these off-screen canvases; the engraving is then
+// worked out once into the visible canvases (an SVG filter here made phones freeze: it re-ran on every repaint)
+const rawFig = document.createElement("canvas"), rawExtra = document.createElement("canvas");
+const ctx = rawFig.getContext("2d", { willReadFrequently: true });
+// every tile face stacks three canvases: the figure (engraved), the hand's paper (solid, not engraved, so it
+// hides the tile edge and anything behind it), then the willow and hand ink (engraved)
+// every tile face stacks: the figure; for advice, a gold glow and the gold version of the lines (faded in); the
+// hand's paper and the hand (they move together when she raises it)
+const SETS = [...document.querySelectorAll(".face canvas")].map(fig => {
+  const mk = () => document.createElement("canvas"), div = (c) => { const d = document.createElement("div"); d.className = c; return d; };
+  let [halo, glow, gold, eyes, paper, extra, haloOut, back] = [0, 0, 0, 0, 0, 0, 0, 0].map(mk);
+  // The figure's layers are drawn into off-screen sources (the main tile only); each tile shows them twice,
+  // split in the pixels (not with CSS masks, which Safari on iPhone stopped repainting): the body, cut off
+  // above the neck, and the head, fading out across the neck, which can tilt and lift.
+  const face = fig.parentElement, body = div("part body"), head = div("part head");
+  // back: an ivory backing over her whole outline, so nothing behind her (the halo) shows through her
+  const bodyCv = [back, fig, glow, gold, eyes], headCv = bodyCv.map(() => mk());
+  [glow, gold, eyes].forEach(cv => cv.style.opacity = 0);   // advice-only, hidden until advice says otherwise
+  face.append(halo, body, head, paper); body.append(...bodyCv); head.append(...headCv);
+  const src = bodyCv.map(() => mk()); [back, fig, glow, gold, eyes] = src;
+  headCv.slice(2).forEach(cv => cv.style.opacity = 0);
+  const haloOver = div("over halo-over"), over = div("over"); face.after(haloOver, over); haloOver.append(haloOut); over.append(extra);
+  return { fig, back, halo, haloOut, glow, gold, eyes, paper, extra, over, body, head, bodyCv, headCv, src };
+});
+// what place() sizes and positions: what each tile shows, and the main tile's sources
+const LAYERS_OF = (st) => [st.halo, st.haloOut, ...st.bodyCv, ...st.headCv, st.paper, st.extra];
+const ALL_PLACED = () => [...SETS.flatMap(LAYERS_OF), ...SETS[0].src];
+// a tile's canvases need only its own on-screen resolution: the main tile's, scaled down for the small ones
+function tileScale(st) {
+  if (st === SETS[0]) return 1;
+  return Math.min(1, st.body.closest(".tile").getBoundingClientRect().width / ($("big").getBoundingClientRect().width || 320) * 1.25);
+}
+function neckBand() {   // the neck band, as fractions of the canvas height (the canvases span the cropped sketch)
+  if (!neck) return [.6, .66];
+  const tileH = 1.333 * FIG.w * 100 / S.size, band = .03 * tileH;
+  return [(neck[2] - band) / H, (neck[2] + band) / H];
+}
+function splitOne(from, bodyTo, headTo, scale) {
+  const w = Math.max(1, Math.round(from.width * scale)), h = Math.max(1, Math.round(from.height * scale)), [b0, b1] = neckBand();
+  for (const cv of [bodyTo, headTo]) { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
+  const gb = bodyTo.getContext("2d"), gh = headTo.getContext("2d");
+  gb.clearRect(0, 0, w, h); gh.clearRect(0, 0, w, h); if (!from.width) return;
+  gb.drawImage(from, 0, 0, w, h); gb.clearRect(0, 0, w, Math.round(b0 * h));            // body: from the band down
+  gh.drawImage(from, 0, 0, w, h);                                                        // head: fading out across the band
+  const grad = gh.createLinearGradient(0, b0 * h, 0, b1 * h); grad.addColorStop(0, "#000"); grad.addColorStop(1, "rgba(0,0,0,0)");
+  gh.globalCompositeOperation = "destination-in"; gh.fillStyle = grad; gh.fillRect(0, 0, w, h); gh.globalCompositeOperation = "source-over";
+}
+function syncClones(sets = [SETS[0]]) {
+  for (const st of sets) { const sc = tileScale(st); SETS[0].src.forEach((from, i) => splitOne(from, st.bodyCv[i], st.headCv[i], sc)); }
+}
+// a point of the cropped sketch, in tile units (the tile is 1 wide and 1.333 tall), as place() puts the canvases
+function tileXY(px, py) {
+  const k = S.size / 100 / FIG.w, cx = (FIG.x + FIG.w / 2) * k, cy = (FIG.y + FIG.h / 2) * k, r = S.rot * Math.PI / 180;
+  const vx = px * k - cx, vy = py * k - cy, qx = cx + vx * Math.cos(r) - vy * Math.sin(r), qy = cy + vx * Math.sin(r) + vy * Math.cos(r);
+  return [.5 - cx + S.x / 100 + qx, 1.333 / 2 - cy + S.y / 100 * 1.333 + qy];
+}
+function inTile(X, Y) {   // inside the tile face's rounded rectangle
+  if (X < 0 || Y < 0 || X > 1 || Y > 1.333) return false;
+  const r = .15, cx = Math.min(Math.max(X, r), 1 - r), cy = Math.min(Math.max(Y, r), 1.333 - r);
+  return (X - cx) ** 2 + (Y - cy) ** 2 <= r * r;
+}
+const minis = SETS.slice(1).map(s => s.fig);
+const PAPER = [248, 247, 242];   // the tile face's ivory where the hand sits
+let img2 = null, buf2 = null, paperImg = null;
+let MASK_NOTE = "", W = 0, H = 0, FIG = null, buf = null, img = null, data = [];   // data[i]: per-layer pixel lists and strokes
+
+/* ---------- load the sketch: paper-white becomes transparent, ink darkness becomes alpha ---------- */
+async function loadImg(src) { const im = new Image(); im.src = src; await im.decode(); return im; }
+
+async function prepare() {
+  const ims = await Promise.all(LAYERS.map(l => l.src ? loadImg(l.src) : null));
+  const first = ims.find(Boolean), iw = first.naturalWidth, ih = first.naturalHeight;
+  const c = new OffscreenCanvas(iw, ih), g = c.getContext("2d", { willReadFrequently: true });
+  const alphas = ims.map((im, li) => {
+    if (!im) return new Uint8Array(iw * ih);
+    if (LAYERS[li].mask) {
+      g.clearRect(0, 0, iw, ih); g.drawImage(im, 0, 0, iw, ih);
+      const px = g.getImageData(0, 0, iw, ih).data, a = new Uint8Array(iw * ih);
+      let n = 0; for (let j = 0; j < a.length; j++) { a[j] = px[j * 4 + 3]; if (a[j] > 20) n++; }
+      // exported with its white background still on, the white paint can't be told from the paper: skip it
+      if (n > a.length * .5) { a.fill(0); MASK_NOTE = "auto"; }
+      return a;
+    }
+    g.clearRect(0, 0, iw, ih); g.fillStyle = "#fff"; g.fillRect(0, 0, iw, ih); g.drawImage(im, 0, 0, iw, ih);
+    const px = g.getImageData(0, 0, iw, ih).data, a = new Uint8Array(iw * ih);
+    for (let i = 0, j = 0; j < a.length; i += 4, j++) {
+      const L = .299 * px[i] + .587 * px[i + 1] + .114 * px[i + 2];
+      const [lo, hi] = LAYERS[li].range || [45, 235];   // paper (>= hi) clears, ink (<= lo) is solid
+      a[j] = Math.max(0, Math.min(255, (hi - L) * 255 / (hi - lo)));
+    }
+    return a;
+  });
+  // later layers first, so the dot and lips are taken before the face's larger box can claim them
+  // no usable painted mask: make the hand solid from its own outline
+  [...LAYERS.entries()].reverse().forEach(([li, l]) => { if (l.from) liftOut(alphas[LAYERS.findIndex(s => s.key === l.from)], alphas[li], l.boxes, iw, ih, l.cuts); });
+  if (MASK_NOTE === "auto" || !LAYERS.find(l => l.key === "mask").src) {
+    const hi = LAYERS.findIndex(l => l.key === "hand"), mi = LAYERS.findIndex(l => l.key === "mask");
+    alphas[mi] = silhouette(alphas[hi], iw, ih);
+  }
+  // one crop for all layers so they stay registered: the union of the ink, plus a margin
+  const box = (list) => {
+    let x0 = iw, y0 = ih, x1 = 0, y1 = 0;
+    for (const a of list) for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) if (a[y * iw + x] > 20) {
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const m = 24; return [Math.max(0, x0 - m), Math.max(0, y0 - m), Math.min(iw - 1, x1 + m), Math.min(ih - 1, y1 + m)];
+  };
+  // the canvas holds everything; size and position are measured on the figure alone, so adding the hand
+  // or the willow doesn't move or shrink her
+  const [x0, y0, x1, y1] = box(alphas), fb = box(alphas.filter((a, i) => !LAYERS[i].extra));
+  W = x1 - x0 + 1; H = y1 - y0 + 1;
+  FIG = { x: fb[0] - x0, y: fb[1] - y0, w: fb[2] - fb[0] + 1, h: fb[3] - fb[1] + 1 };
+  [rawFig, rawExtra, ...SETS.map(st => st.paper)].forEach(cv => { cv.width = W; cv.height = H; });
+  img = ctx.createImageData(W, H); buf = img.data; img2 = ctx.createImageData(W, H); buf2 = img2.data;
+  data = alphas.map((full, li) => {
+    const a = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) a.set(full.subarray((y + y0) * iw + x0, (y + y0) * iw + x0 + W), y * W);
+    if (LAYERS[li].mask) {
+      const idx = []; for (let p = 0; p < a.length; p++) if (a[p]) idx.push(p);
+      return { key: LAYERS[li].key, set: LAYERS[li].shares, mask: true, idx: Uint32Array.from(idx), a: Uint8Array.from(idx.map(p => a[p])), list: [] };
+    }
+    return strokes(a, li);
+  });
+  const M = data.find(L => L.mask); paperImg = ctx.createImageData(W, H);
+  if (M) for (let j = 0; j < M.idx.length; j++) { const o = M.idx[j] * 4;
+    paperImg.data[o] = PAPER[0]; paperImg.data[o + 1] = PAPER[1]; paperImg.data[o + 2] = PAPER[2]; paperImg.data[o + 3] = M.a[j]; }
+}
+
+/* the inside of a line drawing that's open at the bottom (a hand and its sleeve): close the small gaps between
+   strokes, seal the bottom edge, and fill everything the paper outside can't reach */
+function silhouette(a, iw, ih) {
+  const R = 16;   // gaps narrower than about 2R close up
+  let x0 = iw, y0 = ih, x1 = 0, y1 = 0;
+  for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) if (a[y * iw + x] > 40) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const out = new Uint8Array(iw * ih); if (x1 < x0) return out;
+  const m = R * 2 + 4, X0 = Math.max(0, x0 - m), Y0 = Math.max(0, y0 - m), X1 = Math.min(iw - 1, x1 + m), Y1 = Math.min(ih - 1, y1 + m);
+  const w = X1 - X0 + 1, h = Y1 - Y0 + 1;
+  let ink = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) ink[y * w + x] = a[(y + Y0) * iw + x + X0] > 40 ? 1 : 0;
+  const pass = (src, horiz, grow) => {   // square max (grow) or min filter, one axis at a time
+    const dst = new Uint8Array(w * h), n = horiz ? w : h, lines = horiz ? h : w;
+    for (let l = 0; l < lines; l++) {
+      const at = (i) => horiz ? l * w + i : i * w + l;
+      let count = 0;   // inked cells in the window [i-R, i+R]
+      for (let i = 0; i < Math.min(n, R); i++) count += src[at(i)];
+      for (let i = 0; i < n; i++) {
+        if (i + R < n) count += src[at(i + R)];
+        if (i - R - 1 >= 0) count -= src[at(i - R - 1)];
+        const size = Math.min(n - 1, i + R) - Math.max(0, i - R) + 1;
+        dst[at(i)] = grow ? (count > 0 ? 1 : 0) : (count === size ? 1 : 0);
+      }
+    }
+    return dst;
+  };
+  let c = pass(pass(ink, true, true), false, true);
+  c = pass(pass(c, true, false), false, false);
+  for (let i = 0; i < c.length; i++) c[i] |= ink[i];
+  // seal the bottom: across the lowest ink, from its leftmost to its rightmost stroke
+  const by = y1 - Y0; let lx = w, rx = -1;
+  for (let y = Math.max(0, by - 12); y <= by; y++) for (let x = 0; x < w; x++) if (ink[y * w + x]) { if (x < lx) lx = x; if (x > rx) rx = x; }
+  for (let y = Math.max(0, by - 3); y <= by; y++) for (let x = lx; x <= rx; x++) c[y * w + x] = 1;
+  // flood the paper from the edges; whatever it doesn't reach is the hand
+  const seen = new Uint8Array(w * h), q = new Int32Array(w * h); let t = 0, hd = 0;
+  const push = (p) => { if (!c[p] && !seen[p]) { seen[p] = 1; q[t++] = p; } };
+  for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+  while (hd < t) { const p = q[hd++], x = p % w, y = (p / w) | 0;
+    if (x > 0) push(p - 1); if (x < w - 1) push(p + 1); if (y > 0) push(p - w); if (y < h - 1) push(p + w); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!seen[y * w + x]) out[(y + Y0) * iw + x + X0] = 255;
+  return out;
+}
+
+/* move whole brush marks that lie inside a box from one layer's alpha to another's */
+function liftOut(src, dst, boxes, iw, ih, cuts = []) {
+  const seen = new Uint8Array(iw * ih), q = new Int32Array(iw * ih);
+  // cuts: follow one mark from a seed point and take only the part of it inside the box
+  for (const { seed: [sx, sy], box: [bx0, by0, bx1, by1] } of cuts) {
+    let s0 = -1;
+    for (let r = 0; r <= 8 && s0 < 0; r++) for (let dy = -r; dy <= r && s0 < 0; dy++) for (let dx = -r; dx <= r; dx++)
+      if (src[(sy + dy) * iw + sx + dx] > 60) { s0 = (sy + dy) * iw + sx + dx; break; }
+    if (s0 < 0) continue;
+    const mark = new Uint8Array(iw * ih); let h = 0, t = 0; q[t++] = s0; mark[s0] = 1;
+    while (h < t) { const p = q[h++], px = p % iw, py = (p / iw) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const X = px + dx, Y = py + dy; if (X < 0 || Y < 0 || X >= iw || Y >= ih) continue;
+        const n = Y * iw + X; if (src[n] > 3 && !mark[n]) { mark[n] = 1; q[t++] = n; } } }
+    for (let k = 0; k < t; k++) { const p = q[k], px = p % iw, py = (p / iw) | 0;
+      if (px >= bx0 && px <= bx1 && py >= by0 && py <= by1) { dst[p] = src[p]; src[p] = 0; } }
+  }
+  for (const [bx0, by0, bx1, by1] of boxes) for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
+    const s0 = y * iw + x; if (src[s0] <= 3 || seen[s0]) continue;
+    let h = 0, t = 0, ok = true; q[t++] = s0; seen[s0] = 1;
+    while (h < t) {
+      const p = q[h++], px = p % iw, py = (p / iw) | 0;
+      if (px < bx0 || px > bx1 || py < by0 || py > by1) ok = false;   // the mark runs out of the box: leave it
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const X = px + dx, Y = py + dy; if (X < 0 || Y < 0 || X >= iw || Y >= ih) continue;
+        const n = Y * iw + X; if (src[n] > 3 && !seen[n]) { seen[n] = 1; q[t++] = n; }
+      }
+    }
+    if (ok) for (let k = 0; k < t; k++) { dst[q[k]] = src[q[k]]; src[q[k]] = 0; }
+  }
+}
+
+/* ---------- strokes: connected brush marks, each with a distance along its own length ---------- */
+function strokes(a, li) {
+  const N = W * H, core = new Uint8Array(N);
+  const R = 1;
+  // bridge dry-brush gaps: core = ink dilated by R px, so one stroke with a broken texture stays one stroke
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[y * W + x] > 60)
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+      const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H) core[Y * W + X] = 1; }
+  const label = new Int32Array(N).fill(-1), dist = new Float32Array(N), q = new Int32Array(N);
+  const list = [];
+  const bfs = (start, out) => {            // geodesic BFS inside the stroke; returns the farthest pixel
+    let h = 0, t = 0; q[t++] = start; out[start] = 0; let far = start;
+    const seen = bfs.seen; seen[start] = bfs.stamp;
+    while (h < t) {
+      const p = q[h++], px = p % W, py = (p / W) | 0;
+      if (out[p] > out[far]) far = p;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue; const X = px + dx, Y = py + dy;
+        if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const n = Y * W + X;
+        if (!core[n] || seen[n] === bfs.stamp) continue; seen[n] = bfs.stamp;
+        out[n] = out[p] + (dx && dy ? 1.414 : 1); q[t++] = n;
+      }
+    }
+    bfs.count = t; return far;
+  };
+  bfs.seen = new Int32Array(N); bfs.stamp = 0;
+  const tmp = new Float32Array(N);
+  for (let p = 0; p < N; p++) {
+    if (!core[p] || label[p] >= 0) continue;
+    bfs.stamp++; const e1 = bfs(p, tmp);              // farthest point from anywhere is one end
+    const members = q.slice(0, bfs.count); members.forEach(m => label[m] = list.length);
+    bfs.stamp++; const e2 = bfs(e1, tmp);             // farthest from that end is the other end
+    // brush direction: top end first for mostly vertical strokes, left end first for horizontal ones
+    const ax = e1 % W, ay = (e1 / W) | 0, bx = e2 % W, by = (e2 / W) | 0;
+    const vertical = Math.abs(by - ay) > Math.abs(bx - ax) * .6;
+    const start = vertical ? (ay <= by ? e1 : e2) : (ax <= bx ? e1 : e2);
+    bfs.stamp++; bfs(start, dist);
+    let len = 0, top = H; for (const m of members) { if (dist[m] > len) len = dist[m]; const my = (m / W) | 0; if (my < top) top = my; }
+    list.push({ len: Math.max(len, 1), top, left: start % W, startY: (start / W) | 0, size: members.length });
+  }
+  // keep only real ink pixels (the dilation was just for connectivity); the full ink is kept for line weight
+  const idx = [], al = [], st = [], ds = [];
+  for (let p = 0; p < N; p++) if (a[p] > 3 && label[p] >= 0) { idx.push(p); al.push(a[p]); st.push(label[p]); ds.push(dist[p]); }
+  return { key: LAYERS[li].key, set: LAYERS[li].shares || LAYERS[li].key, idx: Uint32Array.from(idx), a: Uint8Array.from(al), stroke: Uint16Array.from(st),
+           d: Float32Array.from(ds), list, full: a };
+}
+
+const WEIGHT_MAX = 3;
+// grayscale dilation (grow) or erosion by a 3x3 square, as two 1-D passes over a w x h patch
+function morph(a, w, h, grow) {
+  const t = new Uint8Array(w * h), o = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = y * w + x;
+    let v = a[p]; const l = x > 0 ? a[p - 1] : 0, r = x < w - 1 ? a[p + 1] : 0;
+    if (grow) { if (l > v) v = l; if (r > v) v = r; } else { if (l < v) v = l; if (r < v) v = r; } t[p] = v; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = y * w + x;
+    let v = t[p]; const u = y > 0 ? t[p - w] : 0, d = y < h - 1 ? t[p + w] : 0;
+    if (grow) { if (u > v) v = u; if (d > v) v = d; } else { if (u < v) v = u; if (d < v) v = d; } o[p] = v; }
+  return o;
+}
+/* line weight for one layer, worked out the first time its slider moves (doing every layer up front made the
+   studio slow to open on a phone): the ink eroded (thinner) and dilated (thicker) by 1..3 px, so a stroke gains
+   or loses weight on both edges and keeps its brush texture. A thicker line reaches past the drawn ink: those
+   pixels take the stroke and brush distance of the ink next to them, so they draw in with it. */
+function ensureWeights(L) {
+  if (L.ups || !L.full || !L.idx.length) return;
+  let x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for (const p of L.idx) { const x = p % W, y = (p / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const m = WEIGHT_MAX + 1; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(W - 1, x1 + m); y1 = Math.min(H - 1, y1 + m);
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, n = bw * bh, sub = new Uint8Array(n);
+  for (let y = 0; y < bh; y++) sub.set(L.full.subarray((y + y0) * W + x0, (y + y0) * W + x0 + bw), y * bw);
+  const downs = [], ups = []; let cur = sub;
+  for (let r = 1; r <= WEIGHT_MAX; r++) downs.push(cur = morph(cur, bw, bh, false));
+  cur = sub; for (let r = 1; r <= WEIGHT_MAX; r++) ups.push(cur = morph(cur, bw, bh, true));
+  const lab = new Int32Array(n).fill(-1), dd = new Float32Array(n), reach = ups[WEIGHT_MAX - 1];
+  const local = (p) => ((p / W) | 0) * bw - y0 * bw + (p % W) - x0;
+  for (let k = 0; k < L.idx.length; k++) { const q = local(L.idx[k]); lab[q] = L.stroke[k]; dd[q] = L.d[k]; }
+  for (let r = 0; r < WEIGHT_MAX; r++) {
+    const nl = lab.slice(), nd = dd.slice();
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      const q = y * bw + x; if (lab[q] >= 0 || reach[q] <= 3) continue;
+      search: for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= bw || Y >= bh) continue;
+        const nq = Y * bw + X; if (lab[nq] >= 0) { nl[q] = lab[nq]; nd[q] = dd[nq]; break search; } }
+    }
+    lab.set(nl); dd.set(nd);
+  }
+  const qs = []; for (let q = 0; q < n; q++) if (lab[q] >= 0) qs.push(q);
+  const pick = (arr) => Uint8Array.from(qs, q => arr[q]);
+  L.idx = Uint32Array.from(qs, q => ((q / bw) | 0) * W + y0 * W + (q % bw) + x0);
+  L.a = pick(sub); L.stroke = Uint16Array.from(qs, q => lab[q]); L.d = Float32Array.from(qs, q => dd[q]);
+  L.downs = downs.map(pick); L.ups = ups.map(pick); L.wAt = undefined;
+}
+
+/* ---------- timeline ---------- */
+let timeline = null;   // per layer: per stroke [t0, t1] in 0..1 of the whole drawing, or a fade window
+// a layer is drawn when it's on, and the hand (with its mask, and the willow if chosen) also when advice raises it
+const adviceHand = () => S.advice.hand;
+function isOn(L) {
+  if (S.layers[L.set].on) return true;
+  if (!adviceHand()) return false;
+  return L.set === "hand" || (L.key === "willow" && S.advice.willow);   // the hand blush follows the Blush switch
+}
+const handShown = () => S.layers.hand.on || adviceHand();
+const extraShown = () => handShown() || S.layers.willow.on;
+function plan() {
+  const live = data.filter(L => isOn(L) && !L.mask);
+  const items = [];
+  for (const L of live) {
+    const cfg = S.layers[L.set];
+    if (S.mode === "fade" || cfg.anim === "fade") { items.push({ L, fade: true, weight: 0 }); continue; }
+    // reading order: top to bottom in bands, then left to right; specks join their neighbours quickly
+    const order = L.list.map((s, i) => i).sort((i, j) => {
+      const A = L.list[i], B = L.list[j], band = 60;
+      return Math.round(A.top / band) - Math.round(B.top / band) || A.left - B.left; });
+    for (const i of order) items.push({ L, i, weight: Math.max(8, Math.pow(L.list[i].len, .85)) });
+  }
+  const t = new Map();
+  const strokesOnly = items.filter(x => !x.fade), fades = items.filter(x => x.fade);
+  const drawShare = S.mode === "fade" ? 0 : (fades.length ? .78 : 1);
+  if (S.mode === "together") {
+    for (const it of strokesOnly) t.set(it, [0, drawShare]);
+  } else {
+    const ov = S.overlap, total = strokesOnly.reduce((s, it, k) => s + it.weight * (k === strokesOnly.length - 1 ? 1 : 1 - ov), 0) || 1;
+    let at = 0;
+    for (const it of strokesOnly) { const dur = it.weight / total; t.set(it, [at * drawShare, (at + dur) * drawShare]); at += dur * (1 - ov); }
+  }
+  fades.forEach((it, k) => { const a0 = S.mode === "fade" ? k * .15 : drawShare - .08; t.set(it, [a0, Math.min(1, a0 + (S.mode === "fade" ? .7 : .3))]); });
+  timeline = { items, t };
+}
+
+/* the layer's ink at a weight of -WEIGHT_MAX (thinner) .. +WEIGHT_MAX px (thicker), blending between the
+   1 px steps; cached per value */
+function inkFor(L, w) {
+  if (!w) return L.a;
+  ensureWeights(L); if (!L.ups) return L.a;
+  if (L.wAt === w) return L.wA;
+  const steps = [L.a, ...(w < 0 ? L.downs : L.ups)], t = Math.min(Math.abs(w), WEIGHT_MAX);
+  const n = Math.min(Math.floor(t), WEIGHT_MAX - 1), f = t - n, A = steps[n], B = steps[n + 1], out = new Uint8Array(A.length);
+  for (let k = 0; k < A.length; k++) out[k] = A[k] + (B[k] - A[k]) * f;
+  L.wAt = w; L.wA = out; return out;
+}
+// the face card has two weights: the outline (frame) and the brows, eyes and nose
+const weightField = (L) => L.key === L.set ? "weight" : "weight_" + L.key;
+
+/* ---------- render one frame (progress 0..1) into the canvas ---------- */
+const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // brush: press, travel, lift
+const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function render(progress, gold = false) {
+  if (!timeline) plan();
+  const goldKeys = gold ? (S.advice.which === "all" ? data.filter(L => !L.mask && L.set !== "accents" && !LAYERS.find(l => l.key === L.key).extra).map(L => L.key) : ["lines"]) : null;
+  buf.fill(0); buf2.fill(0);
+  let paperK = 0;
+  // painted bottom up: hair fill, strands, the line drawing, the face; then the sleeve mask wipes what the hand
+  // covers, and the willow and the hand go on top
+  const figure = data.filter(L => !LAYERS.find(l => l.key === L.key).extra).reverse();
+  const extras = ["mask", "willow", "handBlush", "hand"].map(k => data.find(L => L.key === k)).filter(Boolean);
+  for (const L of [...figure, ...extras]) {
+    const cfg = S.layers[L.set]; if (!isOn(L)) continue;
+    if (gold && !goldKeys.includes(L.key)) continue;   // the gold pass draws only the lines that turn gold
+    if (L.mask && adviceHand()) { paperK = 1; continue; }   // the hand can move: its paper hides what's behind it, no wipe
+    if (L.mask) {   // grows in with the hand
+      const hand = timeline.items.filter(it => it.L.key === "hand");
+      const a0 = hand.length ? Math.min(...hand.map(it => timeline.t.get(it)[0])) : 0;
+      const k = hand.length ? Math.max(0, Math.min(1, (progress - a0) / .06)) : 1;
+      if (k <= 0) continue;
+      for (let j = 0; j < L.idx.length; j++) { const o = L.idx[j] * 4 + 3; buf[o] *= 1 - L.a[j] / 255 * k; }
+      paperK = k; continue;
+    }
+    const B = LAYERS.find(l => l.key === L.key).extra ? buf2 : buf;
+    const [r, g, b] = hex(gold ? S.advice.color : cfg.color), op = cfg.opacity;
+    const mine = timeline.items.filter(it => it.L === L);
+    const fade = mine.find(it => it.fade);
+    let reveal = null, fadeK = 1;
+    if (fade) { const [a0, a1] = timeline.t.get(fade); fadeK = Math.max(0, Math.min(1, (progress - a0) / (a1 - a0))); }
+    else {
+      reveal = new Float32Array(L.list.length);
+      for (const it of mine) { const [a0, a1] = timeline.t.get(it); const p = Math.max(0, Math.min(1, (progress - a0) / (a1 - a0)));
+        reveal[it.i] = p >= 1 ? Infinity : ease(p) * (L.list[it.i].len + S.soft); }
+    }
+    const a = inkFor(L, cfg[weightField(L)] || 0);   // first, as it may widen the layer's pixel list
+    const { idx, stroke, d } = L, soft = S.soft;
+    for (let k = 0; k < idx.length; k++) {
+      let f = fadeK;
+      if (reveal) { const rv = reveal[stroke[k]]; f = rv === Infinity ? 1 : Math.max(0, Math.min(1, (rv - d[k]) / soft)); }
+      if (f <= 0) continue;
+      const sa = a[k] / 255 * op * f, o = idx[k] * 4, da = B[o + 3] / 255, oa = sa + da * (1 - sa);
+      if (oa <= 0) continue;
+      B[o] = (r * sa + B[o] * da * (1 - sa)) / oa; B[o + 1] = (g * sa + B[o + 1] * da * (1 - sa)) / oa;
+      B[o + 2] = (b * sa + B[o + 2] * da * (1 - sa)) / oa; B[o + 3] = oa * 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const main = SETS[0];
+  if (gold) { if (S.advice.gold) { engrave(rawFig, main.gold); glowInto(rawFig, main.glow); } const eyesNow = adviceTo > 0 || adviceK > 0; if (eyesNow) renderEyes(); else clearEyes(); renderHalo(); goldDirty = !eyesNow; syncClones(); copyMinis(); return; }
+  goldDirty = true;
+  const pg = main.paper.getContext("2d"), eg = rawExtra.getContext("2d");
+  pg.clearRect(0, 0, W, H);
+  if (paperK > 0) { pg.putImageData(paperImg, 0, 0); if (paperK < 1) { pg.globalCompositeOperation = "destination-in";
+    pg.fillStyle = `rgba(0,0,0,${paperK})`; pg.fillRect(0, 0, W, H); pg.globalCompositeOperation = "source-over"; } }
+  eg.putImageData(img2, 0, 0);
+  engrave(rawFig, main.fig); renderBacking(); syncClones();
+  if (extraShown()) engrave(rawExtra, main.extra);
+  if (progress >= 1 && ((adviceK > 0 && (S.advice.gold || S.advice.eyes || S.advice.halo)) || (S.advice.halo && S.advice.haloAlways))) { clearTimeout(render.gold); render.gold = setTimeout(() => render(1, true), 120); }
+  // the small tiles each re-run the engraving filter when they change, which is what made a phone stutter: they
+  // only catch up once the drawing is finished and the sliders have been still for a moment
+  clearTimeout(render.later);
+  if (progress >= 1) render.later = setTimeout(copyMinis, 250);
+}
+function copyMinis() {
+  const main = SETS[0];
+  for (const st of SETS.slice(1)) { const sc = tileScale(st);
+    for (const k of ["halo", "haloOut", "paper", "extra"]) { const from = main[k], to = st[k];
+      const w = Math.max(1, Math.round(from.width * sc)), h = Math.max(1, Math.round(from.height * sc));
+      if (to.width !== w || to.height !== h) { to.width = w; to.height = h; }
+      const g = to.getContext("2d"); g.clearRect(0, 0, w, h); if (from.width) g.drawImage(from, 0, 0, w, h); } }
+  syncClones(SETS);
+}
+
+/* ---------- surface effect: engraving, worked out in the page ----------
+   The same recipe as the SVG filter it replaced, in CSS px of the drawing: the ink keeps its colour with a paint
+   grain; a dark wall where the cut falls away from the light (the ink shifted down by the depth, blurred, taken
+   away from the ink), a lit wall on the other side, and a light lip on the tile just below the cut. Done at the
+   resolution the big tile is shown at (at most 1.5x the screen), and only when something changes. */
+const fxWork = document.createElement("canvas"), fxg = fxWork.getContext("2d", { willReadFrequently: true });
+// opt { sc, c } fixes the scale and the effect px per CSS px, for baking the game's image
+function engrave(src, dst, opt) {
+  const cssW = parseFloat(SETS[0].bodyCv[0].style.width) || W, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const sc = opt ? opt.sc : Math.min(1, cssW * dpr / W, Math.sqrt(1.1e6 / (W * H)));
+  const w = Math.max(1, Math.round((src.width || W) * sc)), h = Math.max(1, Math.round((src.height || H) * sc)), c = opt ? opt.c : W * sc / cssW;   // effect px per CSS px
+  if (fxWork.width !== w || fxWork.height !== h) { fxWork.width = w; fxWork.height = h; }
+  fxg.clearRect(0, 0, w, h); fxg.drawImage(src, 0, 0, w, h);
+  const im = fxg.getImageData(0, 0, w, h), px = im.data, n = w * h;
+  const e = S.effect, flat = e === "flat", D = S.depth * c, sh = S.shadow, gr = S.grain, sign = e === "raised" ? -1 : 1;
+  const A = new Float32Array(n); for (let i = 0; i < n; i++) A[i] = px[i * 4 + 3] / 255;
+  const G = grainFor(w, h, c);
+  let dark, lit, lip;
+  if (!flat && D > 0) [dark, lit, lip] = shiftBlurs(A, w, h, .4 * D, [[sign * D, .45 * D], [-sign * D * .8, .4 * D], [sign * D * .6, .35 * D]]);
+  const darkOp = (e === "carved" ? .85 : .7) * sh, litOp = .55 * sh, lipOp = (e === "raised" ? .35 : .9) * sh;
+  const lipC = e === "raised" ? [58, 47, 32] : [255, 255, 255], carved = e === "carved";
+  for (let i = 0, o = 0; i < n; i++, o += 4) {
+    const a = A[i];
+    let r = 0, g = 0, b = 0, al = 0;   // premultiplied
+    if (lip) { const k = lip[i] * (1 - a) * lipOp; if (k > 0) { r = lipC[0] * k; g = lipC[1] * k; b = lipC[2] * k; al = k; } }
+    if (a > 0) {
+      const gk = Math.min(1, Math.max(0, 1 + .5 * gr - 1.6 * gr * G[i])), k = a * gk, q = 1 - k;
+      const cr = carved ? 217 : px[o], cg = carved ? 214 : px[o + 1], cb = carved ? 203 : px[o + 2];
+      r = cr * k + r * q; g = cg * k + g * q; b = cb * k + b * q; al = k + al * q;
+      if (dark) { const kd = a * (1 - dark[i]) * darkOp, qd = 1 - kd; r = 27 * kd + r * qd; g = 20 * kd + g * qd; b = 12 * kd + b * qd; al = kd + al * qd; }
+      if (lit) { const kl = a * (1 - lit[i]) * litOp, ql = 1 - kl; r = 255 * kl + r * ql; g = 255 * kl + g * ql; b = 255 * kl + b * ql; al = kl + al * ql; }
+    }
+    if (al > 0) { px[o] = r / al; px[o + 1] = g / al; px[o + 2] = b / al; px[o + 3] = al * 255; } else px[o + 3] = 0;
+  }
+  fxg.putImageData(im, 0, 0);
+  if (dst.width !== w || dst.height !== h) { dst.width = w; dst.height = h; }
+  const dg = dst.getContext("2d"); dg.clearRect(0, 0, w, h); dg.drawImage(fxWork, 0, 0);
+}
+// the alpha shifted down by dy px and blurred (Gaussian), for several (dy, sigma) at once: one shared horizontal
+// pass (sigma sh), then a vertical pass each; rows with no ink anywhere near are skipped
+function gauss(sig) {
+  const R = sig < .25 ? 0 : Math.ceil(sig * 2.5), K = new Float32Array(2 * R + 1); let sum = 0;
+  for (let j = -R; j <= R; j++) sum += K[j + R] = R ? Math.exp(-j * j / (2 * sig * sig)) : 1;
+  for (let j = 0; j < K.length; j++) K[j] /= sum; return [K, R];
+}
+function shiftBlurs(A, w, h, sh, specs) {
+  const ink = new Uint8Array(h);
+  for (let y = 0; y < h; y++) { const row = y * w; for (let x = 0; x < w; x++) if (A[row + x] > 0) { ink[y] = 1; break; } }
+  const [KH, RH] = gauss(sh), t = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) { if (!ink[y]) continue; const row = y * w;
+    for (let x = 0; x < w; x++) { let v = 0; const lo = Math.max(-RH, -x), hi = Math.min(RH, w - 1 - x);
+      for (let j = lo; j <= hi; j++) v += KH[j + RH] * A[row + x + j]; t[row + x] = v; } }
+  return specs.map(([dy, sig]) => {
+    const [K, R] = gauss(sig), o = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const ro = y * w;
+      for (let j = -R; j <= R; j++) {
+        const yy = y - dy + j, y0 = Math.floor(yy), f = yy - y0, kw = K[j + R];
+        if (y0 >= 0 && y0 < h && ink[y0] && f < 1) { const k0 = kw * (1 - f), r0 = y0 * w; for (let x = 0; x < w; x++) o[ro + x] += k0 * t[r0 + x]; }
+        if (y0 + 1 >= 0 && y0 + 1 < h && ink[y0 + 1] && f > 0) { const k1 = kw * f, r1 = (y0 + 1) * w; for (let x = 0; x < w; x++) o[ro + x] += k1 * t[r1 + x]; }
+      }
+    }
+    return o;
+  });
+}
+// paint grain: smooth value noise, three octaves, at the filter's old scale (.09 x .14 cycles per CSS px)
+let grainCache = null;
+function grainFor(w, h, c) {
+  const key = w + "x" + h + "x" + c.toFixed(4); if (grainCache && grainCache.key === key) return grainCache.g;
+  const hash = (x, y) => { let v = Math.imul(x, 374761393) + Math.imul(y, 668265263) + 7; v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967295 * 2 - 1; };
+  const sm = (t) => t * t * (3 - 2 * t), g = new Float32Array(w * h);
+  for (const [amp, mul] of [[1, 1], [.5, 2], [.25, 4]]) {
+    const fx = .09 * mul / c, fy = .14 * mul / c;
+    for (let y = 0; y < h; y++) { const Y = y * fy, y0 = Math.floor(Y), ty = sm(Y - y0);
+      for (let x = 0; x < w; x++) { const X = x * fx, x0 = Math.floor(X), tx = sm(X - x0);
+        const a = hash(x0, y0), b = hash(x0 + 1, y0), cc = hash(x0, y0 + 1), d = hash(x0 + 1, y0 + 1);
+        g[y * w + x] += amp * ((a + (b - a) * tx) * (1 - ty) + (cc + (d - cc) * tx) * ty); } }
+  }
+  for (let i = 0; i < g.length; i++) g[i] = .5 + g[i] / 1.75 * .45;
+  grainCache = { key, g }; return g;
+}
+function filter() { if (data.length) still(); }
+
+/* ---------- open eyes, made from her own closed-eye strokes ----------
+   Her closed eye is one curved line. It stays, as the lower lid; an upper lid arches above it with the same
+   brush weight, and an iris sits between them, lowered a little (her gaze stays gentle and downcast). The far
+   eye is the lower arm of a stroke shared with its brow, told apart by position. A first try: a drawn
+   eyes-open layer from Procreate would replace this. */
+function eyePixels() {
+  const L = data.find(L => L.key === "features"); if (!L) return [];
+  const pts = [[], []];
+  // the near eye is the stroke whose box is widest of those below the brows; the far eye is the far brow
+  // stroke's lower arm
+  const bb = L.list.map(() => [1e9, 1e9, 0, 0]);
+  for (let k = 0; k < L.idx.length; k++) { const p = L.idx[k], x = p % W, y = (p / W) | 0, b = bb[L.stroke[k]];
+    if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; }
+  const byLeft = bb.map((b, i) => [b, i]).sort((a, b) => a[0][0] - b[0][0]);
+  const far = byLeft[0][1];                                     // leftmost: far brow + far eye
+  // the near eye: of the other wide, flat strokes (the near brow and eye), the lower one
+  const flat = bb.map((b, i) => [b, i]).filter(([b, i]) => i !== far && b[2] - b[0] > (b[3] - b[1]) * 1.5).sort((a, b) => b[0][1] - a[0][1]);
+  const near = flat[0]?.[1];
+  const fb = bb[far], cut = fb[3] - (fb[3] - fb[1]) * .2;
+  for (let k = 0; k < L.idx.length; k++) { if (L.a[k] < 60) continue; const p = L.idx[k], x = p % W, y = (p / W) | 0;
+    if (L.stroke[k] === near) pts[0].push([x, y, L.a[k]]);
+    else if (L.stroke[k] === far && y >= cut - 6 && x > fb[0] + (fb[2] - fb[0]) * .3) pts[1].push([x, y, L.a[k]]); }
+  return pts.filter(p => p.length > 40);
+}
+let eyesAlpha = null, eyesKey = "";
+function buildEyes() {
+  const key = S.advice.open + "/" + S.advice.look; if (eyesAlpha && eyesKey === key) return eyesAlpha;
+  const out = new Float32Array(W * H);
+  const G = (i) => { let v = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); v ^= v >>> 13; v = Math.imul(v, 0xc2b2ae35); return ((v ^ (v >>> 16)) >>> 0) / 4294967295; };
+  for (const P of eyePixels()) {
+    // the eye's axis (principal direction) and its ends
+    let mx = 0, my = 0; for (const [x, y] of P) { mx += x; my += y; } mx /= P.length; my /= P.length;
+    let sxx = 0, sxy = 0, syy = 0; for (const [x, y] of P) { const dx = x - mx, dy = y - my; sxx += dx * dx; sxy += dx * dy; syy += dy * dy; }
+    const ang = .5 * Math.atan2(2 * sxy, sxx - syy); let ux = Math.cos(ang), uy = Math.sin(ang); if (ux < 0) { ux = -ux; uy = -uy; }
+    let nx = uy, ny = -ux; if (ny > 0) { nx = -nx; ny = -ny; }      // the normal pointing up the page
+    const ts = P.map(([x, y]) => (x - mx) * ux + (y - my) * uy).sort((a, b) => a - b);
+    const t0 = ts[Math.floor(ts.length * .02)], t1 = ts[Math.floor(ts.length * .98)], len = t1 - t0;
+    // the closed line's own curve: its height above the axis along its length (lower lid), and its weight
+    const lowV = (t) => { let s = 0, n = 0; for (const [x, y] of P) { const tt = (x - mx) * ux + (y - my) * uy; if (Math.abs(tt - t) < len * .08) { s += (x - mx) * nx + (y - my) * ny; n++; } } return n ? s / n : 0; };
+    const vA = lowV(t0 + len * .05), vM = lowV((t0 + t1) / 2), vB = lowV(t1 - len * .05);
+    const lower = (t) => { const u = (t - t0) / len; return vA * (1 - u) * (1 - 2 * u) + vM * 4 * u * (1 - u) + vB * u * (2 * u - 1); };
+    const weight = Math.max(3, P.length / len * .9), hOpen = len * S.advice.open;
+    const upper = (t) => { const u = (t - t0) / len; return lower(t) + hOpen * Math.pow(Math.sin(Math.PI * u), .8); };
+    const minT = t0 - weight, maxT = t1 + weight, minV = Math.min(vA, vM, vB) - weight * 2, maxV = Math.max(vA, vM, vB) + hOpen + weight * 2;
+    const r = Math.min(hOpen * .58, len * .16), ic = (t0 + t1) / 2 + S.advice.look * len * .5;   // iris: lowered, tucked under the upper lid
+    for (let y = Math.floor(my - len); y <= my + len; y++) for (let x = Math.floor(mx - len); x <= mx + len; x++) {
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      const t = (x - mx) * ux + (y - my) * uy, v = (x - mx) * nx + (y - my) * ny;
+      if (t < minT || t > maxT || v < minV || v > maxV) continue;
+      const u = Math.min(1, Math.max(0, (t - t0) / len)), taper = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(.04, u))), .45);
+      // upper lid: a brush line along the arc, tapering at the corners
+      const dl = Math.abs(v - upper(Math.min(t1, Math.max(t0, t)))), half = weight * .45 * taper;
+      let a = Math.max(0, Math.min(1, half + .8 - dl));
+      // iris: a disc sitting on the lower lid, cut by the upper one
+      const ivc = lower(ic) + r * .7, di = Math.hypot(t - ic, v - ivc);
+      if (t > t0 && t < t1 && v > lower(t) && v < upper(t) - half * .6) a = Math.max(a, Math.max(0, Math.min(1, r + .7 - di)) * .96);
+      if (a <= 0) continue;
+      const i = y * W + x, gk = .82 + .18 * G(i);
+      out[i] = Math.max(out[i], a * gk);
+    }
+  }
+  eyesAlpha = out; eyesKey = key; return out;
+}
+/* ---------- the gold circle: a brushed ring behind her head, hidden where it passes behind her ----------
+   Sizes are % of the figure's width; it centres on her brows and eyes, moved by the sliders. Her outline comes
+   from the same gap-closing fill that makes the hand opaque, over all of the figure's ink. */
+let figSil = null, figSilKey = "";
+function renderHalo() {
+  const main = SETS[0], g = main.halo.getContext("2d");
+  if (!S.advice.halo) { g.clearRect(0, 0, main.halo.width, main.halo.height); main.haloOut.getContext("2d").clearRect(0, 0, main.haloOut.width, main.haloOut.height); return; }
+  // her head: across, the face outline's middle; down, halfway from the top of her hair to her chin
+  const bb = (key) => { const L = data.find(L => L.key === key), b = [W, H, 0, 0]; if (L) for (const p of L.idx) { const x = p % W, y = (p / W) | 0;
+    if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; } return b; };
+  const fr = bb("frame"), hair = bb("fill");
+  const A = S.advice, u = FIG.w / 100, cx = (fr[0] + fr[2]) / 2 + A.haloX * u, cy = (Math.min(hair[1], fr[1]) + fr[3]) / 2 + A.haloY * u, R = A.haloR * u, T = A.haloT * u;
+  // the fill is a lighter, warmer gold than the lines, so a large area reads as gold leaf rather than tan
+  const col = A.haloFill === "fill" ? hex(A.color).map((v, i) => Math.round(v + ([255, 214, 120][i] - v) * .22)) : hex(A.color);
+  const G = (i) => { let v = Math.imul(i ^ 0x27d4eb2f, 0x85ebca6b); v ^= v >>> 13; v = Math.imul(v, 0xc2b2ae35); return ((v ^ (v >>> 16)) >>> 0) / 4294967295; };
+  // drawn in its own canvas, padded past the sketch's edges, so the circle is never cut off where it spills out
+  const P = Math.ceil(Math.max(0, R + T + 6 - Math.min(cx, cy, W - cx, H - cy)));
+  if (P !== HALO_PAD) { HALO_PAD = P; padNext = true; }
+  const PW = W + 2 * P, PH = H + 2 * P; if (haloSrc.width !== PW || haloSrc.height !== PH) { haloSrc.width = PW; haloSrc.height = PH; }
+  const hg = haloSrc.getContext("2d"), him = hg.createImageData(PW, PH), hb = him.data, pcx = cx + P, pcy = cy + P;
+  const y0 = Math.max(0, Math.floor(pcy - R - T)), y1 = Math.min(PH - 1, Math.ceil(pcy + R + T)), x0 = Math.max(0, Math.floor(pcx - R - T)), x1 = Math.min(PW - 1, Math.ceil(pcx + R + T));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = y * PW + x, d = Math.hypot(x - pcx, y - pcy), ang = Math.atan2(y - pcy, x - pcx);
+    // a brush ring: its weight swells and thins a little around the circle
+    const half = T / 2 * (.8 + .2 * Math.sin(ang * 2 + 1) + .08 * Math.sin(ang * 7));
+    // filled: a disc with a soft edge; outline: a brushed ring
+    let a = A.haloFill === "fill" ? Math.max(0, Math.min(1, R + .7 - d)) * A.haloOp : Math.max(0, Math.min(1, half + .7 - Math.abs(d - R)));
+    if (!a) continue;
+    a *= .85 + .15 * G(i);
+    if (a <= 0) continue;
+    const o = i * 4; hb[o] = col[0]; hb[o + 1] = col[1]; hb[o + 2] = col[2]; hb[o + 3] = a * 255;
+  }
+  hg.putImageData(him, 0, 0); engrave(haloSrc, haloTmp);
+  // split: inside the tile it sits behind her (her ivory backing covers it); outside it spills freely
+  const w = haloTmp.width, h = haloTmp.height, src = haloTmp.getContext("2d").getImageData(0, 0, w, h), sc = PW / w;
+  const inn = new ImageData(w, h), out = new ImageData(w, h), spill = S.clip && A.haloSpill;
+  for (let ey = 0; ey < h; ey++) for (let ex = 0; ex < w; ex++) {
+    const o = (ey * w + ex) * 4, a = src.data[o + 3]; if (!a) continue;
+    const [X, Y] = tileXY(ex * sc - P, ey * sc - P);
+    const inside = !S.clip || inTile(X, Y), keep = inside ? 1 : (spill ? 1 : 0), dst = inside ? inn : out;
+    if (!keep) continue;
+    dst.data[o] = src.data[o]; dst.data[o + 1] = src.data[o + 1]; dst.data[o + 2] = src.data[o + 2]; dst.data[o + 3] = a * keep;
+  }
+  for (const [cv, im] of [[main.halo, inn], [main.haloOut, out]]) { if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cv.getContext("2d").putImageData(im, 0, 0); }
+  if (padNext) { padNext = false; place(); }
+}
+const haloTmp = document.createElement("canvas"), haloSrc = document.createElement("canvas");
+let HALO_PAD = 0, padNext = false;   // the halo's canvases reach this many sketch px past each edge
+function clearEyes() { const e = SETS[0].eyes; e.getContext("2d").clearRect(0, 0, e.width, e.height); }
+// her whole outline, solid: on each row, from her leftmost to her rightmost ink, below the top of her ink in each
+// column (her veil is open at the sides, so a flood fill leaks into it)
+function hull(a, iw, ih) {
+  const L = new Int32Array(ih).fill(iw), R = new Int32Array(ih).fill(-1), T = new Int32Array(iw).fill(ih);
+  for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) if (a[y * iw + x] > 40) {
+    if (x < L[y]) L[y] = x; if (x > R[y]) R[y] = x; if (y < T[x]) T[x] = y; }
+  let m = new Uint8Array(iw * ih);
+  for (let y = 0; y < ih; y++) for (let x = L[y]; x <= R[y]; x++) if (y >= T[x]) m[y * iw + x] = 1;
+  const r = 20, pass = (src, horiz, grow) => {
+    const dst = new Uint8Array(iw * ih), n = horiz ? iw : ih, lines = horiz ? ih : iw;
+    for (let l = 0; l < lines; l++) {
+      const at = (i) => horiz ? l * iw + i : i * iw + l;
+      let count = 0; for (let i = 0; i < Math.min(n, r); i++) count += src[at(i)];
+      for (let i = 0; i < n; i++) {
+        if (i + r < n) count += src[at(i + r)]; if (i - r - 1 >= 0) count -= src[at(i - r - 1)];
+        dst[at(i)] = grow ? (count > 0 ? 1 : 0) : (count === Math.min(n - 1, i + r) - Math.max(0, i - r) + 1 ? 1 : 0);
+      }
+    }
+    return dst;
+  };
+  // closed (grown and shrunk back), so a row where a line has a break, or a thin stroke at the top of her veil,
+  // doesn't leave a stripe for the halo to show through
+  m = pass(pass(pass(pass(m, true, true), false, true), true, false), false, false);
+  const out = new Uint8Array(iw * ih); for (let i = 0; i < out.length; i++) out[i] = m[i] ? 255 : 0;
+  return out;
+}
+// the backing: the tile face's own ivory (its gradient runs from white at the top to #eeede6 at the bottom),
+// at half resolution, so it can't be told from the tile but hides what's behind her
+let backKey = "";
+function renderBacking() {
+  const main = SETS[0], cv = main.back;
+  const on = data.filter(L => L.full && !L.mask && isOn(L) && !LAYERS.find(l => l.key === L.key).extra);
+  const silKey = on.map(L => L.key).join() + W;
+  if (silKey !== figSilKey) { const all = new Uint8Array(W * H);
+    for (const L of on) for (let i = 0; i < all.length; i++) if (L.full[i] > all[i]) all[i] = L.full[i];
+    figSil = hull(all, W, H); figSilKey = silKey; }
+  const key = [silKey, S.size, S.x, S.y, S.rot].join(); if (key === backKey && cv.width) return; backKey = key;
+  const w = Math.round(W / 2), h = Math.round(H / 2); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const g = cv.getContext("2d"), im = g.createImageData(w, h), d = im.data, top = [255, 255, 255], bot = [0xee, 0xed, 0xe6];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const px = Math.min(W - 1, x * 2), py = Math.min(H - 1, y * 2); if (!figSil[py * W + px]) continue;
+    const t = Math.max(0, Math.min(1, tileXY(px, py)[1] / 1.333)), o = (y * w + x) * 4;
+    d[o] = top[0] + (bot[0] - top[0]) * t; d[o + 1] = top[1] + (bot[1] - top[1]) * t; d[o + 2] = top[2] + (bot[2] - top[2]) * t; d[o + 3] = 255; }
+  g.putImageData(im, 0, 0);
+}
+function renderEyes() {
+  const main = SETS[0], g = main.eyes.getContext("2d");
+  if (!S.advice.eyes) { g.clearRect(0, 0, main.eyes.width, main.eyes.height); return; }
+  const A = buildEyes(), col = hex(S.advice.gold && S.advice.which === "all" ? S.advice.color : S.layers.features.color);
+  buf.fill(0);
+  for (let i = 0, o = 0; i < A.length; i++, o += 4) if (A[i] > 0) { buf[o] = col[0]; buf[o + 1] = col[1]; buf[o + 2] = col[2]; buf[o + 3] = A[i] * 255; }
+  ctx.putImageData(img, 0, 0); engrave(rawFig, main.eyes);
+}
+let goldDirty = true;
+function glowInto(src, dst) {
+  const cssW = parseFloat(SETS[0].bodyCv[0].style.width) || W, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const sc = Math.min(1, cssW * dpr / W, Math.sqrt(1.1e6 / (W * H))) * .5;   // half resolution: it's a soft blur anyway
+  const w = Math.max(1, Math.round(W * sc)), h = Math.max(1, Math.round(H * sc)), c = w / cssW;
+  if (fxWork.width !== w || fxWork.height !== h) { fxWork.width = w; fxWork.height = h; }
+  fxg.clearRect(0, 0, w, h); fxg.drawImage(src, 0, 0, w, h);
+  const im = fxg.getImageData(0, 0, w, h), px = im.data, n = w * h, A = new Float32Array(n);
+  for (let i = 0; i < n; i++) A[i] = px[i * 4 + 3] / 255;
+  const sig = 4 * c, [B] = shiftBlurs(A, w, h, sig, [[0, sig]]), [r, g, b] = hex(S.advice.color).map(v => Math.min(255, v + 70));
+  for (let i = 0, o = 0; i < n; i++, o += 4) { px[o] = r; px[o + 1] = g; px[o + 2] = b; px[o + 3] = Math.min(255, B[i] * 255 * 3.2); }
+  fxg.putImageData(im, 0, 0);
+  if (dst.width !== w || dst.height !== h) { dst.width = w; dst.height = h; }
+  const dg = dst.getContext("2d"); dg.clearRect(0, 0, w, h); dg.drawImage(fxWork, 0, 0);
+}
+
+/* ---------- size and position ---------- */
+function place() {
+  for (const cv of ALL_PLACED()) {
+    const face = cv.parentElement || SETS[0].body, fw = face.parentElement.offsetWidth || 320;   // the minis are laid out at 320px and scaled; the big tile is narrower on phones
+    const k = fw * S.size / 100 / FIG.w, w = W * k, h = H * k;     // size = the figure's width on the tile
+    const cx = (FIG.x + FIG.w / 2) * k, cy = (FIG.y + FIG.h / 2) * k; // figure centre inside the canvas
+    const isPaper = SETS.some(st => st.paper === cv), pad = SETS.some(st => st.halo === cv || st.haloOut === cv) ? HALO_PAD * k : 0;
+    cv.dataset.base = `translate(${-cx - pad + S.x / 100 * fw}px, ${-cy - pad + S.y / 100 * fw * 1.333}px) rotate(${S.rot}deg)`;
+    cv.dataset.fw = fw;
+    Object.assign(cv.style, { width: w + 2 * pad + "px", height: h + 2 * pad + "px", left: "50%", top: "50%",
+      transformOrigin: `${cx + pad}px ${cy + pad}px`, transform: cv.dataset.base });
+    // spilling: past the top and sides, but cut at the tile's bottom edge, so the hand comes up from inside it
+    if (face.classList.contains("part")) { /* the parts fill the face, which does the clipping */ }
+    else if (face.classList.contains("halo-over")) { face.style.overflow = "visible"; face.style.clipPath = "none"; }
+    else if (face.classList.contains("over")) { const spill = !S.clip || S.advice.overflow;
+      face.style.overflow = spill ? "visible" : "hidden"; face.style.clipPath = spill && S.clip ? "inset(-300% -300% 0 -300%)" : "none"; }
+    else face.style.overflow = S.clip ? "hidden" : "visible";
+    if (SETS.some(st => st.extra === cv)) cv.style.display = extraShown() ? "" : "none";
+    if (isPaper) cv.style.display = handShown() ? "" : "none";
+  }
+  placeParts();
+  applyAdvice();
+}
+// the neck: her face outline's bottom centre; the head part is above a soft band there, the body below
+let neck = null;
+function placeParts() {
+  const F = data.find(L => L.key === "frame"); if (!F) return;
+  let x0 = W, x1 = 0, y1 = 0; for (const p of F.idx) { const x = p % W, y = (p / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+  const [X, Y] = tileXY((x0 + x1) / 2, y1); neck = [X, Y, y1];
+  for (const st of SETS) {
+    const fw = st.body.parentElement.offsetWidth || 320;
+    st.head.style.transformOrigin = `${X * fw}px ${Y * fw}px`;
+  }
+}
+
+/* ---------- advice: the hand rises into the tile, the lines fade to gold over a breathing glow ---------- */
+let adviceK = 0, adviceTo = 0, adviceRaf = 0, adviceLoop = 0;
+const easeOutBack = (x) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const smooth = (x) => x * x * (3 - 2 * x);
+function applyAdvice(now = performance.now()) {
+  const A = S.advice, k = adviceK;
+  for (const st of SETS) {
+    const fw = +st.paper.dataset.fw || 320;
+    // the scroll: at rest it waits at its resting offset (mostly out of view; just below the tile if the hand layer
+    // is off), and with advice it comes to its advice offset (0, 0, 0 is where it was drawn)
+    const [rx, ry, rr] = S.layers.hand.on ? [A.restDx, A.restDy, A.restRot] : [0, 45, 0], kk = A.hand ? easeOutBack(k) : 0;
+    const dx = rx + (A.dx - rx) * kk, dy = ry + (A.dy - ry) * kk, rot = rr + (A.rot - rr) * kk;
+    const t = ` translate(${dx / 100 * fw}px, ${dy / 100 * fw * 1.333}px) rotate(${rot}deg)`;
+    for (const cv of [st.paper, st.extra]) cv.style.transform = (cv.dataset.base || "") + t;
+    const shownHand = S.layers.hand.on || !A.hand ? 1 : Math.min(1, k * 3);
+    st.paper.style.opacity = st.extra.style.opacity = shownHand;
+    // gold: the gold lines fade in over the normal ones; the glow breathes while she has advice
+    const g = A.gold ? smooth(k) : 0, breathe = A.pulse ? .78 + .22 * Math.sin(now / 1000 * Math.PI * 2 / 2.4) : 1;
+    const op = [1, 1, g * A.glow * breathe, g, A.eyes ? smooth(Math.max(0, Math.min(1, (k - .25) / .5))) : 0];   // the eyes open a beat after the rest starts
+    op.forEach((o, i) => { st.bodyCv[i].style.opacity = st.headCv[i].style.opacity = o; });
+    st.halo.style.opacity = st.haloOut.style.opacity = A.halo ? (A.haloAlways ? 1 : smooth(k)) : 0;
+    // she moves a little: the head tilts about her neck and lifts, the whole figure rises
+    const m = A.move ? smooth(k) : 0, rise = -A.rise / 100 * fw * 1.333 * m;
+    st.head.style.transform = `translateY(${rise - A.lift / 100 * fw * 1.333 * m}px) rotate(${A.tilt * m}deg)`;
+    st.body.style.transform = `translateY(${rise}px)`;
+  }
+}
+function setAdvice(on) {
+  adviceTo = on ? 1 : 0; $("advise").textContent = on ? "Back to quiet" : "Show advice";
+  if (on && (S.advice.gold || S.advice.eyes || S.advice.halo) && goldDirty) render(1, true);
+  cancelAnimationFrame(adviceRaf);
+  let last = performance.now();
+  const step = (now) => {
+    const d = (now - last) / 1000 / S.advice.secs; last = now;
+    adviceK = adviceTo > adviceK ? Math.min(adviceTo, adviceK + d) : Math.max(adviceTo, adviceK - d);
+    applyAdvice(now);
+    // keep going while moving, and while the glow breathes
+    if (adviceK !== adviceTo || (adviceK > 0 && S.advice.pulse && S.advice.gold)) adviceRaf = requestAnimationFrame(step);
+    else if (adviceK === 0) { clearEyes(); goldDirty = true; syncClones(SETS); }   // quiet again: her eyes are closed, not just faded out
+  };
+  adviceRaf = requestAnimationFrame(step);
+}
+function setAdviceLoop() {
+  clearInterval(adviceLoop);
+  if (S.advice.loop) { setAdvice(adviceTo ? 0 : 1); adviceLoop = setInterval(() => setAdvice(adviceTo ? 0 : 1), 3200); }
+}
+addEventListener("resize", () => { if (W) { place(); still(); } });
+
+/* ---------- playback ---------- */
+let raf = 0, t0 = 0;
+function play() {
+  cancelAnimationFrame(raf); plan(); t0 = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / (S.secs * 1000)); render(p);
+    if (p < 1) raf = requestAnimationFrame(step);
+    else if (S.loop) { t0 = now + 900; raf = requestAnimationFrame(function wait(n) { n < t0 ? raf = requestAnimationFrame(wait) : step(n); }); }
+  };
+  raf = requestAnimationFrame(step);
+}
+function still() { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { plan(); render(1); }); }
+
+/* ---------- panel ---------- */
+function bind() {
+  const lay = $("layers");
+  lay.innerHTML = LAYERS.filter(l => !l.shares).map(l => `
+    <div class="layer" data-k="${l.key}">
+      <header><label><input type="checkbox" data-f="on"> ${l.name}</label>
+        <select data-f="anim" style="width:auto"><option value="strokes">Draw</option><option value="fade">Fade</option></select></header>
+      <div class="swatches">${Object.entries(INKS).map(([n, c]) => `<button title="${n}" data-c="${c}" style="background:${c}"></button>`).join("")}
+        <input type="color" data-f="color" title="Any colour"></div>
+      <div class="row"><span>Opacity</span><input type="range" data-f="opacity" min="0" max="1" step=".01"><output></output></div>
+      ${LAYERS.filter(m => (m.key === l.key || m.shares === l.key) && !m.mask).map((m, _, all) => `
+      <div class="row"><span>${all.length > 1 ? (m.key === l.key ? (l.key === "features" ? "Brows, eyes, nose" : l.name) : m.name.replace("Face and hair outline", "Outline")) + " weight" : "Line weight"}</span>
+        <input type="range" data-f="${m.key === l.key ? "weight" : "weight_" + m.key}" min="-3" max="3" step=".1"><output></output></div>`).join("")}
+    </div>`).join("");
+  lay.querySelectorAll(".layer").forEach(el => {
+    const cfg = () => S.layers[el.dataset.k];
+    const sync = () => {
+      el.querySelector('[data-f=on]').checked = cfg().on; el.querySelector('[data-f=anim]').value = cfg().anim;
+      el.querySelector('[data-f=color]').value = cfg().color; el.querySelector('[data-f=opacity]').value = cfg().opacity;
+      el.querySelector('output').textContent = Math.round(cfg().opacity * 100) + "%";
+      el.querySelectorAll('[data-f^=weight]').forEach(r => { const w = +(cfg()[r.dataset.f] || 0); r.value = w;
+        r.parentElement.querySelector('output').textContent = w ? (w > 0 ? "+" : "−") + Math.abs(w).toFixed(1) + " px" : "0 px"; });
+      el.querySelectorAll('[data-c]').forEach(b => b.classList.toggle("on", b.dataset.c === cfg().color));
+    };
+    sync();
+    el.addEventListener("input", (ev) => { const f = ev.target.dataset.f; if (!f) return;
+      cfg()[f] = ev.target.type === "checkbox" ? ev.target.checked : ev.target.type === "range" ? +ev.target.value : ev.target.value;
+      sync(); save(); if (f === "on") place(); still(); });
+    el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { cfg().color = b.dataset.c; sync(); save(); still(); });
+  });
+  const fmt = { depth: v => v + "px", shadow: v => Math.round(v * 100) + "%", grain: v => Math.round(v * 100) + "%",
+    size: v => v + "%", x: v => v + "%", y: v => v + "%", rot: v => v + "°", secs: v => v + "s",
+    overlap: v => Math.round(v * 100) + "%", soft: v => v + "px" };
+  for (const k of ["effect", "depth", "shadow", "grain", "size", "x", "y", "rot", "clip", "mode", "secs", "overlap", "soft", "loop"]) {
+    const el = $(k), out = el.parentElement.querySelector("output");
+    const show = () => { if (el.type === "checkbox") el.checked = S[k]; else el.value = S[k]; if (out && fmt[k]) out.textContent = fmt[k](S[k]); };
+    show();
+    el.addEventListener("input", () => {
+      S[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value; show(); save();
+      if (["effect", "depth", "shadow", "grain"].includes(k)) filter();
+      else if (k === "size") { place(); still(); }   // the engraving is worked out at the tile's shown size
+      else if (["x", "y", "rot", "clip"].includes(k)) place();
+      else if (k === "soft") still();
+      else if (["mode", "secs", "overlap"].includes(k)) play();
+    });
+  }
+  $("play").onclick = play; $("big").onclick = play;
+  const afmt = { tilt: v => v + "°", lift: v => v + "%", rise: v => v + "%", haloOp: v => Math.round(v * 100) + "%", haloR: v => v + "%", haloT: v => v + "%", haloX: v => v + "%", haloY: v => v + "%", open: v => Math.round(v * 100) + "%", look: v => (v > 0 ? "right " : v < 0 ? "left " : "") + Math.round(Math.abs(v) * 100) + "%", dx: v => v + "%", dy: v => v + "%", rot: v => v + "°", restDx: v => v + "%", restDy: v => v + "%", restRot: v => v + "°", glow: v => Math.round(v * 100) + "%", secs: v => v + "s", color: v => v };
+  document.querySelectorAll("[data-a]").forEach(el => {
+    const k = el.dataset.a, out = el.parentElement.querySelector("output");
+    const show = () => { if (el.type === "checkbox") el.checked = S.advice[k]; else el.value = S.advice[k]; if (out && afmt[k]) out.textContent = afmt[k](S.advice[k]); };
+    show();
+    el.addEventListener("input", () => {
+      S.advice[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value; show(); save();
+      if (k === "loop") return setAdviceLoop();
+      if (["hand", "willow"].includes(k)) { plan(); place(); still(); return; }
+      if (k === "overflow") { place(); return; }
+      if (k === "haloSpill") { goldDirty = true; render(1, true); return; }
+      if (["tilt", "lift", "rise", "move"].includes(k)) { applyAdvice(); return; }
+      if (["which", "color", "open", "look", "haloFill", "haloOp", "haloR", "haloT", "haloX", "haloY"].includes(k)) { goldDirty = true; if (adviceK > 0 || S.advice.haloAlways) render(1, true); return; }
+      if (["gold", "eyes", "halo", "haloAlways"].includes(k) && el.checked && (adviceK > 0 || S.advice.haloAlways)) render(1, true);
+      applyAdvice(); if (adviceK > 0) setAdvice(adviceTo === 1);
+    });
+  });
+  $("advise").onclick = () => { S.advice.loop = false; document.querySelector("[data-a=loop]").checked = false; save(); clearInterval(adviceLoop); setAdvice(!adviceTo); };
+  $("copy").onclick = async () => { await navigator.clipboard.writeText(JSON.stringify(S, null, 2)); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy settings", 1200); };
+  $("paste").onclick = () => { $("pastebox").hidden = !$("pastebox").hidden; $("pastetext").focus(); };
+  $("apply").onclick = () => {
+    try { const v = JSON.parse($("pastetext").value); S = upgrade(merge(structuredClone(DEFAULTS), fromOld(v))); save(); location.reload(); }
+    catch { $("pastemsg").textContent = "That doesn't look like copied settings."; }
+  };
+  $("reset").onclick = () => { localStorage.removeItem(STORE); location.reload(); };
+}
+
+(async () => {
+  await prepare();
+  bind(); filter(); place(); plan(); render(1); copyMinis(); play();   // the small tiles show the finished drawing from the start
+  const n = data.filter(L => L.list.length).map(L => `${L.list.length} ${LAYERS.find(l => l.key === L.key).name.toLowerCase()} strokes`).join(" · ");
+  $("status").textContent = n;
+})();
+</script>
+</body>
+</html>

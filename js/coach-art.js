@@ -8,7 +8,8 @@
 // a full face with downcast eyes, and fine blue-grey lines that taper like real brush strokes (drawn thick
 // enough to read at button size). A gold halo glows behind her only when the coach has something to say.
 // The first portrait is kept in coach-art-guanyin-v1.js.
-// Settings → Coach can swap her for Grandma (GRANDMA below), drawn the same way.
+// Settings → Coach can swap her for Grandma (GRANDMA below), drawn the same way, or for Li Qingzhao: Cecilia's own
+// drawing, tuned in art/studio-li-qingzhao.html and baked into img/li-qingzhao/ (LQZ below).
 
 const LINE = "#6f86a1";   // hood and fold lines
 const INK = "#141414";    // hair, brows, eyes
@@ -154,15 +155,21 @@ const SKETCH_HEAD = [950, 560];  // where her head is, for the halo
 
 // gradients are referenced by id, so each drawing on the page gets its own
 let uid = 0;
-// who the coach is: "guanyin" (the default) or "grandma" (Settings → Coach)
+// who the coach is: "guanyin" (the default), "grandma" or "liqingzhao" (Settings → Coach)
 let who = "guanyin";
-export function setCoachFigure(name) { who = name === "grandma" ? "grandma" : "guanyin"; }
+export function setCoachFigure(name) { who = ["grandma", "liqingzhao"].includes(name) ? name : "guanyin"; }
+// Li Qingzhao: baked from art/studio-li-qingzhao.html. Every picture is 544 x 704: the Coach tile's face (1 wide,
+// 1.5 tall) plus .35 of its width on every side, at 320 px per tile width
+const LQZ = new URL("../img/li-qingzhao/", import.meta.url).href, LQZ_V = 1;
+const LQZ_FRAMES = { portrait: "130 150 300 300", icon: "160 200 190 190", tile: "112 112 320 480" };
 function guanyinSvg(cls, viewBox, haloR = 33, haloY = 30, haloK = 1, figureName = who, frame = "portrait") {
   const id = ++uid;
   // haloK sets how strong the gold is (1 = full)
   const defs = `<defs>
     <radialGradient id="gyHalo${id}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff3c4" stop-opacity="${haloK}"/><stop offset=".45" stop-color="#ffd76a" stop-opacity="${haloK}"/><stop offset=".75" stop-color="#f3ae2a" stop-opacity="${0.85 * haloK}"/><stop offset="1" stop-color="#e8961a" stop-opacity="0"/></radialGradient>
     <radialGradient id="gyShade${id}" cx="50%" cy="46%" r="50%"><stop offset=".55" stop-color="#c9d3df" stop-opacity=".6"/><stop offset="1" stop-color="#c9d3df" stop-opacity="0"/></radialGradient></defs>`;
+  if (figureName === "liqingzhao")
+    return `<svg class="${cls}" viewBox="${LQZ_FRAMES[frame] || LQZ_FRAMES.portrait}" aria-hidden="true"><image href="${LQZ}fig.png?v=${LQZ_V}" x="0" y="0" width="544" height="704"/></svg>`;
   if (figureName !== "grandma") {
     // her drawing: the halo keeps its size relative to the view (old views were 60 units wide for r 33)
     const vb = SKETCH_FRAMES[frame], r = haloR / 60 * +vb.split(" ")[2];
@@ -181,6 +188,18 @@ export function coachTileHtml() {
     <span class="ct-glow"></span><span class="ct-shadow"></span>
     <span class="ct-body"><span class="ct-rim"></span><span class="ct-edge"></span><span class="ct-face">${guanyinSvg("gy", "12 6 56 68", 0, 30, 1, who, "tile")}</span><span class="ct-label">Coach</span></span>
   </span>`;
+  // Li Qingzhao in layers, for when she has advice (css/style.css, .coach.has-note): her body and head as separate
+  // pieces (the head tilts as she rises), and her hand with the scroll, which waits low at the tile's corner with only
+  // its curl showing and comes up beside her face
+  if (who === "liqingzhao") {
+    const im = (n) => `<img src="${LQZ}${n}.png?v=${LQZ_V}" alt="" draggable="false">`;
+    return `<span class="coach-tile lqz">
+    <span class="ct-glow"></span><span class="ct-shadow"></span>
+    <span class="ct-body"><span class="ct-rim"></span><span class="ct-edge"></span>
+      <span class="ct-face"><span class="lqz-part lqz-body">${im("fig-body")}</span><span class="lqz-part lqz-head">${im("fig-head")}</span><span class="lqz-part lqz-scroll">${im("scroll")}</span></span>
+      <span class="ct-label">Coach</span></span>
+  </span>`;
+  }
   // Guanyin in layers, for when she has advice (css/style.css, .coach.has-note): a gold halo behind her head (one
   // copy inside the face, one outside the tile so it spills past it), and her body and head as separate pieces, so
   // her head can tilt and lift a little as she rises, and her open eyes over her closed ones. Each piece is a picture

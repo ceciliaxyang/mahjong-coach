@@ -156,6 +156,11 @@ p { text-wrap: pretty; }
 .seg button:has(.coach-ico) { display: inline-flex; align-items: center; gap: 6px; padding-left: 6px; }
 .coach-ico { display: block; width: 22px; height: 22px; flex: none; border-radius: 50%; overflow: hidden; background: #f6f1e6; }
 .coach-ico svg { display: block; width: 100%; height: 100%; }
+/* three coaches don't fit on one line: the choice takes the row's full width, three equal shares, each portrait
+   over its name */
+.seg.seg-coach { display: flex; width: 100%; border-radius: 16px; }
+.seg.seg-coach button { flex: 1; flex-direction: column; gap: 4px; padding: 7px 4px 6px; border-radius: 13px; white-space: nowrap; }
+.seg.seg-coach .coach-ico { width: 28px; height: 28px; }
 .seg button[aria-checked="true"] { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
 .seg button:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
 /* "Play with": a small heading over the toggles, each a 16px icon, its name and a switch */
@@ -561,6 +566,22 @@ span.scope { cursor: default; }
 /* with advice, her halo takes the place of the warm glow behind the tile (it still shows on hover) */
 .coach.has-note .gya .ct-glow { opacity: 0; animation: none; }
 @media (prefers-reduced-motion: reduce) { .gya-part { transition: none; } }
+/* Li Qingzhao on the Coach tile (js/coach-art.js): pictures 1.7 x 2.2 tile widths, reaching .35 past the face on every
+   side. With advice she rises and tilts her head about her neck, and the scroll comes up from the corner (her
+   studio's settings: rise 2.4, lift -.1, tilt 4.3; scroll resting -18 / -1.5 / -30deg, with advice -10.5 / -18.5 / -13deg,
+   in % of the studio tile, whose height is 1.333 widths, not 1.5) */
+.lqz img { position: absolute; left: -35%; top: -23.333%; width: 170%; height: 146.667%; max-width: none; pointer-events: none; user-select: none; }
+.lqz .lqz-part { position: absolute; inset: 0; pointer-events: none; }
+.lqz .ct-face { overflow: hidden; }
+.lqz-body, .lqz-head { transition: transform .8s ease; }
+.lqz-head { transform-origin: 35.17% 58.81%; }   /* her neck */
+.lqz-scroll { transform-origin: 56% 57.32%; transform: translate(-18%, 9.78%) rotate(-30deg);   /* resting: lower by the game tile's extra height (1.5 vs 1.333), so only the curl shows here too */
+  transition: transform .8s cubic-bezier(.34, 1.56, .64, 1); }
+.coach.has-note .lqz-body { transform: translateY(-2.133%); }
+.coach.has-note .lqz-head { transform: translateY(-2.044%) rotate(4.3deg); }
+.coach.has-note .lqz-scroll { transform: translate(-10.5%, -16.44%) rotate(-13deg); }
+.coach.has-note .lqz .ct-glow { opacity: 0; animation: none; }
+@media (prefers-reduced-motion: reduce) { .lqz-part { transition: none; } }
 @keyframes ctFloat { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-3px) rotate(-5deg); } }
 @keyframes ctShadow { 0%, 100% { transform: scaleX(1); opacity: .55; } 50% { transform: scaleX(.82); opacity: .35; } }
 @keyframes ctBreathe { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.08); } }

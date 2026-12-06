@@ -30,7 +30,7 @@ const PREFS = TEST ? "mahjong-coach:test-prefs" : "mahjong-coach:prefs";
 const savedPrefs = loadPrefs();
 if (!savedPrefs.langChosen) delete savedPrefs.lang;
 const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: true, noFlowers: true, specialHands: false, lang: "cantonese", coach: "guanyin", ...savedPrefs };
-setCoachFigure(prefs.coach);  // Guanyin or Grandma on the Coach tile and in the coach panel
+setCoachFigure(prefs.coach);  // Guanyin, Grandma or Li Qingzhao on the Coach tile and in the coach panel
 // specialHands: seven pairs and thirteen orphans also win (off by default: a win is always four sets and a pair)
 RULES.special = prefs.specialHands;
 setLang(prefs.lang);
@@ -1613,7 +1613,7 @@ new MutationObserver((list) => {
 localize(document.body);
 // each Coach choice in Settings shows that coach's face
 document.querySelectorAll("[data-ico]").forEach((el) => { el.outerHTML = coachIconHtml(el.dataset.ico); });
-/* Coach: Guanyin or Grandma. Swaps the drawing on the Coach tile and in the coach panel's header straight away. */
+/* Coach: Guanyin, Grandma or Li Qingzhao. Swaps the drawing on the Coach tile and in the coach panel's header straight away. */
 document.querySelectorAll("[data-coach]").forEach((b) => b.addEventListener("click", () => {
   prefs.coach = b.dataset.coach;
   setCoachFigure(prefs.coach);
