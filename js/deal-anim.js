@@ -779,6 +779,9 @@ export async function introDeal(startNew, hooks = {}) {
     const place = () => {
       const phone = matchMedia("(max-width: 600px)").matches;
       coach.style.setProperty("--lc-w", `${phone ? 96 : 120}px`);
+      // her shadow is the game's Coach tile's shadow at this size, so as she flies there and shrinks it becomes that one
+      const gw = document.querySelector("#coach .coach-tile")?.getBoundingClientRect().width || 40;
+      coach.style.setProperty("--lc-k", `${(phone ? 96 : 120) / gw}`);
       Object.assign(coach.style, name && phone
         ? { left: `${(innerWidth - 96) / 2}px`, right: "auto", bottom: `${innerHeight - name.getBoundingClientRect().top + 16}px` }
         : { left: "", right: "", bottom: "" });
