@@ -62,6 +62,14 @@ export async function createDice(parent, spot = () => ({ x: innerWidth / 2, y: i
     camera.setViewOffset(w, h, w / 2 - at.x, h / 2 - at.y, w, h);
     camera.updateProjectionMatrix();
   }
+  // (follows the spot while the dice roll: the box around it can still be settling into place)
+  function aim() {
+    const w = innerWidth, h = innerHeight, at = spot();
+    camera.setViewOffset(w, h, w / 2 - at.x, h / 2 - at.y, w, h);
+    camera.updateProjectionMatrix();
+  }
+  // (at rest, they stay on the spot as the page around them changes, until they're picked up)
+  const follow = () => { aim(); renderer.render(scene, camera); raf = requestAnimationFrame(follow); };
   fit();
   addEventListener("resize", fit);
 
@@ -152,9 +160,10 @@ export async function createDice(parent, spot = () => ({ x: innerWidth / 2, y: i
         // a knock each time a die hits the table or another die (one already well past isn't played late)
         while (heard < r.hits.length && r.hits[heard][0] <= f) { const [n, d] = r.hits[heard++]; if (f - n < 18) dieSound(Math.min(0.9, 0.2 + d / 10)); }
         pose(r.rec, f);
+        aim();
         renderer.render(scene, camera);
         if (f < frames) raf = requestAnimationFrame(tick);
-        else resolve(r.top);
+        else { resolve(r.top); raf = requestAnimationFrame(follow); }
       };
       raf = requestAnimationFrame(tick);
     });

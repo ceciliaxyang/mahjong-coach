@@ -944,7 +944,7 @@ function turnHolder() {
 // (the dice start screen, until the roll: on computers the players are shown by name only, no wind circles; on
 // phones the compass circles say You, 1, 2, 3. After the roll the winds and names come in, the dealer's red)
 const diceDealer = (p) => diceSeats === "after" && p === state.dealer;
-let windsIn = false;   // (true for the one render where they come in: each circle turns over, East first)
+let windsIn = false;   // (true for the one render where they come in: each number turns into its wind, East first)
 const windIn = (sw) => (windsIn ? ` wind-in" style="--d:${sw * 110}ms` : "");
 
 function plateHtml(p) {
@@ -977,14 +977,14 @@ function compassHtml() {
     const title = `${name}: ${WIND_EN[sw]} seat${sw === 0 ? ", dealer" : ""}${prefs.showScores ? `, ${pl.score} points` : ""}`;
     return `<span class="plate circle c-${pos[p]} ${on ? "on" : ""} ${thinking ? "thinking" : ""}${windIn(sw)}" title="${title}" role="img" aria-label="${title}">${thinking
       ? `<span class="dots"><i></i><i></i><i></i></span>` : diceSeats === "before" ? `<span class="wind seat-num">${p === 0 ? "You" : p}</span>`
+      : windsIn ? `<span class="glyph-swap"><span class="wind seat-num old">${p === 0 ? "You" : p}</span><span class="wind new">${zh(WINDS[sw])}</span></span>`
       : `<span class="wind">${zh(WINDS[sw])}</span>`}</span>`;
   }).join("");
   // the label names whoever's turn it is (you when nobody's: between hands)
   const who = diceSeats === "after" ? state.dealer : turnHolder() ?? 0;
   const pts = prefs.showScores ? `<span class="pts">${state.players[who].score}</span>` : "";
   // (the dice start screen: no name under the circles until the roll, as they already say who's who)
-  if (diceSeats === "before") return `<div class="compass"><div class="compass-ring">${circles}</div></div>`;
-  return `<div class="compass"><div class="compass-ring">${circles}</div><span class="pname${windsIn ? " name-in" : ""}">${who === 0 ? "You" : state.players[who].name}${pts}</span></div>`;
+  return `<div class="compass"><div class="compass-ring">${circles}</div><span class="pname${windsIn ? " name-in" : ""}${diceSeats === "before" ? " held" : ""}">${who === 0 ? "You" : state.players[who].name}${pts}</span></div>`;
 }
 
 function meldsHtml(pl, size) {
@@ -1163,11 +1163,15 @@ const arrive = (key) => { key = `${state.handNo}:${key}`; return seenInPlay.has(
 function renderBar() {
   const bar = $("bar");
   bar.classList.toggle("dice-bar", !!diceBar);
+  if (!diceBar) bar.classList.remove("dice-first");
   if (diceBar) bar.classList.toggle("solo", !diceBar.say);   // (the dice spot counts as the tile in play)
   // the dice start screen: its words, and Roll the dice, in the white box (the dice land where the tile in play goes)
   if (diceBar) {
+    // (the first step, Roll the dice: a red button)
+    const first = diceSeats === "before" && !!diceBar.btn;
+    bar.classList.toggle("dice-first", first);
     bar.innerHTML = `<div class="act-left"><div class="say">${diceBar.say}</div><div class="inplay"><span class="dice-spot"></span></div></div>
-      <div class="act-right">${diceBar.btn ? `<button type="button" class="btn" data-dice-roll>${diceBar.btn}</button>` : ""}</div>`;
+      <div class="act-right">${diceBar.btn ? `<button type="button" class="btn${first ? " red" : ""}" data-dice-roll>${diceBar.btn}</button>` : ""}</div>`;
     return;
   }
   let say = "", play = "";
