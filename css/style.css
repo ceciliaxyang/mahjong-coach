@@ -127,6 +127,8 @@ p { text-wrap: pretty; }
 }
 .set-row:hover { background: var(--felt); }
 .set-row:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.set-row.set-range { flex-wrap: wrap; cursor: default; }
+.set-range input { width: 100%; accent-color: var(--text); }
 .set-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .set-text b { font-size: 14px; line-height: 18px; font-weight: 500; }
 .set-text small { font-size: 12px; line-height: 16px; color: var(--muted); }
@@ -396,8 +398,7 @@ span.scope { cursor: default; }
   .bar.compact .inplay { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
   /* the Coach tile: as big as a discard while quiet, growing to the size of your tiles when it has something to say */
   :root { --coach-w: calc(var(--lg) * .8); --coach-lift: calc((12px + var(--coach-w) * (1.5 + var(--depth)) + 1px - 48px) / 2); }
-  .coach .coach-tile { --w: var(--coach-w); transition: transform .35s var(--spring); transform-origin: 50% 50%; }
-  .coach.has-note .coach-tile { transform: scale(calc(56 / 43)); }
+  .coach .coach-tile { --w: var(--coach-w); transform-origin: 50% 50%; }
   body .coach { bottom: calc(15px + env(safe-area-inset-bottom)); }
   .fab { bottom: calc(15px + var(--coach-lift) + env(safe-area-inset-bottom)); }
   body .me .me-plate { bottom: calc(15px + var(--coach-lift) + env(safe-area-inset-bottom)); }
@@ -531,6 +532,10 @@ span.scope { cursor: default; }
   color: #262626; font-size: calc(var(--w) * .235); line-height: 1.2; font-weight: 600; white-space: nowrap; letter-spacing: -.1px;
   text-shadow: 0 0 3px #fff, 0 0 2px #fff; }  /* written straight on the tile; a soft white halo keeps it clear of her robe lines */
 .coach-tile { --w: 40px; position: relative; display: block; width: var(--w); height: calc(var(--w) * (1.5 + var(--depth)) + 1px); }
+/* with advice the Coach tile grows (from its corner, so it stays on screen); --coach-grow is set from
+   Settings → Developer while we try sizes */
+.coach .coach-tile { transition: transform .45s var(--spring); transform-origin: 100% 100%; }
+.coach.has-note .coach-tile { transform: scale(var(--coach-grow, 1.6)); }
 .ct-label { display: none; }  /* the tile is just Guanyin now (Figma 2429:33813); "Coach" stays its name for screen readers */
 .ct-body { position: absolute; inset: 0; animation: ctFloat 3.2s ease-in-out infinite; }
 .ct-face, .ct-edge, .ct-rim { position: absolute; left: 0; width: var(--w); height: calc(var(--w) * 1.5); border-radius: calc(var(--w) * .16); }

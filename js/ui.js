@@ -1532,6 +1532,18 @@ $("devAdviceReplayBtn").addEventListener("click", () => {
   dev.advice = false; $("devAdviceBtn").setAttribute("aria-checked", "true"); renderCoach();
   setTimeout(() => { dev.advice = true; renderCoach(); }, 900);
 });
+// how much the Coach tile grows with advice (css --coach-grow), remembered on this device while we try sizes
+const GROW_KEY = "mahjong-coach:dev-grow";
+const setGrow = (v, save) => {
+  document.documentElement.style.setProperty("--coach-grow", v);
+  $("devGrow").value = v; $("devGrowVal").textContent = `${(+v).toFixed(2).replace(/0$/, "")}× her resting size`;
+  if (save) try { localStorage.setItem(GROW_KEY, v); } catch {}
+};
+{ let g = null; try { g = localStorage.getItem(GROW_KEY); } catch {} if (g) setGrow(g, false); }
+$("devGrow").addEventListener("input", (e) => {
+  setGrow(e.target.value, true);
+  if (!dev.advice) { dev.advice = true; $("devAdviceBtn").setAttribute("aria-checked", "true"); renderCoach(); }   // show it grown
+});
 $("devBubbleBtn").addEventListener("click", () => {
   toggleSettings(false);
   showBubble({ id: "dev-sample", bubble: "Keep the 5 Bamboo: it fits two of your runs." });
