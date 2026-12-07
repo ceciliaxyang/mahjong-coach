@@ -631,7 +631,7 @@ export async function introDeal(startNew, hooks = {}) {
   // Versions of the start screen, to try side by side before one becomes the site's (?start=…): the current one
   // (a big pile running off the top, the name and Start new game), and "pile" (a pile in the middle with the Coach
   // tile resting against it, then the name, what the game is, and Start new game)
-  const START = new URLSearchParams(location.search).get("start");
+  const START = hooks.start ?? null;   // (ui.js: only on the preview site)
   let started, pile, words;
   if (START === "tip") {
     // ("tip") the coach's first tip as the start screen: the name, a small hand with the coach pointing out the

@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mahjong Coach: start screens</title>
 <meta name="robots" content="noindex">
+<script>
+  // (the versions are tried on the preview site only: anywhere else this page goes to the game)
+  if (!/localhost|127\.0\.0\.1/.test(location.hostname) && !location.pathname.includes("mahjong-coach-preview")) location.replace("./");
+</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
 <style>
   /* Every version of the start screen side by side (index.html?start=…, js/deal-anim.js), each in a phone- or

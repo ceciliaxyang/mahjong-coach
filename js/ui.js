@@ -5,7 +5,7 @@ import * as St from "./strategy.js";
 import * as Coach from "./coach.js";
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js";
-import { dealAnimation, introDeal } from "./deal-anim.js?v=5";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
+import { dealAnimation, introDeal } from "./deal-anim.js?v=6";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
 import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
@@ -17,8 +17,12 @@ import { tileHtml, backHtml, tileName, WINDS, WIND_EN } from "./tiles.js";
 
 // ?autoplay and ?sandbox are for testing: they save to their own slot so your real game is untouched.
 const QS = new URLSearchParams(location.search);
+// the preview site (or this computer): where the start screen's other versions (?start=…) can be tried; the public site
+// ignores ?start= and always shows its own
+const PREVIEW = /localhost|127\.0\.0\.1/.test(location.hostname) || location.pathname.includes("mahjong-coach-preview");
+const START = PREVIEW ? QS.get("start") : null;
 const dev = { advice: false };   // Developer settings (Settings → Developer): states forced for checking how they look
-const TEST = QS.has("autoplay") || QS.has("sandbox") || QS.has("start");   // (?start=…: trying start screens, js/deal-anim.js)
+const TEST = QS.has("autoplay") || QS.has("sandbox") || START !== null;   // (?start=…: trying start screens, js/deal-anim.js)
 const KEY = TEST ? "mahjong-coach:test" : "mahjong-coach:v1";
 const $ = (id) => document.getElementById(id);
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -38,8 +42,8 @@ setCoachFigure(prefs.coach);  // Li Qingzhao or Grandma on the Coach tile and in
 // specialHands: seven pairs and thirteen orphans also win (off by default: a win is always four sets and a pair)
 RULES.special = prefs.specialHands;
 setLang(prefs.lang);
-const firstVisit = !load() || QS.has("start");  // no saved game: start with the face-down pile and a "Start new game" button (?start=…: every time, on the test save)
-let state = (!QS.has("start") && load()) || G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });   // (?start=…: always a fresh game)
+const firstVisit = !load() || START !== null;  // no saved game: start with the face-down pile and a "Start new game" button (?start=…: every time, on the test save)
+let state = (START === null && load()) || G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });   // (?start=…: always a fresh game)
 state.points = prefs.showScores;  // Scores on = playing with points (a win needs points); off = any complete hand wins
 G.refreshNames(state);
 let notes = [];            // coach notes this session; `snapshot` = state before your move
@@ -184,7 +188,7 @@ function update() {
 /* The guided first hand (a game started from the "tip" start screen): in your first few turns the coach says a
    little more (what a winning hand is, to watch the discards, how to take one), then steps back to her usual
    tips. Her real tips always come first: a guide line waits while one is showing. */
-let guide = QS.get("start") === "tip" ? { hand: null, turns: 0, turnKey: null, said: new Set() } : null;
+let guide = START === "tip" ? { hand: null, turns: 0, turnKey: null, said: new Set() } : null;
 function guideStep() {
   if (!guide || dealing || AUTO) return;
   if (guide.hand === null) guide.hand = state.handNo;
@@ -1613,7 +1617,7 @@ $("undoBtn").addEventListener("click", (e) => { e.stopPropagation(); undo(); });
 $("settingsClose").addEventListener("click", (e) => { e.stopPropagation(); toggleSettings(false); $("settingsBtn").focus(); });
 document.addEventListener("click", (e) => { if (!$("settings").hidden && !e.target.closest(".settings-wrap")) toggleSettings(false); });
 /* Developer settings (index.html #devSettings): on the preview site, locally, or with ?dev */
-if (QS.has("dev") || /localhost|127\.0\.0\.1/.test(location.hostname) || location.pathname.includes("mahjong-coach-preview")) $("devSettings").hidden = false;
+if (QS.has("dev") || PREVIEW) $("devSettings").hidden = false;
 $("devAdviceBtn").addEventListener("click", () => {
   dev.advice = !dev.advice;
   $("devAdviceBtn").setAttribute("aria-checked", String(dev.advice));
@@ -1954,7 +1958,7 @@ if (firstVisit && !AUTO) {
   sh.classList.add("away");
   render();
   requestAnimationFrame(() => requestAnimationFrame(() => { sh.style.transition = ""; }));
-  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), ...diceHooks() }).then(() => { dealing = false; update(); });
+  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), ...diceHooks(), start: START }).then(() => { dealing = false; update(); });
 } else {
   update();
 }
