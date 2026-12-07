@@ -165,7 +165,7 @@ const LQZ = new URL("../img/li-qingzhao/", import.meta.url).href, LQZ_V = 3;
 const LQZ_FRAMES = { portrait: "130 150 300 300", icon: "160 200 190 190", tile: "112 112 320 480" };
 // Grandma: Cecilia's second drawing (2026-12-07, her hand holding her glasses), baked from the same studio (its
 // Grandma switch) in the same 544 x 704 frame
-const GM = new URL("../img/grandma/", import.meta.url).href, GM_V = 2;
+const GM = new URL("../img/grandma/", import.meta.url).href, GM_V = 3;
 const GM_FRAMES = { portrait: "115 160 310 310", icon: "135 200 235 235", tile: "112 112 320 480" };
 function guanyinSvg(cls, viewBox, haloR = 33, haloY = 30, haloK = 1, figureName = who, frame = "portrait") {
   const id = ++uid;

@@ -461,12 +461,38 @@ async function prepare() {
   const BH = LAYERS.find(l => l.behind);
   if (BH) {
     const J = alphas[LAYERS.findIndex(l => l.key === "lines")], gone = LAYERS.map((l, i) => (l.key === "hand" || l.shares === "hand" || (l.extra && l.shares === "blush")) ? i : -1).filter(i => i >= 0);
-    let edge = -1;
+    const edgeAt = new Int32Array(ih).fill(-1); let edge = -1;
     for (let y = BH.behind; y < ih; y++) {
       // the edge only runs down and to the left: below its end, marks further right (her buttons) don't move it back
       for (let x = 0; x < iw; x++) if (J[y * iw + x] > 60) { edge = edge < 0 ? x : Math.min(edge, x); break; }
-      if (edge < 0) continue;
-      for (const i of gone) alphas[i].fill(0, y * iw + edge, (y + 1) * iw);
+      edgeAt[y] = edge;
+    }
+    // holding her glasses, the hand ends up moved with them (and with her head) against her body, so it's cut where
+    // it will be then: its pixel (x, y) lands at (ax + bx·x + cx·y, ay + by·x + cy·y) on the jacket
+    let T = [0, 1, 0, 0, 0, 1];
+    if (ridesSpecs()) {
+      const A = S.advice, rad = Math.PI / 180, ext = (list) => {
+        let x0 = iw, y0 = ih, x1 = 0, y1 = 0;
+        for (const a of list) for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) if (a[y * iw + x] > 20) {
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        return [x0 - 24, y0 - 24, x1 + 24, y1 + 24]; };
+      const fb = ext(alphas.filter((a, i) => !LAYERS[i].extra && !LAYERS[i].wash)), U = (fb[2] - fb[0] + 1) * 100 / S.size;
+      const C = [(fb[0] + fb[2]) / 2, (fb[1] + fb[3]) / 2], fr = ext([alphas[LAYERS.findIndex(l => l.key === "frame")]]);
+      const N = [(fr[0] + fr[2]) / 2, fr[3] - 24], m = A.move ? 1 : 0, hr = S.headRot || 0;
+      const sy = A.specs === "over" ? (A.specsAmt || 0) / 100 * 1.333 * U : 0, sr = -1.5 * rad, tr = (hr + (A.tilt - hr) * m) * rad, r0 = (S.rot || 0) * rad;
+      // the head's own nudge, in the tile's directions, turned into the drawing's
+      const ox = (S.headX || 0) * (1 - m) / 100 * U, oy = ((S.headY || 0) * (1 - m) - A.lift * m) / 100 * 1.333 * U;
+      const dx = ox * Math.cos(r0) + oy * Math.sin(r0), dy = -ox * Math.sin(r0) + oy * Math.cos(r0);
+      const rot = (a, [px, py], [qx, qy], t) => [qx + (px - qx) * Math.cos(a) - (py - qy) * Math.sin(a), qy + (px - qx) * Math.sin(a) + (py - qy) * Math.cos(a)];
+      const f = (x, y) => { const g = rot(sr, [x, y], C); g[1] += sy; const h = rot(tr, g, N); return [h[0] + dx, h[1] + dy]; };
+      const o = f(0, 0), ex = f(1, 0), ey = f(0, 1);
+      T = [o[0], ex[0] - o[0], ey[0] - o[0], o[1], ex[1] - o[1], ey[1] - o[1]];
+    }
+    const H0 = gone.map(i => alphas[i]);
+    for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) {
+      const p = y * iw + x; if (!H0.some(a => a[p])) continue;
+      const qy = Math.round(T[3] + T[4] * x + T[5] * y); if (qy < BH.behind || qy >= ih || edgeAt[qy] < 0) continue;
+      if (T[0] + T[1] * x + T[2] * y >= edgeAt[qy]) for (const a of H0) a[p] = 0;
     }
   }
   // one crop for all layers so they stay registered: the union of the ink, plus a margin
