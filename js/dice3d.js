@@ -12,7 +12,7 @@ const G = 62;     // gravity, strong for the dice's size, so they fall and settl
 
 /* Sets up the canvas in `parent` and loads Three.js and Rapier. Resolves to { throwFrom(seat), clear(), dispose() },
    or null if 3D can't run here (the start screen then rolls without showing the dice). */
-export async function createDice(parent, area = () => ({ left: 0, top: 0, width: innerWidth, height: innerHeight })) {   // area: the part of the screen the dice are thrown on
+export async function createDice(parent, spot = () => ({ x: innerWidth / 2, y: innerHeight / 2 })) {   // spot: where on the screen the dice land
   let THREE, RoundedBoxGeometry, RAPIER;
   try {
     [THREE, { RoundedBoxGeometry }, { default: RAPIER }] = await Promise.all([
@@ -48,17 +48,18 @@ export async function createDice(parent, area = () => ({ left: 0, top: 0, width:
   // looking down on the table, tipped a little so the dice show their sides; far enough back that the middle of the
   // screen holds the dice wherever they land (on phones, the width; on wider screens, the height)
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  // the canvas covers the screen (a die in the air is never cut off); the table is seen at a fixed scale (a die about
+  // 55px across), shifted so the dice land on `spot`
   function fit() {
-    const a = area(), w = a.width, h = a.height, aspect = w / h;
-    Object.assign(canvas.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${w}px`, height: `${h}px` });
+    const w = innerWidth, h = innerHeight, at = spot();
     renderer.setSize(w, h, false);
-    camera.aspect = aspect;
+    camera.aspect = w / h;
     const tan = Math.tan((camera.fov * Math.PI) / 360);
-    const needH = Math.max(3.4 / aspect, h / 110);   // the table's height in view (the dice no more than about 55px across)
-    const dist = needH / 2 / tan;
+    const dist = h / 110 / 2 / tan;   // (110px to the table's unit; a die is half a unit)
     const tilt = 0.32;   // radians from straight down
     camera.position.set(0, dist * Math.cos(tilt), dist * Math.sin(tilt));
     camera.lookAt(0, 0, 0);
+    camera.setViewOffset(w, h, w / 2 - at.x, h / 2 - at.y, w, h);
     camera.updateProjectionMatrix();
   }
   fit();
@@ -114,11 +115,11 @@ export async function createDice(parent, area = () => ({ left: 0, top: 0, width:
         still = bodies.every((b) => { const l = b.linvel(), r = b.angvel(); return Math.hypot(l.x, l.y, l.z) < 0.06 && Math.hypot(r.x, r.y, r.z) < 0.12; }) ? still + 1 : 0;
       }
       w.free();
-      // the whole throw is moved along so the dice end up around the middle
+      // the whole throw is moved along so the dice end up around the middle, in a wide, shallow patch (the box's dice spot)
       const end = rec[rec.length - 1];
       const mx = (end[0][0] + end[1][0] + end[2][0]) / 3, mz = (end[0][2] + end[1][2] + end[2][2]) / 3;
       for (const r of rec) for (const p of r) { p[0] -= mx; p[2] -= mz; }
-      const off = end.reduce((m, p) => m + Math.max(0, Math.abs(p[0]) - 1.1) + Math.max(0, Math.abs(p[2]) - 0.9) + (Math.abs(p[1] - DS / 2) > 0.03 ? 9 : 0), 0) + (still < 6 ? 9 : 0);
+      const off = end.reduce((m, p) => m + Math.max(0, Math.abs(p[0]) - 0.9) + Math.max(0, Math.abs(p[2]) - 0.45) + (Math.abs(p[1] - DS / 2) > 0.03 ? 9 : 0), 0) + (still < 6 ? 9 : 0);
       if (!best || off < best.off) best = { off, rec, hits };
       if (!off) break;
     }
@@ -141,6 +142,7 @@ export async function createDice(parent, area = () => ({ left: 0, top: 0, width:
   function throwFrom(seat) {
     const r = simulate(seat);
     cancelAnimationFrame(raf);
+    fit();   // (aimed at the spot as it is now)
     return new Promise((resolve) => {
       const t0 = performance.now(), frames = r.rec.length - 1, dur = (frames / 120) * 1000;
       let heard = 0;

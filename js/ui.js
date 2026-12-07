@@ -50,6 +50,7 @@ let summarized = null;     // the result the coach has already summed up
 let selected = null;       // tile id raised in your hand
 let extra = [];            // more of the same tile raised with it, to set down four of a kind as a kong
 let dealing = false;       // the shuffle-and-deal animation is playing: nothing else moves
+let diceBar = null;        // the dice start screen's words in the white box: { say, btn }
 /* Sound during play (the user's choice): only your pung, chow or kong (the tiles snapping together: three quick clacks)
    and your Mahjong (a tile set down, then a short rattle, as the hand is laid out). Everything else is silent. */
 // (which version of each: picked on sounds.html while we compare them, kept on this device)
@@ -1148,6 +1149,13 @@ const arrive = (key) => { key = `${state.handNo}:${key}`; return seenInPlay.has(
 
 function renderBar() {
   const bar = $("bar");
+  bar.classList.toggle("dice-bar", !!diceBar);
+  // the dice start screen: its words, and Roll the dice, in the white box (the dice land where the tile in play goes)
+  if (diceBar) {
+    bar.innerHTML = `<div class="act-left"><div class="say">${diceBar.say}</div><div class="inplay"><span class="dice-spot"></span></div></div>
+      <div class="act-right">${diceBar.btn ? `<button type="button" class="btn" data-dice-roll>${diceBar.btn}</button>` : ""}</div>`;
+    return;
+  }
   let say = "", play = "";
   const btns = [];
   if (announce) {
@@ -1866,7 +1874,19 @@ if (firstVisit && !AUTO) {
     G.sortHands(state);
     state.log = [`Hand 1. ${state.players[dealer].name} ${dealer === 0 ? "are" : "is"} East and deals.`];
   };
-  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), holdBack, setDealer }).then(() => { dealing = false; update(); });
+  // (diceAsk: the dice start screen's words in the white box, with a button if it gives one; resolves when it's pressed.
+  // "" keeps the box with no words; null gives it back to the game)
+  const diceAsk = (say, btn = null) => {
+    diceBar = say === null ? null : { say, btn };
+    document.body.classList.toggle("dice-asking", !!diceBar);
+    render();
+    if (!btn) return Promise.resolve();
+    return new Promise((resolve) => {
+      const on = (e) => { if (!e.target.closest("[data-dice-roll]")) return; $("bar").removeEventListener("click", on); resolve(); };
+      $("bar").addEventListener("click", on);
+    });
+  };
+  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), holdBack, setDealer, diceAsk }).then(() => { dealing = false; update(); });
 } else {
   update();
 }

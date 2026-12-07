@@ -1107,21 +1107,16 @@ html, body { transition: background-color .5s ease; }
   .landing-points { margin-top: 22px; font-size: 16px; line-height: 22px; }
 }
 
-/* ("dice" start screen) on the dealt table: Roll the dice, then who is East */
-.dice-canvas { position: fixed; pointer-events: none; }
-.dice-ask { position: fixed; z-index: 2; transform: translate(-50%, -50%); width: min(320px, calc(100vw - 48px)); display: flex; flex-direction: column;
-  align-items: center; gap: 18px; text-align: center; }
-.dice-ask .deal-start { position: static; transform: none; order: 2; }
-.dice-ask p { margin: 0; font-size: 17px; line-height: 24px; color: #5e5b55; text-wrap: balance; }
-.dice-result { position: fixed; transform: translate(-50%, -50%); margin: 0; z-index: 2; display: flex; align-items: center; gap: 12px;
-  width: max-content; max-width: calc(100vw - 48px); padding: 10px 18px 10px 10px; border-radius: 999px; background: rgba(255, 255, 255, .96);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .12); font-size: 16px; line-height: 21px; font-weight: 600; color: var(--text); }
-.dice-east { flex: none; }
-/* phones: in the white sheet, in the space above your hand */
-.dice-ask.in-sheet, .dice-result.in-sheet { position: absolute; left: 50%; top: 42%; }
-.dice-result.in-sheet { background: none; box-shadow: none; padding: 0; }
-.dice-east { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #d7251c; color: #fff;
-  font-family: "LXGW WenKai TC", "Klee One", serif; font-size: 22px; font-weight: 400; }
+/* ("dice" start screen) the dice are thrown in the white box; its words and Roll the dice show there while the rest waits */
+.dice-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+body.dealing.dice-asking #bar > * { opacity: 1; pointer-events: auto; }
+.dice-spot { display: block; width: 200px; height: 150px; }
+/* (stacked, as on phones: the words, the dice, then the button) */
+html body #bar.dice-bar, html body #bar.dice-bar .act-left { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+html body #bar.dice-bar .say { max-width: none; white-space: normal; text-align: center; }
+html body #bar.dice-bar .act-right { justify-content: center; }
+html body #bar.dice-bar .inplay { position: static; transform: none; width: auto; height: auto; }
+@media (min-width: 601px) { .dice-spot { height: 120px; } }
 
 /* Mahjong confetti (js/confetti.js): tiles from your winning hand, above everything, ignoring taps */
 .confetti { position: fixed; inset: 0; z-index: 80; pointer-events: none; overflow: hidden; perspective: 800px; }
