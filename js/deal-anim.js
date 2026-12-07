@@ -766,10 +766,10 @@ export async function introDeal(startNew, hooks = {}) {
   ghosts.forEach((g, i) => g.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: i * 6, fill: "backwards" }));
   // the Coach tile in the bottom right corner, where she lives during the game
   const coach = document.createElement("div");
-  let spin = null;
+  let turned = false;
   if (coach) {
-    // two tiles back to back, the chosen coach in front and the other on the back: every few seconds the tile turns
-    // over in 3D to show the other one, and later turns back, while it keeps bobbing (one shadow under both)
+    // two tiles back to back, the chosen coach in front and the other on the back: each visit shows one of the two at
+    // random (turned over when it's the other one), and she keeps bobbing (one shadow under both)
     coach.className = "landing-coach";
     coach.style.setProperty("--lc-w", `${matchMedia("(max-width: 600px)").matches ? 96 : 120}px`);
     coach.innerHTML = `<span class="coach-tile lc-shadow"><span class="ct-shadow"></span></span><span class="lc-spin">
@@ -780,14 +780,8 @@ export async function introDeal(startNew, hooks = {}) {
     if (name && matchMedia("(max-width: 600px)").matches)
       Object.assign(coach.style, { left: `${(innerWidth - 96) / 2}px`, right: "auto", bottom: `${innerHeight - name.getBoundingClientRect().top + 16}px` });
     coach.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 350, easing: "ease-out", fill: "backwards" });
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const turn = "cubic-bezier(.45, 0, .2, 1.12)";   // (a little past, then settles)
-      spin = coach.querySelector(".lc-spin").animate([
-        { transform: "rotateY(0deg)", offset: 0 }, { transform: "rotateY(0deg)", offset: 0.4, easing: turn },
-        { transform: "rotateY(180deg)", offset: 0.5 }, { transform: "rotateY(180deg)", offset: 0.9, easing: turn },
-        { transform: "rotateY(360deg)", offset: 1 },
-      ], { duration: 9000, delay: 1200, iterations: Infinity });
-    }
+    turned = Math.random() < 0.5;
+    if (turned) coach.querySelector(".lc-spin").style.transform = "rotateY(180deg)";
   }
   // a moment face up, then the pile is turned face down in a wave and hands start mixing it, as at a real table
   const idle = matchMedia("(prefers-reduced-motion: reduce)").matches ? { stop: async () => {} } : (() => {
@@ -809,7 +803,7 @@ export async function introDeal(startNew, hooks = {}) {
   if (coach) {
     // she turns back to the chosen coach (the shorter way round) as she goes
     const sp = coach.querySelector(".lc-spin");
-    if (spin) { const cur = getComputedStyle(sp).transform; spin.cancel(); sp.animate([{ transform: cur }, { transform: "none" }], { duration: 520, easing: "ease-out", fill: "forwards" }); }
+    if (turned) { sp.style.transform = ""; sp.animate([{ transform: "rotateY(180deg)" }, { transform: "rotateY(0deg)" }], { duration: 520, easing: "ease-out", fill: "forwards" }); }
     const from = coach.getBoundingClientRect(), to = document.querySelector("#coach .coach-tile")?.getBoundingClientRect();
     const move = to && to.width ? `translate(${to.left - from.left + (to.width - from.width) / 2}px, ${to.top - from.top + (to.height - from.height) / 2}px) scale(${to.width / from.width})` : "translateY(12px)";
     coach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
