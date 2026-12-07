@@ -611,7 +611,17 @@ const DEPTH = parseFloat(getComputedStyle(document.documentElement).getPropertyV
 function fitLayout() {
   const bar = $("bar"), hand = $("hand"), center = document.querySelector(".center");
   if (!bar || !hand) return;
-  try { fitLayoutInner(bar, hand, center); } finally { markPlateOverTiles(); }
+  try { fitLayoutInner(bar, hand, center); } finally { keepSayClear(bar); markPlateOverTiles(); }
+}
+/* The one-row prompt has the tile in play pinned to its middle: the words on the left wrap before they reach it
+   (a 24px gap), instead of running underneath it. */
+function keepSayClear(bar) {
+  bar.style.removeProperty("--say-max");
+  const say = bar.querySelector(".say"), play = bar.querySelector(".inplay");
+  if (!bar.classList.contains("compact") || !say || !play || getComputedStyle(play).position !== "absolute") return;   // (only where it's pinned to the middle)
+  const p = play.getBoundingClientRect(), s = say.getBoundingClientRect();
+  if (!p.width || !s.width) return;
+  bar.style.setProperty("--say-max", `${Math.max(120, Math.floor(p.left - s.left - 24))}px`);
 }
 /* Desktop: the floating "You" label gets its pill only when it sits over your tiles (or called sets). */
 function markPlateOverTiles() {
@@ -825,8 +835,7 @@ function flyDiscards(boxRects) {
     shadow.animate(shade, opts);
     // touchdown: a clack as loud as the throw was long, and (your own throws, in the app) a light tap
     setTimeout(() => {
-      clack(0, Math.min(0.7, 0.3 + dist / 900));
-      if (from === 0) haptic();
+      if (from === 0) { clack(0, Math.min(0.7, 0.3 + dist / 900)); haptic(); }   // (only your own discard is heard)
       if (badge && badge.isConnected) {  // the count goes up as it lands
         badge.textContent = `×${already + 1}`;
         badge.style.visibility = "";
@@ -1391,7 +1400,7 @@ $("hand").addEventListener("click", (e) => {
     nudge = null;
     haptic();
     render();
-    if (adding) flyToBox(id, from);
+    if (adding) flyToBox(id, from); else placeSound();
     return;
   }
   if (!b || !myTurn()) return;
@@ -1419,16 +1428,20 @@ function seatTileRect(p) {
 
 /* A tile you pick from your hand travels up into the white box (the tile to discard, or one you're adding to a
    call): it lifts off your row in a small arc, growing to the box's size, and settles there. */
+/* Sound during play: only your own moves are heard (the user's choice) — a tile going up into the white box or back
+   into your hand (soft), and your discard landing on the pile (flyDiscards). Opponents play silently. */
+const placeSound = () => clack(0, 0.3);
 function flyToBox(id, from, thrown = false) {
-  if (in3d() || !from?.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const done = () => { if (!thrown) placeSound(); };   // (your pick is heard as it lands; an opponent's throw here is silent)
+  if (in3d() || !from?.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
   const el = document.querySelector(`#bar [data-fly-id="${id}"], #bar [data-unpick="${id}"] .tile`);
-  if (!el) return;
+  if (!el) return done();
   el.classList.remove("arrive");  // this flight replaces its little drop-in
   const to = el.getBoundingClientRect();
-  if (!to.width) return;
+  if (!to.width) return done();
   const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
   const dist = Math.hypot(dx, dy);
-  if (dist < 2) return;
+  if (dist < 2) return done();
   const sc = from.width / to.width;
   const lift = (thrown ? Math.min(60, 12 + dist * 0.14) : Math.min(36, 8 + dist * 0.08)) * rand(0.85, 1.15);
   const turn = rand(2, 5) * (dx > 0 ? 1 : -1);  // leans a little into the direction it's travelling
@@ -1442,7 +1455,7 @@ function flyToBox(id, from, thrown = false) {
   el.style.transformOrigin = "50% 50%";
   const duration = Math.min(thrown ? 560 : 460, 280 + dist * 0.4);
   el.animate(frames, { duration, easing: "linear", fill: "backwards" });
-  if (thrown) setTimeout(() => clack(0, 0.35), duration * 0.9);  // an opponent's throw lands with a clack
+  if (!thrown) setTimeout(placeSound, duration * 0.9);
 }
 
 /* The kong your lifted tiles make: all four of a kind you hold, or one tile that matches a peng you've set down. */
@@ -1455,6 +1468,7 @@ function kongReady(o) {
 }
 /* Put one lifted tile back in your hand. */
 function putBack(id) {
+  placeSound();
   if (extra.includes(id)) extra = extra.filter((x) => x !== id);
   else if (id === selected) selected = extra.length ? extra.shift() : null;
 }
