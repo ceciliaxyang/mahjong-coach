@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mahjong Coach: call and Mahjong sounds</title>
+<meta name="robots" content="noindex">
+<style>
+  /* A page to compare versions of the two sounds heard during play, and pick one for the game on this device */
+  :root { --text: #1c1c1a; --muted: #6f6c66; --bg: #f4f2ec; --card: #fff; --line: #e4e1da; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 48px; background: var(--bg); color: var(--text);
+    font: 16px/22px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 { font: 400 34px/38px "Instrument Serif", Georgia, serif; margin: 0 0 8px; }
+  p.lede { margin: 0 0 24px; color: var(--muted); }
+  h2 { font-size: 17px; line-height: 22px; margin: 28px 0 10px; }
+  .opt { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 8px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+  .opt.chosen { box-shadow: inset 0 0 0 2px var(--text); }
+  .play { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--text); color: #fff; font-size: 16px; cursor: pointer; }
+  .opt b { display: block; font-weight: 600; }
+  .opt span { color: var(--muted); font-size: 14px; line-height: 18px; }
+  .txt { flex: 1; }
+  .use { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: rgba(0, 0, 0, .06); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+  .opt.chosen .use { background: var(--text); color: #fff; }
+  .note { margin-top: 28px; color: var(--muted); font-size: 14px; line-height: 20px; }
+  .note a { color: inherit; }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
+</head>
+<body>
+<main>
+  <h1>Call and Mahjong sounds</h1>
+  <p class="lede">Tap ▶ to hear each one. “Use this” makes the game play it on this phone, so you can try it in a real hand.</p>
+  <h2>Pung, chow or kong</h2>
+  <div id="calls"></div>
+  <h2>Mahjong</h2>
+  <div id="wins"></div>
+  <p class="note">The sounds follow your phone's silent switch: turn it off (ring) to hear them. <a href="./">Back to the game</a></p>
+</main>
+<script type="module">
+  import { setSoundEnabled, CALL_SOUNDS, WIN_SOUNDS } from "./js/sound.js";
+  const DESC = {
+    clacks: "Three quick single-tile clacks",
+    set: "The real recording of a few tiles laid down together",
+    slam: "Several tiles put down at once, firmly",
+    slamset: "A firm slam, then the tiles settling",
+    low: "The slam, slowed down so it sounds heavier",
+    rattle: "A tile, then half a second of mixing",
+    reveal: "Your hand laid down, then a firm slam to finish",
+    pushed: "A slam, then a second of tiles being pushed in",
+    big: "A heavy slam, the set, and a longer rattle that fades",
+  };
+  setSoundEnabled(true);
+  let first = true;
+  // (sound can only start from a tap: the first one anywhere turns it on and loads the recordings)
+  addEventListener("pointerdown", () => setSoundEnabled(true, true), { once: true, capture: true });
+  function list(el, all, key, dflt) {
+    const chosen = () => { try { return localStorage.getItem(key) || dflt; } catch { return dflt; } };
+    const draw = () => {
+      el.innerHTML = Object.entries(all).map(([id, s]) => `<div class="opt${chosen() === id ? " chosen" : ""}">
+        <button type="button" class="play" data-play="${id}" aria-label="Play ${s.name}">▶</button>
+        <div class="txt"><b>${s.name}</b><span>${DESC[id] || ""}</span></div>
+        <button type="button" class="use" data-use="${id}">${chosen() === id ? "In use" : "Use this"}</button></div>`).join("");
+    };
+    el.addEventListener("click", (e) => {
+      const p = e.target.closest("[data-play]"), u = e.target.closest("[data-use]");
+      if (p) { setSoundEnabled(true, true); setTimeout(() => all[p.dataset.play].play(), first ? 700 : 30); first = false; }   // (the first tap waits for the recordings to load)
+      if (u) { try { localStorage.setItem(key, u.dataset.use); } catch { /* not kept */ } draw(); }
+    });
+    draw();
+  }
+  list(document.getElementById("calls"), CALL_SOUNDS, "mahjong-coach:call-sound", "clacks");
+  list(document.getElementById("wins"), WIN_SOUNDS, "mahjong-coach:win-sound", "rattle");
+</script>
+</body>
+</html>

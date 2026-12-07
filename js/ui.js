@@ -6,7 +6,8 @@ import * as Coach from "./coach.js";
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js";
 import { dealAnimation, introDeal } from "./deal-anim.js";
-import { setSoundEnabled, clack, shuffleRattle } from "./sound.js";
+import { setSoundEnabled, clack } from "./sound.js";
+import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
 import { setLang, zh, term, callChar, localize } from "./lang.js";
 import { swipeToClose } from "./swipe.js";
@@ -51,8 +52,10 @@ let extra = [];            // more of the same tile raised with it, to set down 
 let dealing = false;       // the shuffle-and-deal animation is playing: nothing else moves
 /* Sound during play (the user's choice): only your pung, chow or kong (the tiles snapping together: three quick clacks)
    and your Mahjong (a tile set down, then a short rattle, as the hand is laid out). Everything else is silent. */
-const callSound = () => [0, 0.07, 0.15].forEach((t, i) => clack(t, 0.42 - i * 0.05));
-const winSound = () => { clack(0, 0.6); setTimeout(() => shuffleRattle(0.55, 8), 90); };
+// (which version of each: picked on sounds.html while we compare them, kept on this device)
+const soundPick = (key, all, dflt) => { try { const v = localStorage.getItem(key); return all[v] ? v : dflt; } catch { return dflt; } };
+const callSound = () => { const all = Snd.CALL_SOUNDS; if (all) all[soundPick("mahjong-coach:call-sound", all, "clacks")].play(); else clack(0, 0.45); };
+const winSound = () => { const all = Snd.WIN_SOUNDS; if (all) all[soundPick("mahjong-coach:win-sound", all, "rattle")].play(); else clack(0, 0.6); };
 let announce = null;       // a bot just called a peng / chow / kong: shown in the white box until you press Continue
 let epoch = 0;             // bumps to cancel pending bot timers (take-back, new game)
 let pane = { open: false, view: "list", id: null, hint: null, held: false };   // held: she stays large while it's open

@@ -173,3 +173,38 @@ export function die(vol = 0.5) {
   play(buf, from, len, vol, 0.95 + Math.random() * 0.1);
 }
 
+
+/* ── The big moments in play: your pung/chow/kong and your Mahjong ──
+   Each has a few versions to compare (sounds.html); ui.js plays the chosen one. All from the real recordings: SET is
+   a few tiles laid down in a little cluster (about a second), SLAM is several tiles put down at once, firmly. */
+const SET = FEW[1], SLAM = FEW[0];
+// one recording from `from` seconds (its quiet start skipped by default), `len` seconds long (whole if 0) with a fade
+// out of `fade`, `at` seconds from now
+function rec(name, { vol = 0.7, rate = 1, from = null, len = 0, fade = 0.03, at = 0 } = {}) {
+  const buf = bufs[name];
+  if (!buf) return false;
+  const go = () => {
+    const a = audio(); if (!a) return;
+    played++;
+    const t = a.currentTime + 0.005, s = a.createBufferSource(), g = a.createGain();
+    s.buffer = buf; s.playbackRate.value = rate;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.003);
+    if (len) { g.gain.setValueAtTime(vol, t + Math.max(0.004, len - fade)); g.gain.linearRampToValueAtTime(0, t + len); }
+    s.connect(g).connect(a.destination); s.start(t, from ?? buf.lead, len ? len + 0.01 : undefined);
+  };
+  if (at > 0) setTimeout(go, at * 1000); else go();
+  return true;
+}
+export const CALL_SOUNDS = {
+  clacks: { name: "Three clacks (now)", play: () => [0, 0.07, 0.15].forEach((t, i) => clack(t, 0.42 - i * 0.05)) },
+  set: { name: "Set laid down", play: () => rec(SET, { vol: 0.85 }) || clack(0, 0.5) },
+  slam: { name: "Slam", play: () => rec(SLAM, { vol: 0.95 }) || clack(0, 0.6) },
+  slamset: { name: "Slam, then the set settles", play: () => (rec(SLAM, { vol: 0.95 }) && rec(SET, { vol: 0.45, rate: 1.1, at: 0.12 })) || clack(0, 0.6) },
+  low: { name: "Deep slam", play: () => rec(SLAM, { vol: 1, rate: 0.82 }) || clack(0, 0.6) },
+};
+export const WIN_SOUNDS = {
+  rattle: { name: "Tile and a short rattle (now)", play: () => { clack(0, 0.6); setTimeout(() => shuffleRattle(0.55, 8), 90); } },
+  reveal: { name: "Hand laid down, then a slam", play: () => (rec(SET, { vol: 0.8 }) && rec(SLAM, { vol: 1, at: 0.42 })) || clack(0, 0.6) },
+  pushed: { name: "Slam, then the tiles pushed in", play: () => (rec(SLAM, { vol: 1 }) && rec(MIX, { vol: 0.75, from: 2.2, len: 1.3, fade: 0.5, at: 0.18 })) || clack(0, 0.6) },
+  big: { name: "Deep slam, set, and a long rattle", play: () => (rec(SLAM, { vol: 1, rate: 0.85 }) && rec(SET, { vol: 0.5, at: 0.2 }) && rec(MIX, { vol: 0.6, from: 4.8, len: 1.8, fade: 0.9, at: 0.45 })) || clack(0, 0.6) },
+};
