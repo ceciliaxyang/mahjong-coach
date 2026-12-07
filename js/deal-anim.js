@@ -764,7 +764,7 @@ export async function introDeal(startNew, hooks = {}) {
   const kinds = shuffle(Array.from({ length: 136 }, (_, i) => i >> 2));
   const ghosts = pile.slots.map((p, i) => makeGhost(layer, { x: p.x, y: p.y, w: pile.w, rot: p.rot }, faceSvg(kinds[i]), false));
   ghosts.forEach((g, i) => g.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: i * 6, fill: "backwards" }));
-  // the Coach tile in the bottom right corner, where she lives during the game
+  // the Coach tile in the bottom right corner, where she lives during the game (on phones, above the name)
   const coach = document.createElement("div");
   let turned = false;
   if (coach) {
@@ -779,7 +779,20 @@ export async function introDeal(startNew, hooks = {}) {
     const name = words?.find((w) => w.classList?.contains("landing-title"));
     if (name && matchMedia("(max-width: 600px)").matches)
       Object.assign(coach.style, { left: `${(innerWidth - 96) / 2}px`, right: "auto", bottom: `${innerHeight - name.getBoundingClientRect().top + 16}px` });
-    coach.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 350, easing: "ease-out", fill: "backwards" });
+    // she starts as one of the tiles in the face-up pile (the one nearest where she'll stand, in its place, at its size
+    // and angle), then rises out of it to her place; the rest of the pile turns over and is mixed without her
+    const W = matchMedia("(max-width: 600px)").matches ? 96 : 120, r = coach.getBoundingClientRect();
+    const fx = r.left + W / 2, fy = r.top + W * 0.75;   // the middle of her face, where she ends up
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const i = ghosts.reduce((b, g, j) => (Math.hypot(g.x - fx, g.y - fy) < Math.hypot(ghosts[b].x - fx, ghosts[b].y - fy) ? j : b), 0);
+      const [g] = ghosts.splice(i, 1);
+      g.el.remove();
+      coach.style.transformOrigin = `${W / 2}px ${W * 0.75}px`;
+      const inPile = `translate(${g.x - fx}px, ${g.y - fy}px) rotate(${g.rot}deg) scale(${pile.w / W})`;
+      coach.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: i * 6, fill: "backwards" });
+      coach.animate([{ transform: inPile }, { transform: inPile, offset: 0.5, easing: "cubic-bezier(.3, 0, .15, 1)" }, { transform: "none" }],
+        { duration: 1800, fill: "backwards" }).finished.then(() => { coach.style.transformOrigin = ""; });
+    } else coach.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 350, fill: "backwards" });
     turned = Math.random() < 0.5;
     if (turned) coach.querySelector(".lc-spin").style.transform = "rotateY(180deg)";
   }
@@ -787,7 +800,7 @@ export async function introDeal(startNew, hooks = {}) {
   const idle = matchMedia("(prefers-reduced-motion: reduce)").matches ? { stop: async () => {} } : (() => {
     let mixing = null, stopping = false;
     const ready = (async () => {
-      await wait(1300);
+      await wait(1900);   // (after the Coach tile has risen out of the pile)
       await Promise.all(ghosts.map((g, i) => flip(g, "", true, Math.min(i * 6, 360))));
       // hand the tiles back from the flip's animation to their own position, so the mixing can move them
       ghosts.forEach((g) => { setPlace(g); g.el.getAnimations().forEach((a) => a.cancel()); });

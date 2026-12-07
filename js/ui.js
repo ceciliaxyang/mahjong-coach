@@ -5,7 +5,7 @@ import * as St from "./strategy.js";
 import * as Coach from "./coach.js?v=2";   // (bump ?v= when coach.js changes)
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js?v=2";   // (deal-anim.js imports the same URL: one copy, one chosen coach)
-import { dealAnimation, introDeal } from "./deal-anim.js?v=12";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
+import { dealAnimation, introDeal } from "./deal-anim.js?v=13";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
 import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
@@ -212,72 +212,53 @@ function guideStep() {
   else if (myTurn() && guide.turns >= 3 && tell("done", "That's all you need to begin. From here on, I'll speak up when there's a better move.")) guide = null;
 }
 
-/* ("Learn to play", ?start=learn, preview only) For someone who has never played: your hand is laid out in the
-   coach's groups with a line under each (finished sets, your pair, sets one tile short), the white box says which tile
-   she'd throw away and why (that tile outlined), and short lessons come once each, the first time they matter. */
-const LEARN = START === "learn-inline";   // (the first try: teaching in the game itself; ?start=learn is now the walkthrough, js/learn.js)
-let learn = LEARN ? { said: new Set(), sets: null } : null;
-let learnMarks = new Map();   // tile id -> its group in the layout (index, "set" | "pair" | "part")
-let learnSug = null, learnSugKey = "", learnSugCache = null;
+/* ("Learn to play", ?start=learn-inline, preview only) For someone who has never played: the game looks and plays as
+   usual (the white box is never taken over). The teaching happens beside the Coach tile: short lessons in her
+   bubble, once each, the first time they matter, and on each of your moves a line on what she'd do. Tapping her (or
+   her bubble) opens her sheet, where your hand is laid out in groups with a line under each. */
+const LEARN = START === "learn-inline";   // (?start=learn is the walkthrough, js/learn.js)
+let learn = LEARN ? { said: new Set(), sets: null, turn: "" } : null;
 
 function learnStep() {
-  if (!learn || dealing || AUTO || handDown || state.phase === "over") return;
+  if (!learn || dealing || AUTO || handDown || state.phase === "over" || pane.open) return;
   const b = $("bubble");
-  if (!b.hidden) return;   // one thing at a time
-  const tell = (id, text) => {
+  const moveKey = `${state.handNo}:${state.wall.length}:${state.players[0].hand.length}:${state.phase}`;
+  // her line about a move you've since made goes away
+  if (!b.hidden && b.dataset.id === "learn" && b.dataset.key && b.dataset.key !== moveKey) { clearTimeout(bubbleTimer); hideBubble(); }
+  if (!b.hidden) return;   // one thing at a time (her real tips come first)
+  const tell = (id, text, ms = 10000) => {
     if (learn.said.has(id)) return false;
     learn.said.add(id);
-    showBubble({ id: "guide", bubble: text }, 11000);
+    showBubble({ id: "learn", bubble: text }, ms);
     return true;
   };
-  const g = Coach.learnGroups(state);
-  const sets = g.sets.length + state.players[0].melds.length;
+  const sets = Coach.learnGroups(state).sets.length + state.players[0].melds.length;
   const madeSet = learn.sets !== null && sets > learn.sets;
   if (learn.sets === null || myTurn()) learn.sets = sets;
   if (myTurn() && tell("goal", "To win, you need four sets and a pair. A set is three in a row in one suit, like 3-4-5, or three of the same tile.")) return;
-  if (myTurn() && tell("lines", "The lines under your tiles show your sets. Green is a finished set, gold is your pair, and dotted needs one more tile.")) return;
-  if (madeSet && learn.said.has("lines") && tell("set", "You made a new set! Keep it together and build the rest around it.")) return;
+  if (myTurn() && tell("tap", "Tap me any time to see your hand sorted into sets, and what I'd do next.")) return;
+  if (madeSet && tell(`set${sets}`, "You made a new set! Tap me to see it.")) return;
   if (myTurn() && Coach.distance(state) === 0 && tell("ready", "You're one tile away from winning. When it comes, I'll tell you.")) return;
-  if (G.claimPendingFor(state, 0) && !state.claim.options[0].none && tell("claim", "You can take a tile someone throws away when it finishes a set in your hand.")) return;
-  if (!myTurn() && learn.said.has("lines") && state.phase !== "claim") tell("watch", "Now the others take their turns. Watch what they throw away.");
-}
-
-/* Your tiles in the coach's groups, in hand order (Characters, Circles, Bamboo, then winds and dragons), then the
-   spare tiles; learnMarks says which group each tile is in, for the lines under them. */
-function learnOrder(hand) {
-  const g = Coach.learnGroups(state);
-  const pool = hand.slice().sort((a, b) => kindOf(a) - kindOf(b) || a - b);
-  const take = (k) => { const i = pool.findIndex((id) => kindOf(id) === k); return i < 0 ? null : pool.splice(i, 1)[0]; };
-  const groups = [
-    ...g.sets.map((ks) => ({ type: "set", ks })),
-    ...(g.pair !== null ? [{ type: "pair", ks: [g.pair, g.pair] }] : []),
-    ...g.parts.map((pt) => ({ type: "part", ks: pt.tiles })),
-  ].sort((a, b) => Math.min(...a.ks) - Math.min(...b.ks));
-  const ids = [];
-  learnMarks = new Map();
-  groups.forEach((gr, i) => gr.ks.map(take).forEach((id) => { if (id !== null) { ids.push(id); learnMarks.set(id, { g: i, type: gr.type }); } }));
-  return [...ids, ...pool];
-}
-
-/* The line under each group of your tiles (drawn after the layout settles). */
-function drawLearnLines() {
-  const el = $("hand");
-  el.querySelectorAll(".learn-line").forEach((x) => x.remove());
-  if (!LEARN || handDown || el.classList.contains("won") || !prefs.autoSort) return;
-  const spans = new Map();
-  el.querySelectorAll(".tile[data-id]").forEach((t) => {
-    const m = learnMarks.get(+t.dataset.id);
-    if (!m) return;
-    const a = spans.get(m.g) || { type: m.type, l: Infinity, r: -Infinity, b: 0, w: t.offsetWidth };
-    a.l = Math.min(a.l, t.offsetLeft); a.r = Math.max(a.r, t.offsetLeft + t.offsetWidth); a.b = Math.max(a.b, t.offsetTop + t.offsetHeight);
-    spans.set(m.g, a);
-  });
-  for (const a of spans.values()) {
-    const d = document.createElement("span");
-    d.className = `learn-line ${a.type}`;
-    Object.assign(d.style, { left: `${a.l + 3}px`, width: `${Math.max(8, a.r - a.l - 6)}px`, top: `${a.b + a.w * 0.35 + 6}px` });   // (below the tile's green edge, --depth .35 of its width, which hangs past its box)
-    el.append(d);
+  if (!myTurn() && learn.said.has("tap") && state.phase !== "claim" && tell("watch", "Now the others take their turns. Watch what they throw away.")) return;
+  // her line on this move: which tile she'd throw away, or whether she'd take the one just thrown
+  if (learn.turn === moveKey) return;
+  let line = null;
+  if (myTurn() && selected === null && !G.actOptions(state, 0).tsumo?.legal) {
+    const sug = Coach.suggestDiscard(state);
+    if (sug) line = `I'd throw away the ${tileName(sug.k)}. Tap me to see why.`;
+  } else if (G.claimPendingFor(state, 0)) {
+    const o = state.claim.options[0];
+    if (!o.none && !o.win && !state.lastDiscard.robbing) {
+      const pick = Coach.hint(state).pick;
+      line = pick && !/^Let it go/.test(pick.label)
+        ? `I'd take the ${tileName(kindOf(state.lastDiscard.id))}: tap your tiles it makes a set with, then Call.`
+        : `I'd let the ${tileName(kindOf(state.lastDiscard.id))} go. Tap Continue.`;
+    }
   }
+  if (!line) return;
+  learn.turn = moveKey;
+  showBubble({ id: "learn", bubble: line }, 9000);
+  b.dataset.key = moveKey;
 }
 
 /* ---------------- your moves ---------------- */
@@ -817,7 +798,6 @@ function render() {
   renderModal();
   placeSheet();
   fitLayout();
-  drawLearnLines();
   if (in3d()) return in3d().drawn(freshDiscards);
   // an opponent's discard that has just come into the white box (for you to call or let go) is thrown there from
   // their hand; it leaves the box for the pile later, from wherever it then is
@@ -1153,7 +1133,6 @@ function renderPools() {
 // Autosort on: suit and number order, so a drawn tile slots straight into place (the rise animation
 // marks it). Off: your own order, with any new tile (drawn or claimed) added at the right end.
 function handOrder(hand) {
-  if (LEARN && prefs.autoSort && !handDown) return learnOrder(hand);
   const sorted = hand.slice().sort((a, b) => kindOf(a) - kindOf(b) || a - b);
   if (prefs.autoSort) return sorted;
   const kept = myOrder.filter((id) => hand.includes(id));
@@ -1221,21 +1200,10 @@ function renderMe() {
     return;
   }
   el.classList.remove("won");
-  el.classList.toggle("learn", LEARN);
-  // (learn) the tile the coach would throw away, outlined (worked out once per turn)
-  let sugId = null;
-  learnSug = null;
-  if (LEARN && live && !handDown && !G.actOptions(state, 0).tsumo?.legal) {
-    const key = `${state.handNo}:${state.wall.length}:${hand.length}:${pl.melds.length}`;
-    if (key !== learnSugKey) { learnSugKey = key; learnSug = Coach.suggestDiscard(state); learnSug.key = key; }
-    else learnSug = learnSugCache;
-    learnSugCache = learnSug;
-    if (learnSug) sugId = [...ids].reverse().find((id) => kindOf(id) === learnSug.k) ?? null;
-  }
   el.classList.toggle("live", live || picking);
   el.innerHTML = ids.map((id) => tileHtml(kindOf(id), {
     size: "lg", id, button: true,
-    cls: `${id === selected || extra.includes(id) ? "sel" : ""} ${callPick.includes(id) ? "picked" : ""} ${id === drawn && isNew ? "new" : ""} ${handDown ? "back" : ""} ${id === sugId && selected === null ? "suggest" : ""}`,
+    cls: `${id === selected || extra.includes(id) ? "sel" : ""} ${callPick.includes(id) ? "picked" : ""} ${id === drawn && isNew ? "new" : ""} ${handDown ? "back" : ""}`,
   })).join("");
   el.classList.toggle("manual", !prefs.autoSort);
   // a full hand (13 or 14 tiles) lines up with the white box's left and right edges
@@ -1283,8 +1251,6 @@ function renderBar() {
       : state.afterClaim ? "Now discard a tile."
       : justDrew ? `You just drew <b>${tileName(kindOf(state.drawn))}</b>. Tap a tile to pick your discard.`
       : "Your turn. Tap a tile to pick your discard.";
-    // (learn) the coach says which tile she'd throw away, and why
-    if (LEARN && learnSug && selected === null) say = `I'd throw away <b>${tileName(learnSug.k)}</b>.<span class="say-more"> ${learnSug.why}</span>`;
     if (selected !== null) {
       // the tiles you picked show in the tile-in-play spot. Only Discard throws one; tapping a tile puts it back
       play = [selected, ...extra].map((id) => { const k = kindOf(id); return `<button type="button" class="inplay-pick" data-act="putback" data-id="${id}" aria-label="Put ${tileName(k)} back in your hand">${tileHtml(k, { size: "lg", title: false, cls: arrive(`s${id}`) }).replace('<span class="tile', `<span data-fly-id="${id}" class="tile`)}</button>`; }).join("");
@@ -1316,12 +1282,6 @@ function renderBar() {
     const who = state.players[ld.from].name;
     const o = state.claim.options[0];
     say = `<b>${who}</b> ${ld.robbing ? `is adding <b>${tileName(k)}</b> to a kong` : `discarded <b>${tileName(k)}</b>`}.${ld.robbing ? "" : `<span class="say-more"> Continue or add tiles to call it.</span>`}`;
-    if (LEARN && !ld.robbing && !o.win) {
-      // (learn) whether the coach would take it
-      const pick = o.none ? null : Coach.hint(state).pick;
-      const take = pick && !/^Let it go/.test(pick.label);
-      say = `<b>${who}</b> threw away <b>${tileName(k)}</b>.<span class="say-more"> ${o.none ? "It doesn't make a set with your tiles. Tap Continue." : take ? "I'd take it: tap your tiles it makes a set with, then Call." : "I'd let it go. Tap Continue."}</span>`;
-    }
     if (o.win) say = winSay(0, false, ld.from, k);
     // the set you're forming: the discard plus every tile you've lifted, in order (tap one of yours to drop it)
     const set = [{ k, id: null }, ...callPick.map((id) => ({ k: kindOf(id), id }))].sort((a, b) => a.k - b.k || (a.id === null ? -1 : 1));
@@ -1413,6 +1373,7 @@ function showBubble(n, ms = 6000) {
   const b = $("bubble");
   b.textContent = n.bubble;
   b.dataset.id = n.id;
+  delete b.dataset.key;
   b.hidden = false;
   b.style.animation = "none"; void b.offsetWidth; b.style.animation = "";
   clearTimeout(bubbleTimer);
@@ -1430,12 +1391,13 @@ function openNote(id) {
   $("paneBody").scrollTop = 0;  // always open at the top
 }
 function openList() {
+  if (learn) learn.said.add("tap");   // (she needn't say to tap her once you have)
   pane = { ...pane, open: true, view: "list", id: null };
   hideBubble();
   render();
   $("paneBody").scrollTop = 0;  // always open at the top
 }
-function closePane() { pane.open = false; pane.held = false; render(); }
+function closePane() { pane.open = false; pane.held = false; render(); learnStep(); }
 
 /* A call's set in the green box: one row, your own tiles a little see-through, the name of the tile taken under it. */
 function setTilesHtml(set, k) {
@@ -1459,13 +1421,16 @@ function renderPane() {
     if (over && (!state.result || (state.result.type !== "draw" && state.result.winner === 0))) return "";
     const groups = Coach.awayShape(state, skip);
     let gap = 0;
-    const shape = groups ? `<div class="foot-shape" aria-hidden="true">${groups.map((g) => `<span class="fs-tiles">${
+    // (learn) a line under each group: green a finished set, gold the pair, dotted still short of tiles
+    const kind = (g) => (!g.done ? "part" : g.tiles.length === 2 ? "pair" : "set");
+    const shape = groups ? `<div class="foot-shape${LEARN ? " lined" : ""}" aria-hidden="true">${groups.map((g) => `<span class="fs-tiles${LEARN ? ` ${kind(g)}` : ""}">${
       g.tiles.map((k) => (k === null ? `<span class="tile fs empty"><span>${++gap}</span></span>` : tileHtml(k, { size: "fs", title: false }))).join("")}</span>`).join("")}</div>` : "";
     let line = over ? Coach.awayNote(state).replace(/^You're /, "You ended ") : Coach.awayNote(state);
     // at the end of a hand, if you were closer at some point, say how close (Coach Copy v12)
     const best = over && moves.length ? Math.min(...moves.map((m) => m.away)) : null;
     if (best !== null && best >= 0 && best < Coach.distance(state)) line += ` The closest you got during this game was ${best + 1} tile${best === 0 ? "" : "s"} away.`;
-    return `<div class="pane-foot"><p>${line}</p>${shape}</div>`;
+    const key = LEARN && groups ? `<p class="fs-key"><span class="set">A set</span><span class="pair">Your pair</span><span class="part">Needs tiles</span></p>` : "";
+    return `<div class="pane-foot"><p>${line}</p>${shape}${key}</div>`;
   };
   if (pane.view === "note") {
     const n = notes.find((x) => x.id === pane.id);
@@ -1676,7 +1641,9 @@ $("coach").addEventListener("click", () => {
   if (myTurn() || G.claimPendingFor(state, 0)) pane.hint = Coach.hint(state);
   openList();
 });
-$("bubble").addEventListener("click", () => { if ($("bubble").dataset.id === "guide") return hideBubble(); pane.held = $("coach").classList.contains("has-note"); openNote(+$("bubble").dataset.id); });
+$("bubble").addEventListener("click", () => { if ($("bubble").dataset.id === "guide") return hideBubble();
+  if ($("bubble").dataset.id === "learn") { clearTimeout(bubbleTimer); if (myTurn() || G.claimPendingFor(state, 0)) pane.hint = Coach.hint(state); return openList(); }
+  pane.held = $("coach").classList.contains("has-note"); openNote(+$("bubble").dataset.id); });
 $("paneClose").addEventListener("click", closePane);
 // phones: swipe either sheet down to close it
 swipeToClose($("pane"), $("paneBody"), closePane);
