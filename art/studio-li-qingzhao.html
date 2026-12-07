@@ -258,10 +258,13 @@ const GRANDMA2_LAYERS = [
   { key: "chain",    name: "Glasses chain", src: "grandma-draft-2/layer-4.png" },
   { key: "accents",  name: "Lips", from: "frame", boxes: [[888, 772, 968, 842]] },
   { key: "lines",    name: "Jacket", src: "grandma-draft-2/layer-8.png", body: true },
-  // behind: her arm comes from behind her body: below this row (image px) the sleeve is cut away right of the
-  // jacket's left edge, so the jacket's front stays in front of it
-  { key: "hand",     name: "Hand holding her glasses", src: "grandma-draft-2/layer-3.png", extra: true, behind: 1000 },
+  // her arm is in front of her body (its paper hides the jacket behind it); only her hand is under her glasses
+  // (a layer can take behind: <row> to have its arm come from behind the body instead: below that row it's cut
+  // away right of the jacket's left edge)
+  { key: "hand",     name: "Hand holding her glasses", src: "grandma-draft-2/layer-3.png", extra: true },
   { key: "handBlush", shares: "blush", name: "Hand blush", src: "grandma-draft-2/layer-9.png", extra: true, range: [169, 253] },
+  // the jacket wash inside her sleeve travels with her arm (over its paper), in the jacket wash's colour and strength
+  { key: "sleeveWash", shares: "robeWash", name: "Sleeve wash", from: "robeWash", inside: "hand", seal: true, extra: true, wash: true },
   { key: "mask",     shares: "hand", name: "Sleeve paper", extra: true, mask: true },
   { key: "robeWash", name: "Jacket wash", src: "grandma-draft-2/layer-6.png", wash: true, body: true },
   { key: "blush",    name: "Blush", src: "grandma-draft-2/layer-7.png", range: [169, 253] },
@@ -417,7 +420,7 @@ const PAPER = [248, 247, 242];   // the tile face's ivory where the hand sits
 let img2 = null, buf2 = null, paperImg = null, img3 = null, buf3 = null, lensMask = null, lensBox = null;
 const HAS_SPECS = LAYERS.some(l => l.key === "glasses"), rawSpecs = document.createElement("canvas"), rawBody = document.createElement("canvas");
 let img4 = null, buf4 = null;
-let MASK_NOTE = "", W = 0, H = 0, FIG = null, buf = null, img = null, data = [];   // data[i]: per-layer pixel lists and strokes
+let FACE_C = null, FACE_R = 0, MASK_NOTE = "", W = 0, H = 0, FIG = null, buf = null, img = null, data = [];   // data[i]: per-layer pixel lists and strokes
 
 /* ---------- load the sketch: paper-white becomes transparent, ink darkness becomes alpha ---------- */
 async function loadImg(src) { const im = new Image(); im.src = src; await im.decode(); return im; }
@@ -450,7 +453,7 @@ async function prepare() {
   [...LAYERS.entries()].reverse().forEach(([li, l]) => { if (l.from && !l.inside) liftOut(alphas[LAYERS.findIndex(s => s.key === l.from)], alphas[li], l.boxes, iw, ih, l.cuts); });
   // "inside": take what lies within another layer's outline (the flower's shading out of the hair wash)
   LAYERS.forEach((l, li) => { if (!l.inside) return;
-    const sil = silhouette(alphas[LAYERS.findIndex(s => s.key === l.inside)], iw, ih, false), src = alphas[LAYERS.findIndex(s => s.key === l.from)], dst = alphas[li];
+    const sil = silhouette(alphas[LAYERS.findIndex(s => s.key === l.inside)], iw, ih, !!l.seal), src = alphas[LAYERS.findIndex(s => s.key === l.from)], dst = alphas[li];
     for (let p = 0; p < sil.length; p++) if (sil[p] && src[p]) { dst[p] = src[p]; src[p] = 0; } });
   const ML = LAYERS.find(l => l.key === "mask");
   if (ML && (MASK_NOTE === "auto" || !ML.src)) {
@@ -511,6 +514,13 @@ async function prepare() {
   img = ctx.createImageData(W, H); buf = img.data; img2 = ctx.createImageData(W, H); buf2 = img2.data;
   img3 = ctx.createImageData(W, H); buf3 = img3.data; rawSpecs.width = W; rawSpecs.height = H;
   img4 = ctx.createImageData(W, H); buf4 = img4.data; rawBody.width = W; rawBody.height = H;
+  // the middle of her face (in the cropped picture): her face and hair outline is drawn outward from it
+  const fi = LAYERS.findIndex(l => l.key === "features"); FACE_C = null;
+  if (fi >= 0) { let sx = 0, sy = 0, n = 0; const f = alphas[fi];
+    for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) if (f[y * iw + x] > 60) { sx += x; sy += y; n++; }
+    if (n) FACE_C = [sx / n - x0, sy / n - y0];
+    let r = 0; for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) if (f[y * iw + x] > 60) r = Math.max(r, Math.hypot(x - x0 - FACE_C[0], y - y0 - FACE_C[1]));
+    FACE_R = r; }
   data = alphas.map((full, li) => {
     const a = new Uint8Array(W * H);
     for (let y = 0; y < H; y++) a.set(full.subarray((y + y0) * iw + x0, (y + y0) * iw + x0 + W), y * W);
@@ -568,6 +578,18 @@ function silhouette(a, iw, ih, seal = true) {   // seal: close the open bottom (
   const by = y1 - Y0; let lx = w, rx = -1;
   for (let y = Math.max(0, by - 12); y <= by; y++) for (let x = 0; x < w; x++) if (ink[y * w + x]) { if (x < lx) lx = x; if (x > rx) rx = x; }
   if (seal) for (let y = Math.max(0, by - 3); y <= by; y++) for (let x = lx; x <= rx; x++) c[y * w + x] = 1;
+  // and the two sides of a sleeve may end at different heights: join the lowest end on its left to the lowest on its right
+  if (seal) {
+    let L = null, Rt = null; const band = Math.max(0, by - 120); let bl = w, br = -1;
+    for (let y = band; y <= by; y++) for (let x = 0; x < w; x++) if (ink[y * w + x]) { if (x < bl) bl = x; if (x > br) br = x; }
+    const mid = (bl + br) / 2;
+    for (let y = band; y <= by; y++) for (let x = 0; x < w; x++) if (ink[y * w + x]) {
+      if (x < mid) { if (!L || y > L[1] || (y === L[1] && x < L[0])) L = [x, y]; }
+      else if (!Rt || y > Rt[1] || (y === Rt[1] && x > Rt[0])) Rt = [x, y]; }
+    if (L && Rt) { const n = Math.ceil(Math.hypot(Rt[0] - L[0], Rt[1] - L[1]));
+      for (let i = 0; i <= n; i++) { const x = Math.round(L[0] + (Rt[0] - L[0]) * i / n), y = Math.round(L[1] + (Rt[1] - L[1]) * i / n);
+        for (let d = -2; d <= 2; d++) if (y + d >= 0 && y + d < h) c[(y + d) * w + x] = 1; } }
+  }
   // flood the paper from the edges; whatever it doesn't reach is the hand
   const seen = new Uint8Array(w * h), q = new Int32Array(w * h); let t = 0, hd = 0;
   const push = (p) => { if (!c[p] && !seen[p]) { seen[p] = 1; q[t++] = p; } };
@@ -659,10 +681,14 @@ function strokes(a, li) {
     // brush direction: top end first for mostly vertical strokes, left end first for horizontal ones
     const ax = e1 % W, ay = (e1 / W) | 0, bx = e2 % W, by = (e2 / W) | 0;
     const vertical = Math.abs(by - ay) > Math.abs(bx - ax) * .6;
-    const start = vertical ? (ay <= by ? e1 : e2) : (ax <= bx ? e1 : e2);
+    // the face and hair outline starts at its end nearest her face, so her face comes before her hair
+    const near = (e) => Math.hypot(e % W - FACE_C[0], ((e / W) | 0) - FACE_C[1]);
+    const start = LAYERS[li].key === "frame" && FACE_C ? (near(e1) <= near(e2) ? e1 : e2)
+      : vertical ? (ay <= by ? e1 : e2) : (ax <= bx ? e1 : e2);
     bfs.stamp++; bfs(start, dist);
-    let len = 0, top = H; for (const m of members) { if (dist[m] > len) len = dist[m]; const my = (m / W) | 0; if (my < top) top = my; }
-    list.push({ len: Math.max(len, 1), top, left: start % W, startY: (start / W) | 0, size: members.length });
+    let len = 0, top = H, mx = 0, my2 = 0; for (const m of members) { if (dist[m] > len) len = dist[m]; const my = (m / W) | 0; if (my < top) top = my; mx += m % W; my2 += my; }
+    list.push({ len: Math.max(len, 1), top, left: start % W, startY: (start / W) | 0, size: members.length,
+                mid: [mx / members.length, my2 / members.length] });
   }
   // keep only real ink pixels (the dilation was just for connectivity); the full ink is kept for line weight
   const idx = [], al = [], st = [], ds = [];
@@ -730,18 +756,33 @@ function isOn(L) {
 }
 const handShown = () => S.layers.hand.on || adviceHand();
 const extraShown = () => handShown() || S.layers.willow.on;
+// a person is drawn face first, then hair, then body (clothes, arm, the glasses' chain), then the washes
+const HAIR = ["strands", "flower"], BODY = ["lines", "hand", "chain"], WASHES = ["fill", "blush", "robeWash"];
+function drawRank(L) {
+  const def = LAYERS.find(l => l.key === L.key) || {};
+  if (def.wash || WASHES.includes(L.set) || WASHES.includes(L.key)) return 3;
+  if (HAIR.includes(L.set) || HAIR.includes(L.key)) return 1;
+  if (BODY.includes(L.set) || BODY.includes(L.key)) return 2;
+  return 0;
+}
 function plan() {
-  const live = data.filter(L => isOn(L) && !L.mask);
+  const live = data.filter(L => isOn(L) && !L.mask).map((L, i) => [drawRank(L), i, L]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
   const items = [];
   for (const L of live) {
     const cfg = S.layers[L.set];
     if (S.mode === "fade" || cfg.anim === "fade") { items.push({ L, fade: true, weight: 0 }); continue; }
     // reading order: top to bottom in bands, then left to right; specks join their neighbours quickly
+    // (the face and hair outline: nearest her face first)
+    const fromFace = (s) => Math.hypot(s.mid[0] - FACE_C[0], s.mid[1] - FACE_C[1]);
     const order = L.list.map((s, i) => i).sort((i, j) => {
       const A = L.list[i], B = L.list[j], band = 60;
+      if (L.key === "frame" && FACE_C) return fromFace(A) - fromFace(B);
       return Math.round(A.top / band) - Math.round(B.top / band) || A.left - B.left; });
-    for (const i of order) items.push({ L, i, weight: Math.max(8, Math.pow(L.list[i].len, .85)) });
+    // the outline's lines out beyond her eyes, nose and mouth are her hair: drawn after the rest of her face
+    for (const i of order) items.push({ L, i, weight: Math.max(8, Math.pow(L.list[i].len, .85)),
+      rank: L.key === "frame" && FACE_C && fromFace(L.list[i]) > FACE_R * 1.15 ? 1 : drawRank(L) });
   }
+  items.sort((a, b) => (a.fade ? 9 : a.rank) - (b.fade ? 9 : b.rank));   // stable: layer order within a rank
   const t = new Map();
   const strokesOnly = items.filter(x => !x.fade), fades = items.filter(x => x.fade);
   const drawShare = S.mode === "fade" ? 0 : (fades.length ? .78 : 1);
