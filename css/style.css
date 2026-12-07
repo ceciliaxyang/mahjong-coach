@@ -1115,6 +1115,14 @@ body.dealing.dice-asking #bar > * { opacity: 1; pointer-events: auto; }
 @media (max-width: 600px) { html body #bar.dice-bar .inplay { height: auto; } .dice-spot { height: 150px; } }
 /* (phones, before the roll: the words and Roll the dice in the middle of the box; the dice's room goes above and below) */
 @media (max-width: 600px) { html body #bar.dice-bar.dice-first .dice-spot { height: 0; } html body #bar.dice-bar.dice-first { padding-block: 75px; } }
+/* (computers, when the box is stacked: the same, the tile-in-play spot's room (and its 28px gap) split above and below) */
+@media (min-width: 601px) {
+  html body #bar.dice-bar.dice-first:not(.compact) .inplay { display: none; }
+  html body #bar.dice-bar.dice-first:not(.compact) { --half: calc((var(--lg) * (var(--tile-r) + var(--depth)) + 1px + 28px) / 2);
+    padding-top: calc(24px + var(--half)); padding-bottom: calc(32px + var(--half)); }
+}
+/* (one row: before the roll there are no dice in the middle to keep clear of, so the words take the room they need) */
+html body #bar.dice-bar.dice-first.compact .say { max-width: none; }
 /* the words and button fade out as the dice are thrown (their room kept), and the result rises in */
 #bar.dice-leaving :is(.say, .btn) { opacity: 0; transition: opacity .2s ease; }
 #bar.dice-bar .say.out { opacity: 0; }
@@ -1131,7 +1139,7 @@ body.dealing.dice-seated :is(.who, .me-plate, .coach) { opacity: 1; transition: 
 body.dealing.dice-seated .fab { opacity: 1; pointer-events: auto; transition: opacity .4s ease; }
 body.dealing.dice-seated #newBtn { display: none; }
 /* (the players by name only, no wind circles; the dealer's name red after the roll) */
-.who.names-only .plate { display: none; }
+.who.names-only .plate { visibility: hidden; }   /* (its room kept, so nothing moves when it comes in) */
 .who.dice-dealer .pname { color: var(--red); }
 /* after the roll the circles stay put: in each, the number rises away and its wind rises in, East first; the dealer's
    circle warms to red as its wind arrives. On computers, where there were no circles, they fade in. The name under
