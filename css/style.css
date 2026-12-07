@@ -1231,11 +1231,11 @@ html body .bar .say, html body .sheet .bar .say { font-family: "Instrument Serif
 html body .bar .say b, html body .sheet .bar .say b { font-weight: 400; }
 @media (max-width: 600px) { html body .bar .say, html body .sheet .bar .say { font-size: 18px; line-height: 22px; } }
 
-/* The end of a hand: a scrim over the table, under the Coach, her bubble and the controls (New game, Settings, and
-   the prompt with Start new game: on phones the bottom sheet, which stays above it), so she and her summary stand
-   out. It fades in with the end of the hand and out as the next one starts. */
-body::after { content: ""; position: fixed; inset: 0; z-index: 25; background: rgba(28, 28, 26, .32); opacity: 0; visibility: hidden;
-  pointer-events: none; transition: opacity .4s ease, visibility 0s .4s; }
-body.hand-over::after { opacity: 1; visibility: visible; transition: opacity .4s ease; }
-@media (max-width: 600px) { body::after { z-index: 19; } }   /* (phones: under the bottom sheet, which is 20) */
-body.hand-over .felt .bar { position: relative; z-index: 26; }   /* (larger screens: the prompt and its Start new game) */
+/* Phones, the end of a hand: a scrim over the table, under the Coach, her bubble, the buttons (New game, Settings) and
+   the bottom sheet with Start new game, so she and her summary stand out. It fades in with the end of the hand and
+   out as the next one starts. */
+@media (max-width: 600px) {
+  body::after { content: ""; position: fixed; inset: 0; z-index: 19; background: rgba(28, 28, 26, .32); opacity: 0; visibility: hidden;
+    pointer-events: none; transition: opacity .4s ease, visibility 0s .4s; }   /* (the sheet is 20) */
+  body.hand-over::after { opacity: 1; visibility: visible; transition: opacity .4s ease; }
+}
