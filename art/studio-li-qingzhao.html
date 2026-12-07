@@ -267,7 +267,7 @@ const GRANDMA2_LAYERS = [
   { key: "blush",    name: "Blush", src: "grandma-draft-2/layer-7.png", range: [169, 253] },
 ];
 const GRANDMA2_DEFAULTS = {
-  // her pick, 2026-12-06 (first round)
+  // her pick, 2026-12-06 (first round; resting place and advice slide, second)
   layers: { lines: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
             features: { weight: 1.1, weight_frame: .4, on: true, color: "#111111", opacity: 1, anim: "strokes" },
             wrinkles: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
@@ -280,11 +280,11 @@ const GRANDMA2_DEFAULTS = {
             willow: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" } },
   handV2: true,
   effect: "engraved", depth: 5.6, shadow: .4, grain: .15,
-  size: 104, x: 9.3, y: 8.8, rot: 0, headRot: 11.1, headX: 0, headY: 0, clip: true, coachBold: .7,
+  size: 104, x: -1, y: 8.8, rot: 0, headRot: 11.1, headX: 0, headY: 0, clip: true, coachBold: .7,
   mode: "strokes", secs: 6, overlap: .35, soft: 40, loop: false,
   // her finger comes up from below the tile only as she peers over her glasses, and holds them as they slide
   advice: { ...LQZ_DEFAULTS.advice, hand: false, specsHand: true, restDx: 0, restDy: 45, restRot: 0, dx: 0, dy: 0, rot: 0,
-            move: true, tilt: -1.5, lift: .2, rise: 0, specs: "over", specsAmt: 2.7, glint: true, bodyTilt: -.8, shiftX: 0,
+            move: true, tilt: -1.5, lift: .2, rise: 0, specs: "over", specsAmt: 2.7, glint: true, bodyTilt: -.8, shiftX: 9.7,
             secs: 1.4 },   // two beats (her hand comes up, then draws her glasses down): a little longer than Li's
 };
 

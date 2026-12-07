@@ -593,21 +593,21 @@ span.scope { cursor: default; }
 .gma .gm-part { position: absolute; inset: 0; pointer-events: none; }
 .gma .ct-face { overflow: hidden; }
 .gm-body, .gm-head { transition: transform 1.4s ease; }
-.gm-body { transform-origin: 59.3% 95.03%; transform: translate(0%, 0%) rotate(0deg); }   /* about the bottom of the figure */
-.gm-head { transform-origin: 50.2% 67.92%;   /* her neck; first carried by the body's lean (about its bottom), then her own pose */
+.gm-body { transform-origin: 49% 95.03%; transform: translate(0%, 0%) rotate(0deg); }   /* about the bottom of the figure */
+.gm-head { transform-origin: 39.9% 67.92%;   /* her neck; first carried by the body's lean (about its bottom), then her own pose */
   transform: translate(9.1%, 27.11%) rotate(0deg) translate(-9.1%, -27.11%) translate(0%, 0%) rotate(11.1deg); }
 /* her glasses (and the chain's lower part, in her body): they wait for her hand, then slide; going back, they rise first */
-.gm-specs, .gm-specsb { transform-origin: 59.3% 52.25%; transform: translateY(0%) rotate(0deg); transition: transform .7s ease; }
+.gm-specs, .gm-specsb { transform-origin: 49% 52.25%; transform: translateY(0%) rotate(0deg); transition: transform .7s ease; }
 .gm-hand { transform: translateY(40%); opacity: 0; transition: transform .7s ease .7s, opacity .25s linear 1.15s; }
-.coach.has-note .gm-body { transform: translate(0%, 0%) rotate(-.8deg); }
-.coach.has-note .gm-head { transform: translate(9.1%, 27.11%) rotate(-.8deg) translate(-9.1%, -27.11%) translate(0%, -.178%) rotate(-1.5deg); }
+.coach.has-note .gm-body { transform: translate(9.7%, 0%) rotate(-.8deg); }   /* she slides right as she leans in */
+.coach.has-note .gm-head { transform: translate(9.7%, 0%) translate(9.1%, 27.11%) rotate(-.8deg) translate(-9.1%, -27.11%) translate(0%, -.178%) rotate(-1.5deg); }
 .coach.has-note .gm-specs, .coach.has-note .gm-specsb { transform: translateY(2.4%) rotate(-1.5deg); transition: transform .7s ease .7s; }
 .coach.has-note .gm-hand { transform: translateY(0%); opacity: 1; transition: transform .7s ease, opacity .25s linear; }
 /* the glint: a white band across the lenses only (masked by their shape), once, as she settles */
-.gm-glint { position: absolute; left: calc(var(--w) * .1375); top: calc(var(--w) * .5125); width: calc(var(--w) * .2466); height: calc(var(--w) * .1703);
+.gm-glint { position: absolute; left: calc(var(--w) * .0344); top: calc(var(--w) * .5125); width: calc(var(--w) * .2466); height: calc(var(--w) * .1703);
   -webkit-mask-image: var(--lens); mask-image: var(--lens); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   -webkit-mask-size: calc(var(--w) * 1.7) calc(var(--w) * 2.2); mask-size: calc(var(--w) * 1.7) calc(var(--w) * 2.2);
-  -webkit-mask-position: calc(var(--w) * -.4875) calc(var(--w) * -.8625); mask-position: calc(var(--w) * -.4875) calc(var(--w) * -.8625);
+  -webkit-mask-position: calc(var(--w) * -.3844) calc(var(--w) * -.8625); mask-position: calc(var(--w) * -.3844) calc(var(--w) * -.8625);
   background: linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.9) 50%, rgba(255,255,255,0) 62%) no-repeat;
   background-size: 250% 100%; background-position: 100% 0; opacity: 0; pointer-events: none; }
 .coach.has-note .gm-glint { animation: gmGlint .65s ease 1.4s 1 both; }
