@@ -1142,7 +1142,8 @@ body.dealing.dice-seated :is(.who, .me-plate, .coach) { opacity: 1; transition: 
 body.dealing.dice-seated .fab { opacity: 1; pointer-events: auto; transition: opacity .4s ease; }
 body.dealing.dice-seated #newBtn { display: none; }
 /* (the players by name only, no wind circles; the dealer's name red after the roll) */
-.who.names-only .plate { visibility: hidden; }   /* (its room kept, so nothing moves when it comes in) */
+.who.names-only .plate { display: none; }
+.who.names-only { min-height: var(--tag-size); }   /* (the row keeps its height, so the table doesn't move when the circles come in) */
 .who.dice-dealer .pname { color: var(--red); }
 /* after the roll the circles stay put: in each, the number rises away and its wind rises in, East first; the dealer's
    circle warms to red as its wind arrives. On computers, where there were no circles, they fade in. The name under
@@ -1157,9 +1158,11 @@ body.dealing.dice-seated #newBtn { display: none; }
 .plate.wind-in .old { animation: glyph-out .28s ease var(--d, 0ms) both; }
 .plate.wind-in .new { animation: glyph-in .5s var(--spring, ease) calc(var(--d, 0ms) + .12s) both; }
 .compass .plate.wind-in.on { animation: turn-on .35s ease calc(var(--d, 0ms) + .12s) both; }
-.who .plate.wind-in { animation: fade-in .4s ease var(--d, 0ms) both; }
+/* (computers: each circle grows in from nothing beside its name, the name sliding over to make room) */
+@keyframes plate-grow { from { width: 0; margin-inline: -6px; opacity: 0; transform: scale(.4); } to { width: var(--tag-size); margin-inline: 0; opacity: 1; transform: none; } }
+.who .plate.wind-in { animation: plate-grow .55s var(--ease, ease) var(--d, 0ms) both; }
 .compass .pname.held { visibility: hidden; }   /* (before the roll: its room kept, so the sheet doesn't grow when it comes in) */
-.pname.name-in { animation: name-in .45s ease .45s both; }
+.pname.name-in { animation: name-in .45s ease .95s both; }   /* (after the winds) */
 @media (prefers-reduced-motion: reduce) { .plate.wind-in, .plate.wind-in *, .pname.name-in { animation: none; } .plate.wind-in .old { display: none; } }
 .plate .seat-num { font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: -0.2px; }
 /* (otherwise the dice prompt follows the white box's rules: stacked on phones, one row on computers, the dice where the tile in play goes) */

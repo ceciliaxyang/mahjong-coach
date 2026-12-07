@@ -945,7 +945,8 @@ function turnHolder() {
 // phones the compass circles say You, 1, 2, 3. After the roll the winds and names come in, the dealer's red)
 const diceDealer = (p) => diceSeats === "after" && p === state.dealer;
 let windsIn = false;   // (true for the one render where they come in: each number turns into its wind, East first)
-const windIn = (sw) => (windsIn ? ` wind-in" style="--d:${sw * 110}ms` : "");
+// (they start once the result's words have risen in: 450ms, then 110ms apart)
+const windIn = (sw) => (windsIn ? ` wind-in" style="--d:${450 + sw * 110}ms` : "");
 
 function plateHtml(p) {
   const pl = state.players[p];
