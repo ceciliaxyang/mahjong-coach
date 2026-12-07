@@ -399,7 +399,9 @@ span.scope { cursor: default; }
   /* the Coach tile: as big as a discard while quiet, growing to the size of your tiles when it has something to say */
   :root { --coach-w: calc(var(--lg) * .8); --coach-lift: calc((12px + var(--coach-w) * (1.5 + var(--depth)) + 1px - 48px) / 2); }
   .coach .coach-tile { --w: var(--coach-w); transform-origin: 50% 50%; }
+  :root { --coach-tw: var(--coach-w); }
   body .coach { bottom: calc(15px + env(safe-area-inset-bottom)); }
+  body .bubble { bottom: calc(15px + var(--bubble-lift) + env(safe-area-inset-bottom)); }
   .fab { bottom: calc(15px + var(--coach-lift) + env(safe-area-inset-bottom)); }
   body .me .me-plate { bottom: calc(15px + var(--coach-lift) + env(safe-area-inset-bottom)); }
 }
@@ -522,9 +524,12 @@ span.scope { cursor: default; }
 /* Coach: for now just a floating button like New game / Settings, bottom right, with a badge for new notes */
 .coach { position: fixed; right: max(26px, env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); z-index: 30; }
 /* nudged a little left of where each layout puts it, so it doesn't line up with the right player's column of tiles */
-:root { --coach-nudge: 22px; }
+:root { --coach-nudge: 22px; --coach-tw: 40px;
+  /* the speech bubble sits on top of the Coach tile as it is with advice (grown), its corner tucked 10px behind it */
+  --bubble-lift: calc(6px + (var(--coach-tw) * (1.5 + var(--depth)) + 1px) * var(--coach-grow, 1.6) - 10px); }
 @media (max-width: 600px) { :root { --coach-nudge: 14px; } }
-.coach { translate: calc(-1 * var(--coach-nudge)) 0; }
+.coach { translate: calc(-1 * var(--coach-nudge)) 0; z-index: 31; }   /* in front of its bubble */
+.bubble { translate: calc(-1 * var(--coach-nudge) - 6px) 0; }   /* its right edge on the tile's */
 /* The Coach button is just a small floating tile with Guanyin on it (no pill; "Coach me" is its hover tip and
    its name for screen readers). It bobs gently, its shadow on the table shrinking as it rises. With an insight,
    or when hovered with a mouse, a soft gold glow breathes behind it. */
@@ -636,7 +641,7 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
   font-size: 12px; line-height: 22px; font-weight: 600; box-shadow: 0 0 0 2px #fff;
 }
 .bubble {
-  position: fixed; right: max(26px, env(safe-area-inset-right)); bottom: calc(26px + 78px + 8px + env(safe-area-inset-bottom)); z-index: 30;
+  position: fixed; right: max(26px, env(safe-area-inset-right)); bottom: calc(26px + var(--bubble-lift) + env(safe-area-inset-bottom)); z-index: 30;
   max-width: min(280px, calc(100vw - 120px)); padding: 12px 16px; border: 0; border-radius: 20px 20px 6px 20px; color: var(--text);
   /* thick white material: nearly solid white (so tiles passing behind it don't show through the words), a light blur,
      a hairline edge and a soft lift */
@@ -801,7 +806,8 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
   .pane #paneClose { color: var(--text); }
   .coach { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); }
   .coach-tile { --w: 32px; }
-  .bubble { right: 12px; bottom: calc(12px + 64px + 8px + env(safe-area-inset-bottom)); }
+  :root { --coach-tw: 32px; }
+  .bubble { right: 12px; bottom: calc(12px + var(--bubble-lift) + env(safe-area-inset-bottom)); }
 }
 
 /* Modal (results): blurred white backdrop, big rounded card */
@@ -931,7 +937,7 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
   .fab, .coach { bottom: calc(var(--sheet-h, 446px) + 17px); transition: bottom .35s var(--ease); }
   .fab { left: max(10px, env(safe-area-inset-left)); }
   .coach { right: max(10px, env(safe-area-inset-right)); }
-  .bubble { right: 10px; bottom: calc(var(--sheet-h, 446px) + 17px + 64px + 8px); }
+  .bubble { right: max(10px, env(safe-area-inset-right)); bottom: calc(var(--sheet-h, 446px) + 17px + var(--bubble-lift)); transition: bottom .35s var(--ease); }
   /* Sheet dragged down: the discards grow to fill the room it gave up (placeSheet works out the size, as big
      as fits above the buttons) and shrink back when it comes up, in step with the sheet */
   .discards { transition: --dw .35s var(--ease); }
@@ -1163,7 +1169,8 @@ html, body { transition: background-color .5s ease; }
      doesn't read as one of your tiles */
   .coach { right: calc(var(--edge-r) - 6px); bottom: calc(2px + env(safe-area-inset-bottom)); }
   .coach .coach-tile { --w: 52px; }
-  .bubble { right: var(--edge-r); bottom: calc(52px * 1.63 + 22px + env(safe-area-inset-bottom)); }
+  :root { --coach-tw: 52px; }
+  .bubble { right: calc(var(--edge-r) - 6px); bottom: calc(2px + var(--bubble-lift) + env(safe-area-inset-bottom)); }
   /* the coach's card uses the full height of the screen, just left of the Coach */
   .pane { top: calc(10px + env(safe-area-inset-top)); bottom: calc(10px + env(safe-area-inset-bottom)); right: calc(var(--edge-r) + 72px); max-height: none; }
 }
