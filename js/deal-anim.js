@@ -847,7 +847,7 @@ async function diceStart(layer, startNew, hooks) {
   const pressed = ask(LINE, "Roll the dice");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // the dice load while you read (Three.js and the physics); without them your roll just shows its total
-  const diceReady = reduced ? Promise.resolve(null) : import("./dice3d.js").then((m) => m.createDice(layer, spot)).catch(() => null);
+  const diceReady = reduced ? Promise.resolve(null) : import("./dice3d.js?v=2").then((m) => m.createDice(layer, spot)).catch(() => null);
   await pressed;
   const dice = await diceReady;
   ask(LINE);   // (the button goes once it's pressed)
