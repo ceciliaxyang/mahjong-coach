@@ -814,12 +814,19 @@ function flyDiscards(boxRects) {
       if (already > 1) badge.textContent = `×${already}`; else badge.style.visibility = "hidden";
     }
 
+    // Phones: a place in the pile that's under the bottom sheet. The tile flies over the sheet only while it's leaving
+    // it (from the white box); once clear of the sheet's top edge it goes behind the sheet, so it lands under the
+    // sheet's edge rather than on top of it and then vanishing.
+    const sheetTop = PHONE.matches ? $("sheet").getBoundingClientRect().top : Infinity;
+    const hidden = to.bottom + to.width * DEPTH > sheetTop;
+    let behindAt = hidden && sy + src.height / 2 < sheetTop ? 0 : null;   // (an opponent's discard starts clear of it)
     // the flight, sampled into keyframes: forward motion eases off a little; the arc is a parabola
     const N = 22, frames = [], shade = [], total = fly + slide;
     for (let i = 0; i <= N; i++) {
       const u = i / N, f = 1 - Math.pow(1 - u, 1.6), h = 4 * u * (1 - u);
       const x = sx + (lx - sx) * f, y = sy + (ly - sy) * f;
       const s = sc + (1 - sc) * f;
+      if (hidden && behindAt === null && y - lift * h + (to.height / 2 + to.width * DEPTH) * s * (1 + 0.08 * h) < sheetTop) behindAt = u * fly;
       frames.push({ offset: (u * fly) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty - lift * h).toFixed(2)}px) rotate(${(endRot * f + spin * Math.sin(Math.PI * u) * (1 - 0.25 * u)).toFixed(2)}deg) scale(${(s * (1 + 0.08 * h)).toFixed(3)})` });
       shade.push({ offset: (u * fly) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty + lift * h * 0.12).toFixed(2)}px) scale(${(s * (1 + 0.5 * h)).toFixed(3)})`, opacity: (0.9 - 0.65 * h).toFixed(3) });
     }
@@ -832,6 +839,7 @@ function flyDiscards(boxRects) {
       frames.push({ offset: (fly + u * slide) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty).toFixed(2)}px) rotate(${(endRot + wob).toFixed(2)}deg) scale(1)` });
       shade.push({ offset: (fly + u * slide) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty).toFixed(2)}px) scale(1)`, opacity: (0.9 * (1 - u)).toFixed(3) });  // the tile's own shadow takes over
     }
+    if (hidden) setTimeout(() => { ghost.style.zIndex = 19; shadow.style.zIndex = 19; }, behindAt ?? fly / 2);   // (the sheet is 20)
     ghost.style.transformOrigin = "50% 50%";
     const opts = { duration: total, easing: "linear", fill: "both" };
     ghost.animate(frames, opts).finished.then(() => {
