@@ -6,6 +6,7 @@
 import { die as dieSound } from "./sound.js";
 
 const DS = 0.5;   // a die's size (the table's units)
+const PX = 88;    // screen px to the table's unit: a die about 44px across (it was 110, the user wanted them .8x)
 // each number's side of a die, as a direction in the die's own frame (the order of the faces RoundedBoxGeometry draws)
 const AX6 = { 1: [1, 0, 0], 6: [-1, 0, 0], 2: [0, 1, 0], 5: [0, -1, 0], 3: [0, 0, 1], 4: [0, 0, -1] };
 const G = 62;     // gravity, strong for the dice's size, so they fall and settle like real ones on a table
@@ -49,13 +50,13 @@ export async function createDice(parent, spot = () => ({ x: innerWidth / 2, y: i
   // screen holds the dice wherever they land (on phones, the width; on wider screens, the height)
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   // the canvas covers the screen (a die in the air is never cut off); the table is seen at a fixed scale (a die about
-  // 55px across), shifted so the dice land on `spot`
+  // 44px across), shifted so the dice land on `spot`
   function fit() {
     const w = innerWidth, h = innerHeight, at = spot();
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const tan = Math.tan((camera.fov * Math.PI) / 360);
-    const dist = h / 110 / 2 / tan;   // (110px to the table's unit; a die is half a unit)
+    const dist = h / PX / 2 / tan;   // (PX to the table's unit; a die is half a unit)
     const tilt = 0.32;   // radians from straight down
     camera.position.set(0, dist * Math.cos(tilt), dist * Math.sin(tilt));
     camera.lookAt(0, 0, 0);
