@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mahjong Coach: start screens</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
+<style>
+  /* Every version of the start screen side by side (index.html?start=…, js/deal-anim.js), each in a phone- or
+     computer-sized frame, to compare before one becomes the site's. Each frame is the real game on its test save. */
+  :root { --text: #1c1c1a; --muted: #6f6c66; --bg: #e9e6df; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 48px; background: var(--bg); color: var(--text);
+    font: 15px/20px -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; }
+  header { max-width: 1200px; margin: 0 auto 20px; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+  h1 { font: 400 34px/38px "Instrument Serif", Georgia, serif; margin: 0; }
+  .seg { display: inline-flex; padding: 3px; border-radius: 20px; background: rgba(0, 0, 0, .07); }
+  .seg button { height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: none; font: inherit; color: var(--muted); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+  .grid { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
+  figure { margin: 0; width: calc(var(--fw) * var(--k)); display: flex; flex-direction: column; gap: 10px; }
+  /* the frame is the device's size, drawn smaller (--k) so several fit side by side */
+  .screen { width: calc(var(--fw) * var(--k)); height: calc(var(--fh) * var(--k)); border-radius: calc(36px * var(--k) + 4px);
+    overflow: hidden; background: #f4f2ec; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 12px 32px rgba(0, 0, 0, .12); }
+  .screen iframe { width: var(--fw); height: var(--fh); border: 0; transform: scale(var(--k)); transform-origin: 0 0; display: block; }
+  body.computer .screen { border-radius: 10px; }
+  figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  figcaption b { font-weight: 600; }
+  figcaption span { color: var(--muted); flex: 1 0 100%; order: 1; font-size: 13px; line-height: 18px; }
+  figcaption b { flex: 1; }
+  figcaption button, figcaption a { height: 30px; padding: 0 12px; border: 0; border-radius: 15px; background: rgba(0, 0, 0, .07);
+    font: inherit; font-size: 13px; color: var(--text); text-decoration: none; display: inline-flex; align-items: center; cursor: pointer; }
+  /* on a phone itself: one under the other, full width */
+  @media (max-width: 600px) { body:not(.computer) .grid { --k: .86 !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Start screens</h1>
+  <div class="seg" role="group" aria-label="Frame size">
+    <button type="button" data-size="phone" aria-pressed="true">Phone</button>
+    <button type="button" data-size="computer" aria-pressed="false">Computer</button>
+  </div>
+</header>
+<div class="grid" id="grid"></div>
+<script>
+  // the versions (index.html?start=<id>); new ones are added here
+  const VERSIONS = [
+    { id: "current", name: "Current", note: "The site's start screen today" },
+    { id: "pile", name: "Pile and coach", note: "A pile in the middle with the coach, and what the game is" },
+  ];
+  const SIZES = { phone: { w: 390, h: 844, k: .62 }, computer: { w: 1280, h: 800, k: .36 } };
+  const grid = document.getElementById("grid");
+  function draw(size) {
+    const s = SIZES[size];
+    document.body.classList.toggle("computer", size === "computer");
+    grid.style.cssText = `--fw:${s.w}px;--fh:${s.h}px;--k:${s.k}`;
+    grid.innerHTML = VERSIONS.map((v) => `<figure>
+      <div class="screen"><iframe src="./?start=${v.id}" title="${v.name}" loading="lazy"></iframe></div>
+      <figcaption><b>${v.name}</b><span>${v.note}</span>
+        <button type="button" data-replay>Replay</button><a href="./?start=${v.id}" target="_blank" rel="noopener">Open</a></figcaption>
+    </figure>`).join("");
+  }
+  grid.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-replay]")) return;
+    const f = e.target.closest("figure").querySelector("iframe");
+    f.src = f.src;   // from the start again
+  });
+  document.querySelector(".seg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-size]");
+    if (!b) return;
+    document.querySelectorAll("[data-size]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    draw(b.dataset.size);
+  });
+  draw("phone");
+</script>
+</body>
+</html>
