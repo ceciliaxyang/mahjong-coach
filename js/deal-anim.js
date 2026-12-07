@@ -5,7 +5,7 @@
 
 import { clack, shuffleRattle } from "./sound.js";
 import { faceSvg, tileHtml } from "./tiles.js";
-import { coachTileHtml, otherCoach } from "./coach-art.js?v=2";   // (the same URL as ui.js imports)
+import { coachTileHtml } from "./coach-art.js?v=2";   // (the same URL as ui.js imports)
 
 const GHOST_W = 40;  // every flying tile is drawn at this width and scaled to fit where it is or goes
 /* A loose tile's 3D edge (see .deal-layer .tile in style.css) is drawn straight down the screen whatever its
@@ -767,21 +767,25 @@ export async function introDeal(startNew, hooks = {}) {
   ghosts.forEach((g, i) => g.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: i * 6, fill: "backwards" }));
   // the Coach tile in the bottom right corner, where she lives during the game (on phones, above the name)
   const coach = document.createElement("div");
-  let turned = false;
   if (coach) {
-    // two tiles back to back, the chosen coach in front and the other on the back: each visit shows one of the two at
-    // random (turned over when it's the other one), and she keeps bobbing (one shadow under both)
+    // the coach who'll take you through the game (ui.js picks one of the two at random on each visit), bobbing
     coach.className = "landing-coach";
-    coach.style.setProperty("--lc-w", `${matchMedia("(max-width: 600px)").matches ? 96 : 120}px`);
     coach.innerHTML = `<span class="coach-tile lc-shadow"><span class="ct-shadow"></span></span><span class="lc-spin">
-      <span class="lc-side lc-front">${coachTileHtml()}</span><span class="lc-side lc-back">${coachTileHtml(otherCoach())}</span></span>`;
+      <span class="lc-side lc-front">${coachTileHtml()}</span></span>`;
     document.body.append(coach);   // (not in the deal layer: she stays in front of the sheet, the hand and the tiles)
-    // phones: she stands centred just above the name (in the corner she'd cover the words and the button)
+    // phones: she stands centred just above the name (in the corner she'd cover the words and the button); placed
+    // again whenever the window changes size, until the game starts
     const name = words?.find((w) => w.classList?.contains("landing-title"));
-    if (name && matchMedia("(max-width: 600px)").matches)
-      Object.assign(coach.style, { left: `${(innerWidth - 96) / 2}px`, right: "auto", bottom: `${innerHeight - name.getBoundingClientRect().top + 16}px` });
-    turned = Math.random() < 0.5;
-    if (turned) coach.querySelector(".lc-spin").style.transform = "rotateY(180deg)";
+    const place = () => {
+      const phone = matchMedia("(max-width: 600px)").matches;
+      coach.style.setProperty("--lc-w", `${phone ? 96 : 120}px`);
+      Object.assign(coach.style, name && phone
+        ? { left: `${(innerWidth - 96) / 2}px`, right: "auto", bottom: `${innerHeight - name.getBoundingClientRect().top + 16}px` }
+        : { left: "", right: "", bottom: "" });
+    };
+    place();
+    addEventListener("resize", place);
+    started.then(() => removeEventListener("resize", place));
     // she's in her place from the start, floating, and fades in with the pile
     coach.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 350, easing: "ease-out", fill: "backwards" });
   }
@@ -803,9 +807,6 @@ export async function introDeal(startNew, hooks = {}) {
   words.forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => el.remove()));
   // the Coach tile goes to her corner, where she waits for the game (the real one fades in after the deal)
   if (coach) {
-    // she turns back to the chosen coach (the shorter way round) as she goes
-    const sp = coach.querySelector(".lc-spin");
-    if (turned) { sp.style.transform = ""; sp.animate([{ transform: "rotateY(180deg)" }, { transform: "rotateY(0deg)" }], { duration: 520, easing: "ease-out", fill: "forwards" }); }
     coach.style.zIndex = "70";   // (over everything while she flies to her corner)
     const from = coach.getBoundingClientRect(), to = document.querySelector("#coach .coach-tile")?.getBoundingClientRect();
     const move = to && to.width ? `translate(${to.left - from.left + (to.width - from.width) / 2}px, ${to.top - from.top + (to.height - from.height) / 2}px) scale(${to.width / from.width})` : "translateY(12px)";

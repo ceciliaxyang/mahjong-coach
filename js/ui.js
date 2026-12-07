@@ -5,7 +5,7 @@ import * as St from "./strategy.js";
 import * as Coach from "./coach.js?v=3";   // (bump ?v= when coach.js changes)
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js?v=2";   // (deal-anim.js imports the same URL: one copy, one chosen coach)
-import { dealAnimation, introDeal } from "./deal-anim.js?v=17";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
+import { dealAnimation, introDeal } from "./deal-anim.js?v=19";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
 import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
@@ -1800,8 +1800,8 @@ localize(document.body);
 document.querySelectorAll("[data-ico]").forEach((el) => { el.outerHTML = coachIconHtml(el.dataset.ico); });
 document.querySelectorAll("[data-pick]").forEach((el) => { el.innerHTML = coachPickHtml(el.dataset.pick); });
 /* Coach: Li Qingzhao or Grandma. Swaps the drawing on the Coach tile and in the coach panel's header straight away. */
-document.querySelectorAll("[data-coach]").forEach((b) => b.addEventListener("click", () => {
-  prefs.coach = b.dataset.coach;
+function chooseCoach(name) {
+  prefs.coach = name;
   setCoachFigure(prefs.coach);
   Coach.setVoice(prefs.coach);
   savePrefs();
@@ -1809,8 +1809,11 @@ document.querySelectorAll("[data-coach]").forEach((b) => b.addEventListener("cli
   if (tile) tile.outerHTML = coachTileHtml();
   const pav = $("paneAv");
   if (pav && pav.firstChild) pav.outerHTML = coachPortraitHtml().replace('class="coach-portrait"', 'id="paneAv" class="coach-portrait head"');
+  const landing = document.querySelector(".landing-coach .lc-front");   // (chosen in Settings on the start screen)
+  if (landing) landing.innerHTML = coachTileHtml();
   render();
-}));
+}
+document.querySelectorAll("[data-coach]").forEach((b) => b.addEventListener("click", () => chooseCoach(b.dataset.coach)));
 document.querySelectorAll("[data-diff]").forEach((b) => b.addEventListener("click", () => {
   prefs.difficulty = b.dataset.diff;
   savePrefs();
@@ -2013,9 +2016,13 @@ if (firstVisit && !AUTO) {
   // First visit: the tiles wait face down in the middle until you press "Start new game", then get dealt.
   // Phones: the bottom sheet starts fully off screen and only slides up as the tiles are dealt.
   dealing = true;
+  // a coach at random on each visit: the one on the start screen is the one who takes you through the game
+  chooseCoach(Math.random() < 0.5 ? "liqingzhao" : "grandma");
   const sh = $("sheet");
   sh.style.transition = "none";  // start off screen without sliding there
-  sh.classList.add("away");
+  // (phones only: only the phones' deal brings it back, so on a wide window it would stay away if the window is then
+  // made narrow)
+  if (PHONE.matches) sh.classList.add("away");
   render();
   requestAnimationFrame(() => requestAnimationFrame(() => { sh.style.transition = ""; }));
   (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), ...diceHooks(), start: START }).then(() => { dealing = false; update(); });
