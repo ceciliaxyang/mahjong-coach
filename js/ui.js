@@ -2,7 +2,7 @@
 // decisions, and keeps a snapshot before each one so a coach note can "take it back".
 import * as G from "./game.js";
 import * as St from "./strategy.js";
-import * as Coach from "./coach.js?v=3";   // (bump ?v= when coach.js changes)
+import * as Coach from "./coach.js?v=4";   // (bump ?v= when coach.js changes)
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js?v=2";   // (deal-anim.js imports the same URL: one copy, one chosen coach)
 import { dealAnimation, introDeal } from "./deal-anim.js?v=23";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
@@ -238,7 +238,7 @@ function learnStep() {
   if (learn.sets === null || myTurn()) learn.sets = sets;
   if (myTurn() && tell("goal", Coach.say("Let's start with the goal: four sets and a pair. A set is three in a row in one suit, like 3-4-5, or three of the same tile.", "Listen carefully: four sets and a pair. A set is three in a row in one suit, like 3-4-5, or three of the same tile."))) return;
   if (myTurn() && tell("tap", "Tap me any time to see your hand sorted into sets, and what I'd do next.")) return;
-  if (madeSet && tell(`set${sets}`, Coach.say("A new set. Well done! Tap me to see it.", "Hou je, a new set! Gwaai syun, I knew you could do it."))) return;
+  if (madeSet && tell(`set${sets}`, Coach.say("A new set. Well done! Tap me to see it.", "A new set! I knew you could do it."))) return;
   if (myTurn() && Coach.distance(state) === 0 && tell("ready", Coach.say("You're one tile from winning. I'll tell you when it comes.", "One more tile and you've won!"))) return;
   if (!myTurn() && learn.said.has("tap") && state.phase !== "claim" && tell("watch", "Now the others take their turns. Watch what they throw away.")) return;
   // her line on this move: which tile she'd throw away, or whether she'd take the one just thrown

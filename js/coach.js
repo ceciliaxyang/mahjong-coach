@@ -331,7 +331,7 @@ export function summaryNote(state, moves, handNotes, tookBack) {
   return note(state, {
     kind: "summary",
     title: "How you did this hand",
-    bubble: won ? say("You won! Beautifully played. Here's how it went.", "Hou je, you won! Gwaai syun, I'm so proud of you. Let's see how you did it.")
+    bubble: won ? say("You won! Beautifully played. Here's how it went.", "You won! Gwaai syun, I'm proud of you. Let's see how you did it.")
       : share >= 0.8 ? say("A lovely hand, even without the win. Here's how it went.", "Not bad at all! You'll get the next one. Here's how it went.")
       : "Here's how your hand went.",
     html: p.join(""),
@@ -408,7 +408,7 @@ export function reviewAct(before, action) {
     kind: "discard",
     title: `${tileName(best.k)} was the better tile to throw away`,
     bubble: worseShape
-      ? say("That set you back a bit. Tap me and we'll look at it together.", "Aiya, that set you back a step. Come, Grandma will show you.")
+      ? say("That move set you back a bit.", "Aiya, that set you back a step.")
       : say("Another tile would have served you better.", "Not that tile. I'll show you a better one."),
     compare: worseShape
       ? { mine: { k, label: "You threw", sub: toWin(mine.shanten) }, best: { k: best.k, label: "Better", sub: toWin(best.shanten) } }
@@ -732,7 +732,7 @@ export function hint(state) {
     return { title: "Here's what I'd do", pick: { k, label: `Claim a ${call}`, set },
       html: `<p>${closerBy(call, rec.ev.base.shanten - pick.shanten)}${rec.reason === "value" ? " It also earns a point." : ""}</p>` };
   }
-  return { title: "Waiting", html: `<p>It's not your turn yet. I'll speak up if I spot something.</p>` };
+  return { title: "Waiting", html: `<p>${say("It's not your turn yet. I'm right here if you need me.", "Not your turn yet, but Grandma's right here.")}</p>` };
 }
 
 export { isValueTile, handCounts, isSuited, WIND_EN };
