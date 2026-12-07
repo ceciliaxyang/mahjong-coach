@@ -545,7 +545,7 @@ span.scope { cursor: default; }
   --bubble-lift: calc(6px + (var(--coach-tw) * (1.5 + var(--depth)) + 1px) * var(--coach-grow, 1.6) - 10px); }
 @media (max-width: 600px) { :root { --coach-nudge: 14px; } }
 .coach { translate: calc(-1 * var(--coach-nudge)) var(--ride, 0px); z-index: 31; }   /* in front of its bubble */
-.bubble { translate: calc(-1 * var(--coach-nudge) - 6px) var(--ride, 0px); }   /* its right edge on the tile's */
+.bubble { translate: calc(-1 * var(--coach-nudge) - 6px + var(--coach-tw) * (var(--coach-grow, 1.6) - 1) / 2) var(--ride, 0px); }   /* its right edge on the grown tile's */
 .fab { translate: 0 var(--ride, 0px); }   /* (--ride: phones, following the bottom sheet while it's dragged: ui.js) */
 /* The Coach button is just a small floating tile with Guanyin on it (no pill; "Coach me" is its hover tip and
    its name for screen readers). It bobs gently, its shadow on the table shrinking as it rises. With an insight,
@@ -560,7 +560,7 @@ span.scope { cursor: default; }
 .coach-tile { --w: 40px; position: relative; display: block; width: var(--w); height: calc(var(--w) * (1.5 + var(--depth)) + 1px); }
 /* with advice the Coach tile grows (from its corner, so it stays on screen); --coach-grow is set from
    Settings → Developer while we try sizes */
-.coach .coach-tile { transition: transform .45s var(--spring); transform-origin: 100% 100%; }
+.coach .coach-tile { transition: transform .45s var(--spring); transform-origin: 50% 100%; }   /* grows straight up, her middle never moving sideways */
 .coach.has-note .coach-tile { transform: scale(var(--coach-grow, 1.6)); }
 .ct-label { display: none; }  /* the tile is just Guanyin now (Figma 2429:33813); "Coach" stays its name for screen readers */
 .ct-body { position: absolute; inset: 0; animation: ctFloat 3.2s ease-in-out infinite; }
