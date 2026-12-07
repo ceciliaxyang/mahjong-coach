@@ -838,11 +838,12 @@ async function diceStart(layer, startNew, hooks) {
     const r = document.querySelector("#bar .dice-spot")?.getBoundingClientRect();
     // (on phones a little low: the dice stand up from where they lie; on wider screens the box is shallower, with the
     // button close under the dice)
-    const k = matchMedia("(max-width: 600px)").matches ? 0.6 : 0.4;
+    const k = matchMedia("(max-width: 600px)").matches ? 0.6 : 0.45;
     return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height * k } : { x: innerWidth / 2, y: innerHeight / 2 };
   };
   const ask = hooks.diceAsk || (async () => {});
-  const LINE = "Everyone rolls the dice. The highest roll is East, and deals first.";
+  // (the white box's prompt rules: a short first sentence, the second on its own line, names and numbers dark)
+  const LINE = `Everyone rolls the dice.<span class="say-more"> The highest roll is <b>East</b>, and deals first.</span>`;
   const pressed = ask(LINE, "Roll the dice");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // the dice load while you read (Three.js and the physics); without them your roll just shows its total
@@ -867,8 +868,8 @@ async function diceStart(layer, startNew, hooks) {
   if (hooks.setDealer) hooks.setDealer(dealer);
   hooks.setDiceSeats?.("after");   // (the dealer's circle turns red)
   const top = Math.max(...totals);
-  await ask(dealer === 0 ? `You rolled <b>${mine}</b>, the highest${tie ? " (after a tie)" : ""}, so you're <b>East</b> and the dealer.`
-    : `You rolled ${mine}. <b>Player ${dealer}</b> rolled the highest${tie ? " (after a tie)" : `, ${top}`}, and is <b>East</b> and the dealer.`, "Start game");
+  await ask(dealer === 0 ? `You rolled <b>${mine}</b>, the highest${tie ? " after a tie" : ""}.<span class="say-more"> You're <b>East</b>, the dealer.</span>`
+    : `You rolled <b>${mine}</b>.<span class="say-more"> <b>Player ${dealer}</b> ${tie ? "won the tie" : `rolled <b>${top}</b>`} and is <b>East</b>, the dealer.</span>`, "Start game");
   // Start game: the dice are picked up and your tiles turn over
   ask("");
   hooks.setDiceSeats?.(null);   // the winds take over

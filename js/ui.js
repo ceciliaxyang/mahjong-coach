@@ -1159,6 +1159,7 @@ const arrive = (key) => { key = `${state.handNo}:${key}`; return seenInPlay.has(
 function renderBar() {
   const bar = $("bar");
   bar.classList.toggle("dice-bar", !!diceBar);
+  if (diceBar) bar.classList.toggle("solo", !diceBar.say);   // (the dice spot counts as the tile in play)
   // the dice start screen: its words, and Roll the dice, in the white box (the dice land where the tile in play goes)
   if (diceBar) {
     bar.innerHTML = `<div class="act-left"><div class="say">${diceBar.say}</div><div class="inplay"><span class="dice-spot"></span></div></div>
