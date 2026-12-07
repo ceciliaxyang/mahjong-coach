@@ -32,7 +32,7 @@ const PREFS = TEST ? "mahjong-coach:test-prefs" : "mahjong-coach:prefs";
 const savedPrefs = loadPrefs();
 if (!savedPrefs.langChosen) delete savedPrefs.lang;
 if (!savedPrefs.soundChosen) delete savedPrefs.sound;   // (sound starts on everywhere, as in Mahjong Setup; on an iPhone it still follows the silent switch. A saved choice counts only if the Sound switch itself was tapped)
-const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: true, noFlowers: true, specialHands: false, lang: "cantonese", coach: "liqingzhao", rollDealer: false, ...savedPrefs };
+const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: true, noFlowers: true, specialHands: false, lang: "cantonese", coach: "liqingzhao", rollDealer: true, ...savedPrefs };
 if (prefs.coach === "guanyin") prefs.coach = "liqingzhao";   // Li Qingzhao replaced Guanyin as the coach
 setCoachFigure(prefs.coach);  // Li Qingzhao or Grandma on the Coach tile and in the coach panel
 // specialHands: seven pairs and thirteen orphans also win (off by default: a win is always four sets and a pair)
