@@ -778,7 +778,7 @@ export async function introDeal(startNew, hooks = {}) {
     // phones: she stands centred just above the name (in the corner she'd cover the words and the button)
     const name = words?.find((w) => w.classList?.contains("landing-title"));
     if (name && matchMedia("(max-width: 600px)").matches)
-      Object.assign(coach.style, { left: `${(innerWidth - 96) / 2}px`, right: "auto", bottom: `${innerHeight - name.getBoundingClientRect().top + 4}px` });
+      Object.assign(coach.style, { left: `${(innerWidth - 96) / 2}px`, right: "auto", bottom: `${innerHeight - name.getBoundingClientRect().top + 16}px` });
     coach.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 350, easing: "ease-out", fill: "backwards" });
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const turn = "cubic-bezier(.45, 0, .2, 1.12)";   // (a little past, then settles)
