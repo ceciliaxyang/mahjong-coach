@@ -5,7 +5,7 @@ import * as St from "./strategy.js";
 import * as Coach from "./coach.js";
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js";
-import { dealAnimation, introDeal } from "./deal-anim.js?v=3";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
+import { dealAnimation, introDeal } from "./deal-anim.js?v=4";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
 import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
@@ -1173,7 +1173,7 @@ function renderBar() {
     const first = diceSeats === "before" && !!btn;
     bar.classList.toggle("dice-first", first);
     bar.classList.remove("dice-leaving");
-    bar.innerHTML = `<div class="act-left"><div class="say${out ? " out" : ""}${enter ? " rise-in" : ""}">${say}</div><div class="inplay"><span class="dice-spot"></span></div></div>
+    bar.innerHTML = `<div class="act-left"><div class="say${out ? " out" : ""}${enter ? " rise-in" : ""}"><span>${say}</span></div><div class="inplay"><span class="dice-spot"></span></div></div>
       <div class="act-right">${btn ? `<button type="button" class="btn${first ? " red" : ""}${enter ? " rise-in" : ""}" data-dice-roll>${btn}</button>`
         : held ? `<button type="button" class="btn red held" tabindex="-1" aria-hidden="true">${held}</button>` : ""}</div>`;
     return;

@@ -843,7 +843,7 @@ async function diceStart(layer, startNew, hooks) {
   };
   const ask = hooks.diceAsk || (async () => {});
   // (the white box's prompt rules: a short first sentence, the second on its own line, names and numbers dark)
-  const LINE = `<b>Everyone rolls the dice to determine who goes first.</b><span class="say-more"> The highest roll is <b>East</b> and deals first.</span>`;
+  const LINE = `<b>Everyone rolls the dice to determine who goes first.</b>`;
   const pressed = ask(LINE, "Roll the dice");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // the dice load while you read (Three.js and the physics); without them your roll just shows its total

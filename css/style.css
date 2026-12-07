@@ -1125,6 +1125,9 @@ body.dealing.dice-asking #bar > * { opacity: 1; pointer-events: auto; }
 html body #bar.dice-bar.dice-first.compact .say { max-width: none; }
 /* the words and button fade out as the dice are thrown (their room kept), and the result rises in */
 #bar.dice-leaving :is(.say, .btn) { opacity: 0; transition: opacity .2s ease; }
+/* (two lines of room in every step, a single line centred in it, so the box keeps its height) */
+html body #bar.dice-bar .say { display: flex; flex-direction: column; justify-content: center; min-height: 56px; }
+@media (max-width: 600px) { html body #bar.dice-bar .say { min-height: 44px; } }
 #bar.dice-bar .say.out { opacity: 0; }
 #bar.dice-bar .btn.held { visibility: hidden; }
 @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
