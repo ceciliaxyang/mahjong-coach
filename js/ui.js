@@ -51,7 +51,7 @@ let extra = [];            // more of the same tile raised with it, to set down 
 let dealing = false;       // the shuffle-and-deal animation is playing: nothing else moves
 let announce = null;       // a bot just called a peng / chow / kong: shown in the white box until you press Continue
 let epoch = 0;             // bumps to cancel pending bot timers (take-back, new game)
-let pane = { open: false, view: "list", id: null, hint: null };
+let pane = { open: false, view: "list", id: null, hint: null, held: false };   // held: she stays large while it's open
 let bubbleTimer = 0;
 let lastDrawn = null;
 let nudge = null;          // { id, html }: why a call you tried isn't possible (cleared on the next discard)
@@ -1219,7 +1219,8 @@ function renderCoach() {
   if (av) av.outerHTML = coachTileHtml();  // first render: draw the floating Coach tile
   // a new note flips the coach to the red seal (instead of a number badge)
   const u = unread();
-  c.classList.toggle("has-note", u > 0 || dev.advice);
+  // opened while she had advice, she stays large until the sheet closes, then shrinks back
+  c.classList.toggle("has-note", u > 0 || dev.advice || (pane.open && pane.held));
   $("coach").setAttribute("aria-label", u ? `Coach: ${u} new note${u > 1 ? "s" : ""}` : "Open coach");
 }
 
@@ -1249,7 +1250,7 @@ function openList() {
   render();
   $("paneBody").scrollTop = 0;  // always open at the top
 }
-function closePane() { pane.open = false; render(); }
+function closePane() { pane.open = false; pane.held = false; render(); }
 
 /* A call's set in the green box: one row, your own tiles a little see-through, the name of the tile taken under it. */
 function setTilesHtml(set, k) {
@@ -1484,13 +1485,14 @@ $("bar").addEventListener("click", (e) => {
 
 $("coach").addEventListener("click", () => {
   if (pane.open) return closePane();
+  pane.held = $("coach").classList.contains("has-note");   // she had advice: she stays large while you read it
   const fresh = notes.filter((n) => !n.read);
   if (fresh.length) return openNote(fresh[fresh.length - 1].id);  // the coach has something new to say: that first
   // otherwise, on your move, "Coach me" means you want help: answer straight away, as "What would you do?" does
   if (myTurn() || G.claimPendingFor(state, 0)) pane.hint = Coach.hint(state);
   openList();
 });
-$("bubble").addEventListener("click", () => openNote(+$("bubble").dataset.id));
+$("bubble").addEventListener("click", () => { pane.held = $("coach").classList.contains("has-note"); openNote(+$("bubble").dataset.id); });
 $("paneClose").addEventListener("click", closePane);
 // phones: swipe either sheet down to close it
 swipeToClose($("pane"), $("paneBody"), closePane);
