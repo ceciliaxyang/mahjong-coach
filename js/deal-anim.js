@@ -771,10 +771,14 @@ export async function introDeal(startNew, hooks = {}) {
     // two tiles back to back, the chosen coach in front and the other on the back: every few seconds the tile turns
     // over in 3D to show the other one, and later turns back, while it keeps bobbing (one shadow under both)
     coach.className = "landing-coach";
-    coach.style.setProperty("--lc-w", `${matchMedia("(max-width: 600px)").matches ? 48 : 60}px`);
+    coach.style.setProperty("--lc-w", `${matchMedia("(max-width: 600px)").matches ? 96 : 120}px`);
     coach.innerHTML = `<span class="coach-tile lc-shadow"><span class="ct-shadow"></span></span><span class="lc-spin">
       <span class="lc-side lc-front">${coachTileHtml()}</span><span class="lc-side lc-back">${coachTileHtml(otherCoach())}</span></span>`;
     layer.append(coach);
+    // phones: she stands centred just above the name (in the corner she'd cover the words and the button)
+    const name = words?.find((w) => w.classList?.contains("landing-title"));
+    if (name && matchMedia("(max-width: 600px)").matches)
+      Object.assign(coach.style, { left: `${(innerWidth - 96) / 2}px`, right: "auto", bottom: `${innerHeight - name.getBoundingClientRect().top + 4}px` });
     coach.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 350, easing: "ease-out", fill: "backwards" });
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const turn = "cubic-bezier(.45, 0, .2, 1.12)";   // (a little past, then settles)

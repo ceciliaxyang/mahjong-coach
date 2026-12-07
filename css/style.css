@@ -1087,7 +1087,7 @@ html, body { transition: background-color .5s ease; }
 .landing-coach { position: absolute; z-index: 2; pointer-events: none; right: calc(max(26px, env(safe-area-inset-right)) + var(--coach-nudge, 22px) + 6px);
   bottom: calc(32px + env(safe-area-inset-bottom)); }
 @media (max-width: 600px) { .landing-coach { right: calc(max(10px, env(safe-area-inset-right)) + var(--coach-nudge, 14px) + 6px); bottom: calc(24px + env(safe-area-inset-bottom)); } }
-.landing-coach .coach-tile { --w: var(--lc-w, 72px); }
+.landing-coach .coach-tile { --w: var(--lc-w, 144px); }
 /* its two sides (deal-anim.js): turning over in 3D, each hidden while it faces away; the back's lean is mirrored so it
    leans the same way once turned. The shadow lies under both and doesn't turn. */
 .landing-coach { perspective: 420px; }
