@@ -1114,7 +1114,10 @@ body.dealing.dice-asking #bar > * { opacity: 1; pointer-events: auto; }
 /* your tiles face down until Start game (no face showing through) */
 #hand .tile.back > * { visibility: hidden; }
 /* once the dice have said who is East, the seats and winds show (the rest waits for Start game) */
-body.dealing.dice-seated :is(.who, .me-plate, .coach) { opacity: 1; transition: opacity .4s ease; }   /* (the coach in her corner from the start too) */
+body.dealing.dice-seated :is(.who, .me-plate, .coach) { opacity: 1; transition: opacity .4s ease; }
+/* (and Settings, without New game, which the dice screen already is) */
+body.dealing.dice-seated .fab { opacity: 1; pointer-events: auto; transition: opacity .4s ease; }
+body.dealing.dice-seated #newBtn { display: none; }   /* (the coach in her corner from the start too) */
 /* (the players by name only, no wind circles; the dealer's name red after the roll) */
 .who.names-only .plate { display: none; }
 .who.dice-dealer .pname { color: var(--red); }
