@@ -248,6 +248,13 @@ export function coachPortraitHtml() {
   return `<div class="coach-portrait" aria-hidden="true">${guanyinSvg("gy", "10 0 60 60", 33, 32, 0.45)}</div>`;
 }
 
+/* Her drawing at rest, for her tile in the Coach choice in Settings (the picture spans the tile's frame and more;
+   css .coach-opt-tile places it). */
+export function coachPickHtml(name) {
+  const [base, v] = name === "grandma" ? [GM, GM_V] : [LQZ, LQZ_V];
+  return `<img src="${base}fig.png?v=${v}" alt="" draggable="false">`;
+}
+
 /* A small round head-and-shoulders icon of either coach (whichever is chosen), for the Coach choice in Settings. */
 export function coachIconHtml(name) {
   return `<span class="coach-ico" aria-hidden="true">${guanyinSvg("gy", "23 15 34 34", 0, 30, 1, name, "icon")}</span>`;

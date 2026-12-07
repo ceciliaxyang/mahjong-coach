@@ -175,6 +175,21 @@ p { text-wrap: pretty; }
 .set-static .set-text b { white-space: nowrap; }
 .set-static .seg button { padding: 6px 10px; }
 .set-toggle { gap: 12px; }
+/* the Coach choice: each coach as a tile, like the ones in your hand, with her drawing; the chosen one is lifted
+   (like a selected tile) with her name bold, the other one rests faded */
+.coach-pick { display: flex; justify-content: center; gap: 28px; width: 100%; padding: 8px 0 2px; }
+.coach-opt { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px; border: 0; background: none;
+  font: inherit; font-size: 13px; line-height: 16px; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.coach-opt-tile { --w: 58px; overflow: hidden; transition: transform .3s var(--spring), box-shadow .3s ease; }
+.coach-opt-tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;   /* a faint edge over her drawing, so the face stands off the white sheet */
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+.coach-opt-tile img { position: absolute; left: -35%; top: -23.333%; width: 170%; height: 146.667%; max-width: none; pointer-events: none; user-select: none; }
+.coach-opt[aria-checked="true"] { color: var(--text); font-weight: 600; }
+.coach-opt .coach-opt-tile { opacity: .55; filter: saturate(.6); transition: transform .3s var(--spring), box-shadow .3s ease, opacity .25s ease, filter .25s ease; }
+.coach-opt[aria-checked="true"] .coach-opt-tile { opacity: 1; filter: none; transform: translateY(-8px);
+  box-shadow: inset 0 0 0 1px var(--tm-face-hairline), var(--sides), 0 16px 24px rgba(0, 0, 0, .2); }
+@media (hover: hover) { .coach-opt[aria-checked="false"]:hover .coach-opt-tile { opacity: .8; transform: translateY(-3px); } }
+.coach-opt:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 12px; }
 .fab .settings { top: auto; bottom: calc(100% + 8px); left: 0; right: auto; transform-origin: bottom left; overflow-y: auto; overscroll-behavior: contain; }
 .scopes { display: flex; gap: 8px; flex-wrap: wrap; }
 .scope {

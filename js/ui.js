@@ -4,7 +4,7 @@ import * as G from "./game.js";
 import * as St from "./strategy.js";
 import * as Coach from "./coach.js";
 import { kindOf, isSuited, RULES } from "./engine.js";
-import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml } from "./coach-art.js";
+import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js";
 import { dealAnimation, introDeal } from "./deal-anim.js";
 import { setSoundEnabled, clack } from "./sound.js";
 import { tileConfetti } from "./confetti.js";
@@ -1644,6 +1644,7 @@ new MutationObserver((list) => {
 localize(document.body);
 // each Coach choice in Settings shows that coach's face
 document.querySelectorAll("[data-ico]").forEach((el) => { el.outerHTML = coachIconHtml(el.dataset.ico); });
+document.querySelectorAll("[data-pick]").forEach((el) => { el.innerHTML = coachPickHtml(el.dataset.pick); });
 /* Coach: Li Qingzhao or Grandma. Swaps the drawing on the Coach tile and in the coach panel's header straight away. */
 document.querySelectorAll("[data-coach]").forEach((b) => b.addEventListener("click", () => {
   prefs.coach = b.dataset.coach;
