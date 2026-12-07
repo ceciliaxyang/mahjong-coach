@@ -674,7 +674,8 @@ export async function introDeal(startNew, hooks = {}) {
     Object.assign(tipCoach.style, { left: `${r.left}px`, top: `${r.top}px`, right: "auto", bottom: "auto", position: "fixed" });
     tipCoach.style.setProperty("--lc-w", `${r.width}px`);
     tipCoach.append(coachEl);
-    layer.append(tipCoach);
+    tipCoach.style.zIndex = "70";   // (over everything while she flies to her corner)
+    document.body.append(tipCoach);
     intro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => intro.remove());
     const to = document.querySelector("#coach .coach-tile")?.getBoundingClientRect();
     const move = to && to.width ? `translate(${to.left - r.left + (to.width - r.width) / 2}px, ${to.top - r.top + (to.height - r.height) / 2}px) scale(${to.width / r.width})` : "translateY(12px)";
@@ -774,7 +775,7 @@ export async function introDeal(startNew, hooks = {}) {
     coach.style.setProperty("--lc-w", `${matchMedia("(max-width: 600px)").matches ? 96 : 120}px`);
     coach.innerHTML = `<span class="coach-tile lc-shadow"><span class="ct-shadow"></span></span><span class="lc-spin">
       <span class="lc-side lc-front">${coachTileHtml()}</span><span class="lc-side lc-back">${coachTileHtml(otherCoach())}</span></span>`;
-    layer.append(coach);
+    document.body.append(coach);   // (not in the deal layer: she stays in front of the sheet, the hand and the tiles)
     // phones: she stands centred just above the name (in the corner she'd cover the words and the button)
     const name = words?.find((w) => w.classList?.contains("landing-title"));
     if (name && matchMedia("(max-width: 600px)").matches)
@@ -817,6 +818,7 @@ export async function introDeal(startNew, hooks = {}) {
     // she turns back to the chosen coach (the shorter way round) as she goes
     const sp = coach.querySelector(".lc-spin");
     if (turned) { sp.style.transform = ""; sp.animate([{ transform: "rotateY(180deg)" }, { transform: "rotateY(0deg)" }], { duration: 520, easing: "ease-out", fill: "forwards" }); }
+    coach.style.zIndex = "70";   // (over everything while she flies to her corner)
     const from = coach.getBoundingClientRect(), to = document.querySelector("#coach .coach-tile")?.getBoundingClientRect();
     const move = to && to.width ? `translate(${to.left - from.left + (to.width - from.width) / 2}px, ${to.top - from.top + (to.height - from.height) / 2}px) scale(${to.width / from.width})` : "translateY(12px)";
     coach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
