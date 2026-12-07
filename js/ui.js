@@ -5,7 +5,7 @@ import * as St from "./strategy.js";
 import * as Coach from "./coach.js";
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js";
-import { dealAnimation, introDeal } from "./deal-anim.js?v=4";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
+import { dealAnimation, introDeal } from "./deal-anim.js?v=5";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
 import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
@@ -32,7 +32,7 @@ const PREFS = TEST ? "mahjong-coach:test-prefs" : "mahjong-coach:prefs";
 const savedPrefs = loadPrefs();
 if (!savedPrefs.langChosen) delete savedPrefs.lang;
 if (!savedPrefs.soundChosen) delete savedPrefs.sound;   // (sound starts on everywhere, as in Mahjong Setup; on an iPhone it still follows the silent switch. A saved choice counts only if the Sound switch itself was tapped)
-const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: true, noFlowers: true, specialHands: false, lang: "cantonese", coach: "liqingzhao", ...savedPrefs };
+const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: true, noFlowers: true, specialHands: false, lang: "cantonese", coach: "liqingzhao", rollDealer: false, ...savedPrefs };
 if (prefs.coach === "guanyin") prefs.coach = "liqingzhao";   // Li Qingzhao replaced Guanyin as the coach
 setCoachFigure(prefs.coach);  // Li Qingzhao or Grandma on the Coach tile and in the coach panel
 // specialHands: seven pairs and thirteen orphans also win (off by default: a win is always four sets and a pair)
@@ -904,6 +904,7 @@ function renderSettings() {
   $("sortBtn").setAttribute("aria-checked", String(prefs.autoSort));
   $("scoresBtn").setAttribute("aria-checked", String(prefs.showScores));
   $("flowersBtn").setAttribute("aria-checked", String(!prefs.noFlowers));  // on = playing with flowers
+  $("dealerBtn").setAttribute("aria-checked", String(!!prefs.rollDealer));
   $("specialBtn").setAttribute("aria-checked", String(prefs.specialHands));
   $("soundBtn").setAttribute("aria-checked", String(prefs.sound));
   setSoundEnabled(prefs.sound);
@@ -1772,6 +1773,11 @@ $("startOverBtn").addEventListener("click", () => {
   try { localStorage.removeItem(KEY); } catch { /* storage unavailable */ }
   location.reload();
 });
+$("dealerBtn").addEventListener("click", () => {
+  prefs.rollDealer = !prefs.rollDealer;   // takes effect from the next new game
+  savePrefs();
+  render();
+});
 $("specialBtn").addEventListener("click", () => {
   prefs.specialHands = !prefs.specialHands;
   RULES.special = prefs.specialHands;  // the rule follows straight away: the Win button and the coach update now
@@ -1833,6 +1839,59 @@ async function startNextHand() {
   update();
 }
 
+/* The dice step ("Determine dealer" in Settings, or ?start=dice): the hooks deal-anim.js uses to play it in the real
+   game's table and white box. useDice says whether a new game starts with it (read when the deal happens, so switching
+   it on from the start screen counts). */
+// (setDealer: the dice start screen rolled for who is East and deals first)
+// (the dice start screen: everyone holds 13 tiles until the dice say who is East, who then takes a 14th from the wall)
+const holdBack = () => { const h = state.players[state.dealer].hand; state.wall.unshift(h.splice(Math.floor(Math.random() * h.length), 1)[0]); };
+const setDealer = (dealer) => {
+  Object.assign(state, { dealer, roundStartDealer: dealer, current: dealer });
+  state.players[dealer].hand.push(state.wall.shift());
+  G.sortHands(state);
+  state.log = [`Hand 1. ${state.players[dealer].name} ${dealer === 0 ? "are" : "is"} East and deals.`];
+};
+// (diceAsk: the dice start screen's words in the white box, with a button if it gives one; resolves when it's pressed.
+// "" keeps the box with no words; null gives it back to the game)
+// Roll the dice: the words and button fade out as the dice come in (their room kept, so nothing moves), and the
+// result then rises in, with Start game
+const diceAsk = (say, btn = null) => {
+  const prev = diceBar;
+  const out = !!(prev?.out && prev.say === say && !btn);
+  diceBar = say === null ? null : { say, btn, out, held: out ? prev.held : null, enter: !!(prev?.out && !out && say) };
+  document.body.classList.toggle("dice-asking", !!diceBar);
+  render();
+  if (diceBar?.enter) setTimeout(() => { if (diceBar) diceBar.enter = false; }, 0);   // (it rises in once, not on every render)
+  if (!btn) return Promise.resolve();
+  return new Promise((resolve) => {
+    const on = (e) => {
+      if (!e.target.closest("[data-dice-roll]")) return;
+      $("bar").removeEventListener("click", on);
+      if (diceSeats !== "before" || !diceBar) return resolve();
+      diceBar.out = true; diceBar.held = diceBar.btn;
+      $("bar").classList.add("dice-leaving");
+      setTimeout(resolve, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220);
+    };
+    $("bar").addEventListener("click", on);
+  });
+};
+// (your tiles face down until the game starts, then turned over one after another, left to right)
+const handFaceDown = () => { handDown = true; };
+const setDiceSeats = (v) => { diceSeats = v; windsIn = v === "after"; try { render(); } finally { windsIn = false; } };
+const flipHand = async () => {
+  const tiles = [...$("hand").querySelectorAll(".tile")];
+  await Promise.all(tiles.map(async (t, i) => {
+    await t.animate([{ transform: "none" }, { transform: "scaleX(0)" }], { duration: 130, delay: i * 45, easing: "ease-in", fill: "forwards" }).finished;
+    t.classList.remove("back");
+    await t.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 150, easing: "ease-out", fill: "forwards" }).finished;
+  }));
+  handDown = false;
+  tiles.forEach((t) => t.getAnimations().forEach((a) => a.cancel()));
+};
+function diceHooks() {
+  return { holdBack, setDealer, diceAsk, handFaceDown, flipHand, setDiceSeats, useDice: () => !!prefs.rollDealer };
+}
+
 /* A new game plays the shuffle-and-deal transition first (see deal-anim.js); the bots wait until it's done. */
 async function newGame() {
   if (dealing) return;
@@ -1854,7 +1913,7 @@ async function newGame() {
     resetSheetHeight();
     render();
     save();
-  }, dealHooks());
+  }, { ...dealHooks(), ...diceHooks() });   // ("Determine dealer" on: the dice step follows the deal)
   dealing = false;
   update();
 }
@@ -1895,53 +1954,7 @@ if (firstVisit && !AUTO) {
   sh.classList.add("away");
   render();
   requestAnimationFrame(() => requestAnimationFrame(() => { sh.style.transition = ""; }));
-  // (setDealer: the dice start screen rolled for who is East and deals first)
-  // (the dice start screen: everyone holds 13 tiles until the dice say who is East, who then takes a 14th from the wall)
-  const holdBack = () => { const h = state.players[state.dealer].hand; state.wall.unshift(h.splice(Math.floor(Math.random() * h.length), 1)[0]); };
-  const setDealer = (dealer) => {
-    Object.assign(state, { dealer, roundStartDealer: dealer, current: dealer });
-    state.players[dealer].hand.push(state.wall.shift());
-    G.sortHands(state);
-    state.log = [`Hand 1. ${state.players[dealer].name} ${dealer === 0 ? "are" : "is"} East and deals.`];
-  };
-  // (diceAsk: the dice start screen's words in the white box, with a button if it gives one; resolves when it's pressed.
-  // "" keeps the box with no words; null gives it back to the game)
-  // Roll the dice: the words and button fade out as the dice come in (their room kept, so nothing moves), and the
-  // result then rises in, with Start game
-  const diceAsk = (say, btn = null) => {
-    const prev = diceBar;
-    const out = !!(prev?.out && prev.say === say && !btn);
-    diceBar = say === null ? null : { say, btn, out, held: out ? prev.held : null, enter: !!(prev?.out && !out && say) };
-    document.body.classList.toggle("dice-asking", !!diceBar);
-    render();
-    if (diceBar?.enter) setTimeout(() => { if (diceBar) diceBar.enter = false; }, 0);   // (it rises in once, not on every render)
-    if (!btn) return Promise.resolve();
-    return new Promise((resolve) => {
-      const on = (e) => {
-        if (!e.target.closest("[data-dice-roll]")) return;
-        $("bar").removeEventListener("click", on);
-        if (diceSeats !== "before" || !diceBar) return resolve();
-        diceBar.out = true; diceBar.held = diceBar.btn;
-        $("bar").classList.add("dice-leaving");
-        setTimeout(resolve, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220);
-      };
-      $("bar").addEventListener("click", on);
-    });
-  };
-  // (your tiles face down until the game starts, then turned over one after another, left to right)
-  const handFaceDown = () => { handDown = true; };
-  const setDiceSeats = (v) => { diceSeats = v; windsIn = v === "after"; try { render(); } finally { windsIn = false; } };
-  const flipHand = async () => {
-    const tiles = [...$("hand").querySelectorAll(".tile")];
-    await Promise.all(tiles.map(async (t, i) => {
-      await t.animate([{ transform: "none" }, { transform: "scaleX(0)" }], { duration: 130, delay: i * 45, easing: "ease-in", fill: "forwards" }).finished;
-      t.classList.remove("back");
-      await t.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 150, easing: "ease-out", fill: "forwards" }).finished;
-    }));
-    handDown = false;
-    tiles.forEach((t) => t.getAnimations().forEach((a) => a.cancel()));
-  };
-  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), holdBack, setDealer, diceAsk, handFaceDown, flipHand, setDiceSeats }).then(() => { dealing = false; update(); });
+  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), ...diceHooks() }).then(() => { dealing = false; update(); });
 } else {
   update();
 }

@@ -1138,6 +1138,11 @@ html body #bar.dice-bar .say { display: flex; flex-direction: column; justify-co
 #hand .tile.back > * { visibility: hidden; }
 /* once the dice have said who is East, the seats and winds show (the rest waits for Start game) */
 body.dealing.dice-seated :is(.who, .me-plate, .coach) { opacity: 1; transition: opacity .4s ease; } /* (the coach in her corner from the start too) */
+/* the start screen: Settings is there from the start (New game waits for the game) */
+body.dealing.landing .fab { opacity: 1; pointer-events: auto; }
+body.landing #newBtn { display: none; }
+/* (phones: in the bottom-left corner, as on computers: there's no sheet yet for it to sit on) */
+@media (max-width: 600px) { body.landing .fab { bottom: calc(16px + env(safe-area-inset-bottom)); } }
 /* (and Settings, without New game, which the dice screen already is) */
 body.dealing.dice-seated .fab { opacity: 1; pointer-events: auto; transition: opacity .4s ease; }
 body.dealing.dice-seated #newBtn { display: none; }

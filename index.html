@@ -41,7 +41,7 @@
   "rapier": "./js/lib/rapier.es.js"
 } }
 </script>
-<link rel="stylesheet" href="css/style.css?v=79">
+<link rel="stylesheet" href="css/style.css?v=81">
 </head>
 <body>
 <script>
@@ -136,6 +136,9 @@
                 <button type="button" class="set-row set-toggle" id="specialBtn" role="switch" aria-checked="false" title="Seven pairs and thirteen orphans also win. Off: a win is always four sets and a pair">
                   <svg class="set-icon lg" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.25"><rect x="2.125" y="4.625" width="9" height="12.75" rx="1.75"/><path d="M2.125 14.375h9"/><circle cx="6.625" cy="9.25" r="1.5"/><path d="M8.875 4.625V4.375c0-.966.784-1.75 1.75-1.75h5.5c.966 0 1.75.784 1.75 1.75v9.25c0 .966-.784 1.75-1.75 1.75h-4.75"/><path d="M11.125 12.375h6.75"/></svg><span class="set-text"><b>Special hands</b><small>Win with 7 pairs or 13 orphans</small></span><span class="switch" aria-hidden="true"></span>
                 </button>
+                <button type="button" class="set-row set-toggle" id="dealerBtn" role="switch" aria-checked="false" title="A new game starts with everyone rolling the dice: the highest roll is East and deals first. Off: you are East">
+                  <svg class="set-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.75" y="1.75" width="12.5" height="12.5" rx="3" stroke="currentColor" stroke-width="1.3"/><circle cx="5.25" cy="5.25" r="1.1" fill="currentColor"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/><circle cx="10.75" cy="10.75" r="1.1" fill="currentColor"/></svg><span class="set-text"><b>Determine dealer</b><small>Roll the dice for who goes first</small></span><span class="switch" aria-hidden="true"></span>
+                </button>
               </div>
               <!-- Start over: the game from the very beginning, the start screen first (your settings stay) -->
               <hr class="set-sep">
@@ -177,6 +180,6 @@
     <div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div>
   </div>
 
-  <script type="module" src="js/ui.js?v=31"></script>   <!-- (bump with each ui.js change, so phones get it at once) -->
+  <script type="module" src="js/ui.js?v=32"></script>   <!-- (bump with each ui.js change, so phones get it at once) -->
 </body>
 </html>

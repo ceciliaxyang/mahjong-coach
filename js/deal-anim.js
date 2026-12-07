@@ -523,7 +523,9 @@ function newLayer() {
    hand, everything left over onto the wall), your tiles turn face up, then the real table takes over. */
 async function dealFromPile(layer, ghosts, pile, startNew, hooks) {
   const body = document.body;
+  const dice = !!hooks.useDice?.();   // ("Determine dealer" on: everyone is dealt 13, face down, then the dice)
   startNew();
+  if (dice) diceSetup(hooks);
   await frame();
   if (hooks.beforeDeal) await hooks.beforeDeal();
   // phones: the sheet is still below the screen, so tiles headed into it aim for where it will be once it's up
@@ -557,6 +559,7 @@ async function dealFromPile(layer, ghosts, pile, startNew, hooks) {
   await Promise.all(targets.map((t, i) => (mine.has(t) && !t.classList.contains("back") ? flip(ghosts[i], t.innerHTML, false, i % 14 * 25) : null)));
   body.classList.remove("dealing-hide", "table-ready");
   layer.remove();
+  if (dice) { body.classList.add("dice-seated"); return diceRoll(newLayer(), hooks); }
   body.classList.add("undealing");  // buttons and labels fade back in, last
   body.classList.remove("dealing", "coach-here");
   setTimeout(() => body.classList.remove("undealing"), 450);
@@ -564,7 +567,10 @@ async function dealFromPile(layer, ghosts, pile, startNew, hooks) {
 
 /* New game: clear the table, gather every tile into the swirl, flip it face down, then deal. */
 export async function dealAnimation(startNew, hooks = {}) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { startNew(); return; }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (hooks.useDice?.()) { document.body.classList.add("dealing"); return diceStart(newLayer(), startNew, hooks); }
+    startNew(); return;
+  }
   const body = document.body;
   const layer = newLayer();
   // your own tiles (in the phone's sheet) get a layer above the sheet, so they can leave it as it goes down;
@@ -780,6 +786,7 @@ export async function introDeal(startNew, hooks = {}) {
   }
   body.classList.remove("landing");
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (hooks.useDice?.()) return diceStart(layer, startNew, hooks);
     startNew();
     if (hooks.afterLand) await hooks.afterLand();
     layer.remove();
@@ -803,6 +810,7 @@ function coachArrived(el) {
 async function dealNewPile(layer, startNew, hooks) {
   const body = document.body;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (hooks.useDice?.()) return diceStart(layer, startNew, hooks);
     startNew();
     if (hooks.afterLand) await hooks.afterLand();
     layer.remove();
@@ -823,13 +831,25 @@ async function dealNewPile(layer, startNew, hooks) {
 async function diceStart(layer, startNew, hooks) {
   const body = document.body;
   body.classList.remove("landing", "dealing-hide");   // (the table shows; only the winds, names and buttons wait)
-  if (hooks.holdBack) hooks.holdBack();   // everyone holds 13 until East is known
-  if (hooks.handFaceDown) hooks.handFaceDown();
-  // the four players show from the start, their circles saying You, 1, 2, 3 (the winds come once the game starts)
-  hooks.setDiceSeats?.("before");
-  body.classList.add("dice-seated");
   startNew();
+  diceSetup(hooks);
+  body.classList.add("dice-seated");
   if (hooks.afterLand) await hooks.afterLand();   // phones: your hand's sheet comes up
+  return diceRoll(layer, hooks);
+}
+
+/* (the new game's hands, before the dice: everyone holds 13 until East is known, yours face down, and the players
+   are shown by name (computers) or as You, 1, 2, 3 (phones) rather than by wind) */
+function diceSetup(hooks) {
+  if (hooks.holdBack) hooks.holdBack();
+  if (hooks.handFaceDown) hooks.handFaceDown();
+  hooks.setDiceSeats?.("before");
+}
+
+/* The dice: the words and Roll the dice in the white box, your throw, the others' rolls out of sight, who is East, and
+   Start game, which turns your tiles over and starts the game. */
+async function diceRoll(layer, hooks) {
+  const body = document.body;
   // the words and the button are in the white box, as during play (hooks.diceAsk, ui.js); the dice are thrown in it
   // too (above the sheet on phones, and taps go through to the button)
   Object.assign(layer.style, { zIndex: 25, pointerEvents: "none" });
@@ -882,6 +902,6 @@ async function diceStart(layer, startNew, hooks) {
   ask(null);   // (the box goes back to the game)
   // the rest (buttons, the coach) comes in
   body.classList.add("undealing");
-  body.classList.remove("dealing", "dice-seated");
+  body.classList.remove("dealing", "dice-seated", "coach-here");
   setTimeout(() => body.classList.remove("undealing"), 450);
 }
