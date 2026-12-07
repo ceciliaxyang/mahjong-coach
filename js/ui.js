@@ -6,7 +6,7 @@ import * as Coach from "./coach.js";
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js";
 import { dealAnimation, introDeal } from "./deal-anim.js";
-import { setSoundEnabled, clack } from "./sound.js";
+import { setSoundEnabled, clack, shuffleRattle } from "./sound.js";
 import { tileConfetti } from "./confetti.js";
 import { setLang, zh, term, callChar, localize } from "./lang.js";
 import { swipeToClose } from "./swipe.js";
@@ -49,6 +49,16 @@ let summarized = null;     // the result the coach has already summed up
 let selected = null;       // tile id raised in your hand
 let extra = [];            // more of the same tile raised with it, to set down four of a kind as a kong
 let dealing = false;       // the shuffle-and-deal animation is playing: nothing else moves
+/* Sound during play: only your own moves are heard (the user's choice) — a tile going up into the white box or back
+   into your hand (soft), your discard landing on the pile (flyDiscards), your draw, calls and Mahjong. Opponents play
+   silently. */
+const placeSound = () => clack(0, 0.3);
+// also yours: a tile from the wall (very soft), a pung, chow or kong (the tiles snapping together: three quick
+// clacks) and Mahjong (a tile set down, then a short rattle, as the hand is laid out)
+let heardDraw = null;
+const drawSound = () => clack(0, 0.2);
+const callSound = () => [0, 0.07, 0.15].forEach((t, i) => clack(t, 0.42 - i * 0.05));
+const winSound = () => { clack(0, 0.6); setTimeout(() => shuffleRattle(0.55, 8), 90); };
 let announce = null;       // a bot just called a peng / chow / kong: shown in the white box until you press Continue
 let epoch = 0;             // bumps to cancel pending bot timers (take-back, new game)
 let pane = { open: false, view: "list", id: null, hint: null, held: false };   // held: she stays large while it's open
@@ -179,6 +189,7 @@ function act(action) {
   remember(before, action.type !== "tsumo");
   const n = Coach.reviewAct(before, action);
   haptic(action.type === "tsumo" ? "win" : "firm");
+  if (action.type === "tsumo") winSound(); else if (action.type === "kong") callSound();
   if (action.type === "discard") {
     G.discard(state, 0, action.id);
     moves.push({ type: "discard", ok: !n, away: Coach.distance(state) });
@@ -214,6 +225,7 @@ function claim(resp) {
   nudge = null;
   callPick = [];
   if (resp.type !== "pass") haptic(resp.type === "win" ? "win" : "firm");
+  if (resp.type === "win") winSound(); else if (resp.type !== "pass") callSound();
   G.respond(state, 0, resp);
   // a real choice (you could have taken it, and didn't win with it) counts towards the summary
   if (!before.claim.options[0].none && resp.type !== "win") moves.push({ type: "claim", ok: !n, away: Coach.distance(state) });
@@ -668,6 +680,11 @@ window.addEventListener("resize", () => fitLayout());
 window.addEventListener("scroll", () => markPlateOverTiles(), { passive: true });
 
 function render() {
+  // a tile comes into your hand from the wall (or a kong's replacement): heard once, very softly
+  if (myTurn() && state.drawn !== null && state.drawn !== undefined) {
+    const key = `${state.handNo}:${state.drawn}`;
+    if (key !== heardDraw) { heardDraw = key; if (!dealing) drawSound(); }
+  }
   if (state.phase === "over" && state.result && state.result !== heldResult) {
     heldResult = state.result;
     // the coach sums up the hand, once the win (and its confetti) or the result has had its moment
@@ -1428,9 +1445,6 @@ function seatTileRect(p) {
 
 /* A tile you pick from your hand travels up into the white box (the tile to discard, or one you're adding to a
    call): it lifts off your row in a small arc, growing to the box's size, and settles there. */
-/* Sound during play: only your own moves are heard (the user's choice) — a tile going up into the white box or back
-   into your hand (soft), and your discard landing on the pile (flyDiscards). Opponents play silently. */
-const placeSound = () => clack(0, 0.3);
 function flyToBox(id, from, thrown = false) {
   const done = () => { if (!thrown) placeSound(); };   // (your pick is heard as it lands; an opponent's throw here is silent)
   if (in3d() || !from?.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
@@ -1490,7 +1504,7 @@ $("bar").addEventListener("click", (e) => {
   }
   if (!G.claimPendingFor(state, 0)) return;
   const un = e.target.closest("[data-unpick]");
-  if (un) { callPick = callPick.filter((id) => id !== +un.dataset.unpick); nudge = null; return render(); }
+  if (un) { placeSound(); callPick = callPick.filter((id) => id !== +un.dataset.unpick); nudge = null; return render(); }
   if (e.target.closest("[data-call]")) return callPicked();
   if (e.target.closest("[data-undo-call]")) { callPick = []; nudge = null; return render(); }
   if (e.target.closest("[data-mahjong]")) return mahjongOnDiscard();
