@@ -818,12 +818,16 @@ async function dealNewPile(layer, startNew, hooks) {
 
 /* ("dice") Who deals first, as at a real table: the wall is built and everyone has their 13 tiles, face down. Everyone
    rolls three dice (you throw yours; the others' totals are rolled out of sight) and the highest total is East, the
-   dealer (players tied for it roll again). The seats and winds then show, and Start game turns your tiles over. */
+   dealer (players tied for it roll again). The players' circles say You, 1, 2, 3 (the dealer's turns red after the
+   roll); Start game gives them their winds and turns your tiles over. */
 async function diceStart(layer, startNew, hooks) {
   const body = document.body;
   body.classList.remove("landing", "dealing-hide");   // (the table shows; only the winds, names and buttons wait)
   if (hooks.holdBack) hooks.holdBack();   // everyone holds 13 until East is known
   if (hooks.handFaceDown) hooks.handFaceDown();
+  // the four players show from the start, their circles saying You, 1, 2, 3 (the winds come once the game starts)
+  hooks.setDiceSeats?.("before");
+  body.classList.add("dice-seated");
   startNew();
   if (hooks.afterLand) await hooks.afterLand();   // phones: your hand's sheet comes up
   // the words and the button are in the white box, as during play (hooks.diceAsk, ui.js); the dice are thrown in it
@@ -861,13 +865,13 @@ async function diceStart(layer, startNew, hooks) {
   const dealer = inIt.find((p) => best[p] === Math.max(...inIt.map((q) => best[q])));
   // the seats take their winds
   if (hooks.setDealer) hooks.setDealer(dealer);
-  body.classList.add("dice-seated");
-  startNew();
+  hooks.setDiceSeats?.("after");   // (the dealer's circle turns red)
   const top = Math.max(...totals);
   await ask(dealer === 0 ? `You rolled <b>${mine}</b>, the highest${tie ? " (after a tie)" : ""}, so you're <b>East</b> and the dealer.`
     : `You rolled ${mine}. <b>Player ${dealer}</b> rolled the highest${tie ? " (after a tie)" : `, ${top}`}, and is <b>East</b> and the dealer.`, "Start game");
   // Start game: the dice are picked up and your tiles turn over
   ask("");
+  hooks.setDiceSeats?.(null);   // the winds take over
   if (dice) await dice.clear(250);
   dice?.dispose();
   layer.remove();

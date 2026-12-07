@@ -1114,7 +1114,8 @@ body.dealing.dice-asking #bar > * { opacity: 1; pointer-events: auto; }
 /* your tiles face down until Start game (no face showing through) */
 #hand .tile.back > * { visibility: hidden; }
 /* once the dice have said who is East, the seats and winds show (the rest waits for Start game) */
-body.dealing.dice-seated :is(.who, .me-plate) { opacity: 1; transition: opacity .4s ease; }
+body.dealing.dice-seated :is(.who, .me-plate, .coach) { opacity: 1; transition: opacity .4s ease; }   /* (the coach in her corner from the start too) */
+.plate .seat-num { font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: -0.2px; }
 /* (stacked, as on phones: the words, the dice, then the button) */
 html body #bar.dice-bar, html body #bar.dice-bar .act-left { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 html body #bar.dice-bar .say { max-width: none; white-space: normal; text-align: center; }
