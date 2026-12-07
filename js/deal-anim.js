@@ -681,14 +681,14 @@ export async function introDeal(startNew, hooks = {}) {
     const move = to && to.width ? `translate(${to.left - r.left + (to.width - r.width) / 2}px, ${to.top - r.top + (to.height - r.height) / 2}px) scale(${to.width / r.width})` : "translateY(12px)";
     tipCoach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
       .finished.then(() => coachArrived(tipCoach));
-    body.classList.remove("landing");
+    body.classList.replace("landing", "from-landing");   // (what the start screen and the game share stays: css)
     return dealNewPile(layer, startNew, hooks);
   } else if (START === "dice") {
     return diceStart(layer, startNew, hooks);
   } else if (START === "learn") {
     // ("learn") the walkthrough for someone who has never played (js/learn.js), then a pile and the deal
     if (hooks.walkthrough) await hooks.walkthrough();
-    body.classList.remove("landing");
+    body.classList.replace("landing", "from-landing");   // (what the start screen and the game share stays: css)
     return dealNewPile(layer, startNew, hooks);
   } else if (START === "pile" || START === "learn-inline") {
     // the landing: a pile of tiles in the middle of the table with the Coach tile resting against it, then the name,
@@ -813,7 +813,7 @@ export async function introDeal(startNew, hooks = {}) {
     coach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
       .finished.then(() => coachArrived(coach));
   }
-  body.classList.remove("landing");
+  body.classList.replace("landing", "from-landing");   // (what the start screen and the game share stays: css)
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     if (hooks.useDice?.()) return diceStart(layer, startNew, hooks);
     startNew();
@@ -898,6 +898,7 @@ async function diceRoll(layer, hooks) {
   // the dice load while you read (Three.js and the physics); without them your roll just shows its total
   const diceReady = reduced ? Promise.resolve(null) : import("./dice3d.js?v=2").then((m) => m.createDice(layer, spot)).catch(() => null);
   await pressed;
+  body.classList.add("dice-rolled");   // (the game has begun: New game shows)
   const dice = await diceReady;
   ask(LINE);   // (the button goes once it's pressed)
   const roll3 = () => [0, 0, 0].reduce((t) => t + 1 + Math.floor(Math.random() * 6), 0);
@@ -931,6 +932,6 @@ async function diceRoll(layer, hooks) {
   ask(null);   // (the box goes back to the game)
   // the rest (buttons, the coach) comes in
   body.classList.add("undealing");
-  body.classList.remove("dealing", "dice-seated", "coach-here");
+  body.classList.remove("dealing", "dice-seated", "dice-rolled", "coach-here");
   setTimeout(() => body.classList.remove("undealing"), 450);
 }

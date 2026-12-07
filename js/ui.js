@@ -5,7 +5,7 @@ import * as St from "./strategy.js";
 import * as Coach from "./coach.js?v=3";   // (bump ?v= when coach.js changes)
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js?v=2";   // (deal-anim.js imports the same URL: one copy, one chosen coach)
-import { dealAnimation, introDeal } from "./deal-anim.js?v=19";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
+import { dealAnimation, introDeal } from "./deal-anim.js?v=21";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
 import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
@@ -2025,7 +2025,7 @@ if (firstVisit && !AUTO) {
   if (PHONE.matches) sh.classList.add("away");
   render();
   requestAnimationFrame(() => requestAnimationFrame(() => { sh.style.transition = ""; }));
-  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), ...diceHooks(), start: START }).then(() => { dealing = false; update(); });
+  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), ...diceHooks(), start: START }).then(() => { dealing = false; document.body.classList.remove("from-landing"); update(); });
 } else {
   update();
 }

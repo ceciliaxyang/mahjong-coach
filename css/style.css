@@ -1160,9 +1160,14 @@ body.dealing.landing .fab { opacity: 1; pointer-events: auto; }
 body.landing #newBtn { display: none; }
 /* (phones: in the bottom-left corner, as on computers: there's no sheet yet for it to sit on) */
 @media (max-width: 600px) { body.landing .fab { bottom: calc(16px + env(safe-area-inset-bottom)); } }
+/* Settings is on the start screen and in the game, so it stays through the deal rather than going and coming back
+   (phones: it waits in its corner while the sheet is away, then rides up with the sheet) */
+body.dealing.from-landing .fab { opacity: 1; pointer-events: auto; }
+@media (max-width: 600px) { body.from-landing:has(#sheet.away) .fab { bottom: calc(16px + env(safe-area-inset-bottom)); } }
 /* (and Settings, without New game, which the dice screen already is) */
 body.dealing.dice-seated .fab { opacity: 1; pointer-events: auto; transition: opacity .4s ease; }
-body.dealing.dice-seated #newBtn { display: none; }
+/* New game only once a game has begun: the hand has started, or (with the dice) you have rolled them */
+body.dealing:not(.dice-rolled) #newBtn { display: none; }
 /* (the players by name only, no wind circles; the dealer's name red after the roll) */
 .who.names-only .plate { display: none; }
 .who.names-only { min-height: var(--tag-size); }   /* (the row keeps its height, so the table doesn't move when the circles come in) */
