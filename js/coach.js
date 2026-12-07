@@ -10,6 +10,13 @@ import { rankDiscards, recommendClaim, isValueTile } from "./strategy.js";
 /* Internally a three-of-a-kind call is "pung"; on screen it is spelled "peng". */
 const callName = (type) => (type === "pung" ? "peng" : type);
 
+/* Each coach says her bubbles her own way: Li Qingzhao gentle and patient, Grandma warm and direct, every line one
+   short sentence that still says plainly what happened. Everything else she writes (titles, the coach sheet) is the
+   same for both. ui.js calls setVoice whenever the coach changes. */
+let voice = "liqingzhao";
+export function setVoice(name) { voice = name === "grandma" ? "grandma" : "liqingzhao"; }
+export const say = (li, grandma) => (voice === "grandma" ? grandma : li);
+
 const t = (k, size = "xs") => tileHtml(k, { size, title: true });
 const WIND_EN = ["East", "South", "West", "North"];
 
@@ -324,7 +331,9 @@ export function summaryNote(state, moves, handNotes, tookBack) {
   return note(state, {
     kind: "summary",
     title: "How you did this hand",
-    bubble: won ? "Well played! Here's how your hand went." : share >= 0.8 ? "Nicely played. Here's how your hand went." : "Here's how your hand went.",
+    bubble: won ? say("You won! Beautifully played. Here's how it went.", "Hou je, you won! Gwaai syun, I'm so proud of you. Let's see how you did it.")
+      : share >= 0.8 ? say("A lovely hand, even without the win. Here's how it went.", "Not bad at all! You'll get the next one. Here's how it went.")
+      : "Here's how your hand went.",
     html: p.join(""),
   });
 }
@@ -367,7 +376,8 @@ export function reviewAct(before, action) {
     return note(before, {
       kind: "defense",
       title: `${tileName(best.k)} was the safer tile to throw away`,
-      bubble: `Careful: ${before.players[ranked.threats[0]].name} may be close to winning.`,
+      bubble: say(`Be careful now. I think ${before.players[ranked.threats[0]].name} is close to winning.`,
+        `Careful! ${before.players[ranked.threats[0]].name} is close to winning. Don't throw what they need.`),
       compare: { mine: { k, label: "You threw" }, best: { k: best.k, label: "Safer" } },
       html: p.join(""),
     });
@@ -397,7 +407,9 @@ export function reviewAct(before, action) {
   return note(before, {
     kind: "discard",
     title: `${tileName(best.k)} was the better tile to throw away`,
-    bubble: worseShape ? `That took you back a step.` : `There was a better tile to throw.`,
+    bubble: worseShape
+      ? say("That set you back a bit. Tap me and we'll look at it together.", "Aiya, that set you back a step. Come, Grandma will show you.")
+      : say("Another tile would have served you better.", "Not that tile. I'll show you a better one."),
     compare: worseShape
       ? { mine: { k, label: "You threw", sub: toWin(mine.shanten) }, best: { k: best.k, label: "Better", sub: toWin(best.shanten) } }
       : { mine: { k, label: "You threw", sub: helps(mine.ukeire) }, best: { k: best.k, label: "Better", sub: helps(best.ukeire) } },
@@ -455,7 +467,7 @@ function missedWinNote(state, win, selfDraw) {
     return note(state, {
       kind: "win",
       title: "You had a winning hand",
-      bubble: "Wait, you could have won there!",
+      bubble: say("Oh, that tile would have won you the hand.", "Aiya, you had a winning hand!"),
       html: [
         `<p>Your hand was complete. ${selfDraw ? "You could have won with the tile you picked up." : "You could have won with that thrown tile."}</p>`,
         arr && !arr.special ? `<p>Your four groups and a pair:</p>${arrangementHtml(state, arr, selfDraw)}` : "",
@@ -473,7 +485,7 @@ function missedWinNote(state, win, selfDraw) {
   return note(state, {
     kind: "win",
     title: "You had a winning hand",
-    bubble: "Wait, you could have won there!",
+    bubble: say("Oh, that tile would have won you the hand.", "Aiya, you had a winning hand!"),
     html,
   });
 }
@@ -518,7 +530,7 @@ export function reviewClaim(before, resp) {
     return note(before, {
       kind: "claim",
       title: `Taking the ${tileName(k)} would have helped`,
-      bubble: `Taking that ${tileName(k)} would have helped.`,
+      bubble: say(`That ${tileName(k)} would have helped you.`, `You should have taken that ${tileName(k)}.`),
       // the green box: the call you could have made, as a set
       set: { label: `You should've claimed a ${call}`, k, tiles: callSet(pick, k) },
       html: p.join(""),
@@ -540,7 +552,7 @@ export function reviewClaim(before, resp) {
     return note(before, {
       kind: "claim",
       title: `Letting that ${tileName(k)} go was better`,
-      bubble: `Taking that tile didn't help.`,
+      bubble: say("That tile didn't help you, I'm afraid.", "Aiya, that tile didn't help you."),
       html: p.join(""),
     });
   }

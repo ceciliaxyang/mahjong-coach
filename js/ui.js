@@ -2,7 +2,7 @@
 // decisions, and keeps a snapshot before each one so a coach note can "take it back".
 import * as G from "./game.js";
 import * as St from "./strategy.js";
-import * as Coach from "./coach.js?v=2";   // (bump ?v= when coach.js changes)
+import * as Coach from "./coach.js?v=3";   // (bump ?v= when coach.js changes)
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js?v=2";   // (deal-anim.js imports the same URL: one copy, one chosen coach)
 import { dealAnimation, introDeal } from "./deal-anim.js?v=16";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
@@ -39,6 +39,7 @@ if (!savedPrefs.soundChosen) delete savedPrefs.sound;   // (sound starts on ever
 const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: true, noFlowers: true, specialHands: false, lang: "cantonese", coach: "liqingzhao", rollDealer: true, ...savedPrefs };
 if (prefs.coach === "guanyin") prefs.coach = "liqingzhao";   // Li Qingzhao replaced Guanyin as the coach
 setCoachFigure(prefs.coach);  // Li Qingzhao or Grandma on the Coach tile and in the coach panel
+Coach.setVoice(prefs.coach);  // ...and in her bubbles
 // specialHands: seven pairs and thirteen orphans also win (off by default: a win is always four sets and a pair)
 RULES.special = prefs.specialHands;
 setLang(prefs.lang);
@@ -206,10 +207,10 @@ function guideStep() {
     showBubble({ id: "guide", bubble: text }, 14000);
     return true;
   };
-  if (myTurn() && guide.turns === 1) tell("goal", "To win, you need four sets and a pair. A set is three in a row in one suit, or three the same.");
-  else if (!myTurn() && guide.turns === 1 && state.phase !== "claim") tell("watch", "Now watch what the others throw away. If one of their tiles finishes a set in your hand, you can take it.");
+  if (myTurn() && guide.turns === 1) tell("goal", Coach.say("Let's start with the goal: four sets and a pair. A set is three in a row in one suit, or three the same.", "Listen carefully: four sets and a pair. A set is three in a row in one suit, or three the same."));
+  else if (!myTurn() && guide.turns === 1 && state.phase !== "claim") tell("watch", Coach.say("Now let's watch what the others throw away. If one finishes a set for you, you can take it.", "Now, eyes on what the others throw away. If one finishes a set for you, take it."));
   else if (G.claimPendingFor(state, 0) && !state.claim.options[0].none) tell("take", "You can take this tile. Tap the tiles in your hand it makes a set with, then Call.");
-  else if (myTurn() && guide.turns >= 3 && tell("done", "That's all you need to begin. From here on, I'll speak up when there's a better move.")) guide = null;
+  else if (myTurn() && guide.turns >= 3 && tell("done", Coach.say("That's all you need to begin. I'll stay close and help when I can.", "That's all you need. Go on, play! I'll tell you if you go wrong."))) guide = null;
 }
 
 /* ("Learn to play", ?start=learn-inline, preview only) For someone who has never played: the game looks and plays as
@@ -235,24 +236,24 @@ function learnStep() {
   const sets = Coach.learnGroups(state).sets.length + state.players[0].melds.length;
   const madeSet = learn.sets !== null && sets > learn.sets;
   if (learn.sets === null || myTurn()) learn.sets = sets;
-  if (myTurn() && tell("goal", "To win, you need four sets and a pair. A set is three in a row in one suit, like 3-4-5, or three of the same tile.")) return;
+  if (myTurn() && tell("goal", Coach.say("Let's start with the goal: four sets and a pair. A set is three in a row in one suit, like 3-4-5, or three of the same tile.", "Listen carefully: four sets and a pair. A set is three in a row in one suit, like 3-4-5, or three of the same tile."))) return;
   if (myTurn() && tell("tap", "Tap me any time to see your hand sorted into sets, and what I'd do next.")) return;
-  if (madeSet && tell(`set${sets}`, "You made a new set! Tap me to see it.")) return;
-  if (myTurn() && Coach.distance(state) === 0 && tell("ready", "You're one tile away from winning. When it comes, I'll tell you.")) return;
+  if (madeSet && tell(`set${sets}`, Coach.say("A new set. Well done! Tap me to see it.", "Hou je, a new set! Gwaai syun, I knew you could do it."))) return;
+  if (myTurn() && Coach.distance(state) === 0 && tell("ready", Coach.say("You're one tile from winning. I'll tell you when it comes.", "One more tile and you've won!"))) return;
   if (!myTurn() && learn.said.has("tap") && state.phase !== "claim" && tell("watch", "Now the others take their turns. Watch what they throw away.")) return;
   // her line on this move: which tile she'd throw away, or whether she'd take the one just thrown
   if (learn.turn === moveKey) return;
   let line = null;
   if (myTurn() && selected === null && !G.actOptions(state, 0).tsumo?.legal) {
     const sug = Coach.suggestDiscard(state);
-    if (sug) line = `I'd throw away the ${tileName(sug.k)}. Tap me to see why.`;
+    if (sug) line = Coach.say(`I'd let the ${tileName(sug.k)} go. Tap me and I'll explain.`, `Throw the ${tileName(sug.k)}. Tap me and I'll tell you why.`);
   } else if (G.claimPendingFor(state, 0)) {
     const o = state.claim.options[0];
     if (!o.none && !o.win && !state.lastDiscard.robbing) {
       const pick = Coach.hint(state).pick;
       line = pick && !/^Let it go/.test(pick.label)
-        ? `I'd take the ${tileName(kindOf(state.lastDiscard.id))}: tap your tiles it makes a set with, then Call.`
-        : `I'd let the ${tileName(kindOf(state.lastDiscard.id))} go. Tap Continue.`;
+        ? Coach.say(`I'd take the ${tileName(kindOf(state.lastDiscard.id))}. Tap the tiles it makes a set with, then Call.`, `Take the ${tileName(kindOf(state.lastDiscard.id))}. Tap the tiles it goes with, then Call.`)
+        : Coach.say(`I'd let the ${tileName(kindOf(state.lastDiscard.id))} go. Tap Continue.`, `Let the ${tileName(kindOf(state.lastDiscard.id))} go. Tap Continue.`);
     }
   }
   if (!line) return;
@@ -1802,6 +1803,7 @@ document.querySelectorAll("[data-pick]").forEach((el) => { el.innerHTML = coachP
 document.querySelectorAll("[data-coach]").forEach((b) => b.addEventListener("click", () => {
   prefs.coach = b.dataset.coach;
   setCoachFigure(prefs.coach);
+  Coach.setVoice(prefs.coach);
   savePrefs();
   const tile = $("coach").querySelector(".coach-tile");
   if (tile) tile.outerHTML = coachTileHtml();
@@ -1896,7 +1898,7 @@ async function startNextHand() {
     save();
   }, dealHooks());
   dealing = false;
-  if (roundDone) showBubble({ id: 0, bubble: `On to the ${WIND_EN[state.prevailing]} round.` });
+  if (roundDone) showBubble({ id: 0, bubble: Coach.say(`The wind has turned. On to the ${WIND_EN[state.prevailing]} round.`, `${WIND_EN[state.prevailing]} round now. Sit up straight.`) });
   update();
 }
 
