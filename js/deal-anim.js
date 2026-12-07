@@ -5,6 +5,7 @@
 
 import { clack, shuffleRattle } from "./sound.js";
 import { faceSvg } from "./tiles.js";
+import { coachTileHtml } from "./coach-art.js";
 
 const GHOST_W = 40;  // every flying tile is drawn at this width and scaled to fit where it is or goes
 /* A loose tile's 3D edge (see .deal-layer .tile in style.css) is drawn straight down the screen whatever its
@@ -502,6 +503,15 @@ function pileLayout(n, fewer = false, area = null) {
   return { cx, cy, rx, ry, w, slots };
 }
 
+// the notch / status bar's height (env(safe-area-inset-top), read through a probe)
+function safeTop() {
+  const p = document.createElement("div");
+  p.style.cssText = "position:fixed;top:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden";
+  document.body.append(p);
+  const h = p.offsetHeight; p.remove();
+  return h;
+}
+
 function newLayer() {
   const layer = document.createElement("div");
   layer.className = "deal-layer";
@@ -612,35 +622,91 @@ export async function introDeal(startNew, hooks = {}) {
   body.classList.add("dealing", "dealing-hide");
   if (hooks.beforePile) await hooks.beforePile();
   const layer = newLayer();
-  // the landing (Figma 2450:36099): a warm table, the pile running off the top, the name, then Start new game
-  body.classList.add("landing");
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "btn deal-start";
-  btn.textContent = "Start new game";
-  const title = document.createElement("h1");
-  title.className = "landing-title";
-  title.textContent = "Mahjong Coach";
-  layer.append(title, btn);
-  // listen from the moment the button shows: a tap while the title font is still loading still starts the game
-  const started = new Promise((resolve) => btn.addEventListener("click", resolve, { once: true }));
-  try { await document.fonts.load('200px "Instrument Serif"'); } catch { /* fine without it */ }
-  const tTop = title.getBoundingClientRect().top;
-  // the pile fills the space above the name, starting a little above the top of the screen
-  let pile = pileLayout(60, true, { left: 0, top: -0.04 * innerHeight, width: innerWidth, height: tTop + 0.04 * innerHeight - 8 });
-  // phones (Figma 2454:37387): the same pile at twice the size about the middle of the screen, so the tiles
-  // are big enough to read and the pile runs off the sides and the top
-  if (matchMedia("(max-width: 760px)").matches) {
-    const k = 2, ox = innerWidth / 2, oy = innerHeight / 2;
-    const at = (x, y) => ({ x: ox + (x - ox) * k, y: oy + (y - oy) * k });
-    pile = { ...pile, ...at(pile.cx, pile.cy), rx: pile.rx * k, ry: pile.ry * k, w: pile.w * k,
-      slots: pile.slots.map((p) => ({ ...p, ...at(p.x, p.y), s: p.s * k })) };
-    pile.cx = pile.x; pile.cy = pile.y;
+  // Versions of the start screen, to try side by side before one becomes the site's (?start=…): the current one
+  // (a big pile running off the top, the name and Start new game), and "pile" (a pile in the middle with the Coach
+  // tile resting against it, then the name, what the game is, and Start new game)
+  const START = new URLSearchParams(location.search).get("start");
+  let started, pile, words;
+  if (START === "pile") {
+    // the landing: a pile of tiles in the middle of the table with the Coach tile resting against it, then the name,
+    // what the game is, and Start new game
+    body.classList.add("landing");
+    const intro = document.createElement("div");
+    intro.className = "landing-intro";
+    intro.innerHTML = `<h1 class="landing-title">Mahjong Coach</h1>
+      <p class="landing-copy">Play Hong Kong mahjong against three computer players. Your coach watches every move, and when there's a better one, she tells you why.</p>`;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn deal-start";
+    btn.textContent = "Start new game";
+    intro.append(btn);
+    layer.append(intro);
+    // listen from the moment the button shows: a tap while the title font is still loading still starts the game
+    started = new Promise((resolve) => btn.addEventListener("click", resolve, { once: true }));
+    try { await document.fonts.load('200px "Instrument Serif"'); } catch { /* fine without it */ }
+    // the pile: above the words, no wider than 560px, its tiles at least 26px wide (on phones the pile
+    // is laid out smaller and then scaled up about its middle, so the tiles are big enough to read)
+    // the pile and the words are centred on the screen together, 56px apart
+    const top = 24 + safeTop(), introH = intro.offsetHeight, bottom = innerHeight - intro.getBoundingClientRect().bottom, GAP = 56;
+    const room = { w: Math.min(innerWidth - 48, 560), h: Math.max(140, innerHeight - top - bottom - introH - GAP) };
+    const opp = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--opp")) || GHOST_W;
+    const k = Math.max(1, 26 / Math.min(GHOST_W, opp));
+    const pw = room.w / k, ph = Math.min(room.h, room.w * 0.86) / k;
+    const groupTop = Math.max(top, (innerHeight - (ph * k + GAP + introH)) / 2);
+    const mx = innerWidth / 2, my = groupTop + (ph * k) / 2;
+    Object.assign(intro.style, { top: `${groupTop + ph * k + GAP}px`, bottom: "auto" });
+    pile = pileLayout(60, true, { left: mx - pw / 2, top: my - ph / 2, width: pw, height: ph });
+    if (k > 1) {
+      const at = (x, y) => ({ x: mx + (x - mx) * k, y: my + (y - my) * k });
+      pile = { ...pile, ...at(pile.cx, pile.cy), rx: pile.rx * k, ry: pile.ry * k, w: pile.w * k,
+        slots: pile.slots.map((p) => ({ ...p, ...at(p.x, p.y), s: p.s * k })) };
+      pile.cx = pile.x; pile.cy = pile.y;
+    }
+    words = [intro];
+  } else {
+    // the landing (Figma 2450:36099): a warm table, the pile running off the top, the name, then Start new game
+    body.classList.add("landing");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn deal-start";
+    btn.textContent = "Start new game";
+    const title = document.createElement("h1");
+    title.className = "landing-title";
+    title.textContent = "Mahjong Coach";
+    layer.append(title, btn);
+    // listen from the moment the button shows: a tap while the title font is still loading still starts the game
+    started = new Promise((resolve) => btn.addEventListener("click", resolve, { once: true }));
+    try { await document.fonts.load('200px "Instrument Serif"'); } catch { /* fine without it */ }
+    const tTop = title.getBoundingClientRect().top;
+    // the pile fills the space above the name, starting a little above the top of the screen
+    pile = pileLayout(60, true, { left: 0, top: -0.04 * innerHeight, width: innerWidth, height: tTop + 0.04 * innerHeight - 8 });
+    // phones (Figma 2454:37387): the same pile at twice the size about the middle of the screen, so the tiles
+    // are big enough to read and the pile runs off the sides and the top
+    if (matchMedia("(max-width: 760px)").matches) {
+      const k = 2, ox = innerWidth / 2, oy = innerHeight / 2;
+      const at = (x, y) => ({ x: ox + (x - ox) * k, y: oy + (y - oy) * k });
+      pile = { ...pile, ...at(pile.cx, pile.cy), rx: pile.rx * k, ry: pile.ry * k, w: pile.w * k,
+        slots: pile.slots.map((p) => ({ ...p, ...at(p.x, p.y), s: p.s * k })) };
+      pile.cx = pile.x; pile.cy = pile.y;
+    }
+    words = [title, btn];
   }
   // the tiles start face up, like a set just tipped out of its box (a fair random mix of the 136 playable tiles)
   const kinds = shuffle(Array.from({ length: 136 }, (_, i) => i >> 2));
   const ghosts = pile.slots.map((p, i) => makeGhost(layer, { x: p.x, y: p.y, w: pile.w, rot: p.rot }, faceSvg(kinds[i]), false));
   ghosts.forEach((g, i) => g.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: i * 6, fill: "backwards" }));
+  // ("pile") the Coach tile, bigger than the pile's tiles, resting against the pile's front right
+  const coach = START === "pile" ? document.createElement("div") : null;
+  if (coach) {
+    coach.className = "landing-coach";
+    const cw = Math.round(Math.min(112, Math.max(64, pile.w * 2.2)));
+    coach.style.setProperty("--lc-w", `${cw}px`);
+    coach.style.left = `${pile.cx + pile.rx * 0.62 - cw / 2}px`;
+    coach.style.top = `${pile.cy + pile.ry * 0.3 - cw * 0.9}px`;
+    coach.innerHTML = coachTileHtml();
+    layer.append(coach);
+    coach.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 350, easing: "ease-out", fill: "backwards" });
+  }
   // a moment face up, then the pile is turned face down in a wave and hands start mixing it, as at a real table
   const idle = matchMedia("(prefers-reduced-motion: reduce)").matches ? { stop: async () => {} } : (() => {
     let mixing = null, stopping = false;
@@ -656,8 +722,14 @@ export async function introDeal(startNew, hooks = {}) {
   })();
   await started;
   await idle.stop();
-  btn.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }).finished.then(() => btn.remove());
-  title.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => title.remove());
+  words.forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => el.remove()));
+  // ("pile") the Coach tile goes to her corner, where she waits for the game (the real one fades in after the deal)
+  if (coach) {
+    const from = coach.getBoundingClientRect(), to = document.querySelector("#coach .coach-tile")?.getBoundingClientRect();
+    const move = to && to.width ? `translate(${to.left - from.left + (to.width - from.width) / 2}px, ${to.top - from.top + (to.height - from.height) / 2}px) scale(${to.width / from.width})` : "translateY(12px)";
+    coach.animate([{ transform: "none", opacity: 1 }, { transform: move, opacity: 1, offset: 0.8 }, { transform: move, opacity: 0 }],
+      { duration: 650, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" }).finished.then(() => coach.remove());
+  }
   body.classList.remove("landing");
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     startNew();

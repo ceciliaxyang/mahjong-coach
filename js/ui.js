@@ -18,7 +18,7 @@ import { tileHtml, backHtml, tileName, WINDS, WIND_EN } from "./tiles.js";
 // ?autoplay and ?sandbox are for testing: they save to their own slot so your real game is untouched.
 const QS = new URLSearchParams(location.search);
 const dev = { advice: false };   // Developer settings (Settings → Developer): states forced for checking how they look
-const TEST = QS.has("autoplay") || QS.has("sandbox");
+const TEST = QS.has("autoplay") || QS.has("sandbox") || QS.has("start");   // (?start=…: trying start screens, js/deal-anim.js)
 const KEY = TEST ? "mahjong-coach:test" : "mahjong-coach:v1";
 const $ = (id) => document.getElementById(id);
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -38,8 +38,8 @@ setCoachFigure(prefs.coach);  // Li Qingzhao or Grandma on the Coach tile and in
 // specialHands: seven pairs and thirteen orphans also win (off by default: a win is always four sets and a pair)
 RULES.special = prefs.specialHands;
 setLang(prefs.lang);
-const firstVisit = !load();  // no saved game: start with the face-down pile and a "Start new game" button
-let state = load() || G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });
+const firstVisit = !load() || QS.has("start");  // no saved game: start with the face-down pile and a "Start new game" button (?start=…: every time, on the test save)
+let state = (!QS.has("start") && load()) || G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });   // (?start=…: always a fresh game)
 state.points = prefs.showScores;  // Scores on = playing with points (a win needs points); off = any complete hand wins
 G.refreshNames(state);
 let notes = [];            // coach notes this session; `snapshot` = state before your move

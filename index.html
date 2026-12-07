@@ -34,7 +34,7 @@
 </script>
 <!-- the tile style, shared with the other Mahjong projects (generated from mahjong-setup/design/tile-materials.json) -->
 <link rel="stylesheet" href="css/tile-materials.css">
-<link rel="stylesheet" href="css/style.css?v=47">
+<link rel="stylesheet" href="css/style.css?v=48">
 </head>
 <body>
 <script>
@@ -43,9 +43,9 @@
   (function () {
     var q = new URLSearchParams(location.search);
     if (q.has("autoplay")) return;
-    var key = q.has("sandbox") ? "mahjong-coach:test" : "mahjong-coach:v1", s = null;
+    var key = q.has("sandbox") || q.has("start") ? "mahjong-coach:test" : "mahjong-coach:v1", s = null;
     try { s = JSON.parse(localStorage.getItem(key)); } catch (e) { /* storage unavailable */ }
-    if (!(s && s.version === 1 && s.players)) document.body.classList.add("dealing", "dealing-hide", "landing");
+    if (q.has("start") || !(s && s.version === 1 && s.players)) document.body.classList.add("dealing", "dealing-hide", "landing");
   })();
 </script>
   <div class="page">
@@ -165,6 +165,6 @@
     <div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div>
   </div>
 
-  <script type="module" src="js/ui.js?v=4"></script>   <!-- (bump with each ui.js change, so phones get it at once) -->
+  <script type="module" src="js/ui.js?v=5"></script>   <!-- (bump with each ui.js change, so phones get it at once) -->
 </body>
 </html>

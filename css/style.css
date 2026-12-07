@@ -1065,15 +1065,23 @@ body.landing, html:has(body.landing) { background: #f4f2ec; }
 /* the landing: no bottom sheet from the very first paint (before ui.js marks it .away), so it never flashes up */
 body.landing #sheet { visibility: hidden; transform: translateY(calc(100% + 32px)); transition: none; }
 html, body { transition: background-color .5s ease; }
-.deal-layer .deal-start { position: absolute; left: 50%; bottom: calc(58px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #d7251c; }
-.landing-title {
-  position: absolute; left: 0; right: 0; bottom: calc(58px + 48px + 37px + env(safe-area-inset-bottom)); margin: 0;
-  font-family: "Instrument Serif", Georgia, serif; font-weight: 400; color: #114e38; text-align: center; white-space: nowrap;
-  font-size: min(200px, 13.9vw, 24vh); line-height: .96; letter-spacing: -0.04em; pointer-events: none;
-}
-/* phones (Figma 2454:37387): a bigger name, a little closer to the button */
-@media (max-width: 760px) {
-  .landing-title { font-size: min(18.3vw, 24vh); bottom: calc(58px + 48px + 33px + env(safe-area-inset-bottom)); }
+/* the words under the pile: the name, what the game is, and Start new game, in a column near the bottom */
+.landing-intro { position: absolute; left: 50%; bottom: calc(48px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(480px, calc(100vw - 48px)); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.landing-title { margin: 0; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; color: #114e38; white-space: nowrap;
+  font-size: min(88px, 15vw); line-height: .96; letter-spacing: -0.03em; }
+.landing-copy { margin: 16px 0 0; font-size: 17px; line-height: 24px; color: #5e5b55; text-wrap: balance; }
+.landing-intro .deal-start { margin-top: 28px; background: #d7251c; }
+/* (the 3D page's landing, js/3d/table.js, still has the old layout: the name over the button, both near the bottom) */
+:not(.landing-intro) > .deal-start { position: absolute; left: 50%; bottom: calc(58px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #d7251c; }
+:not(.landing-intro) > .landing-title { position: absolute; left: 0; right: 0; bottom: calc(58px + 48px + 37px + env(safe-area-inset-bottom));
+  font-size: min(200px, 13.9vw, 24vh); text-align: center; pointer-events: none; }
+@media (max-width: 760px) { :not(.landing-intro) > .landing-title { font-size: min(18.3vw, 24vh); bottom: calc(58px + 48px + 33px + env(safe-area-inset-bottom)); } }
+/* the Coach tile resting against the pile (--lc-w: its width, set by deal-anim.js), above the pile's tiles */
+.landing-coach { position: absolute; z-index: 2; pointer-events: none; }
+.landing-coach .coach-tile { --w: var(--lc-w, 72px); }
+@media (max-width: 600px) {
+  .landing-copy { font-size: 16px; line-height: 22px; }
 }
 
 /* Mahjong confetti (js/confetti.js): tiles from your winning hand, above everything, ignoring taps */
