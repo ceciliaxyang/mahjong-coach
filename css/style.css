@@ -1123,6 +1123,12 @@ body.dealing.dice-seated #newBtn { display: none; }
 /* (the players by name only, no wind circles; the dealer's name red after the roll) */
 .who.names-only .plate { display: none; }
 .who.dice-dealer .pname { color: var(--red); }
+/* after the roll each circle turns over to show its wind, East first, and the name under the phone's compass rises in */
+@keyframes wind-in { from { opacity: 0; transform: perspective(240px) rotateY(-90deg) scale(.7); } to { opacity: 1; transform: none; } }
+@keyframes name-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.plate.wind-in { animation: wind-in .6s var(--spring, cubic-bezier(.2, .9, .3, 1.2)) var(--d, 0ms) both; }
+.pname.name-in { animation: name-in .45s ease .45s both; }
+@media (prefers-reduced-motion: reduce) { .plate.wind-in, .pname.name-in { animation: none; } }
 .plate .seat-num { font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: -0.2px; }
 /* (otherwise the dice prompt follows the white box's rules: stacked on phones, one row on computers, the dice where the tile in play goes) */
 

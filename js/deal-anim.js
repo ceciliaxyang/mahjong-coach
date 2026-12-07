@@ -866,10 +866,12 @@ async function diceStart(layer, startNew, hooks) {
   const dealer = inIt.find((p) => best[p] === Math.max(...inIt.map((q) => best[q])));
   // the seats take their winds
   if (hooks.setDealer) hooks.setDealer(dealer);
-  hooks.setDiceSeats?.("after");   // (the dealer's circle turns red)
   const top = Math.max(...totals);
-  await ask(dealer === 0 ? `You rolled <b>${mine}</b>, the highest${tie ? " after a tie" : ""}.<span class="say-more"> You're <b>East</b>, the dealer.</span>`
+  const started = ask(dealer === 0 ? `You rolled <b>${mine}</b>, the highest${tie ? " after a tie" : ""}.<span class="say-more"> You're <b>East</b>, the dealer.</span>`
     : `You rolled <b>${mine}</b>.<span class="say-more"> <b>Player ${dealer}</b> ${tie ? "won the tie" : `rolled <b>${top}</b>`} and is <b>East</b>, the dealer.</span>`, "Start game");
+  // the seats take their winds and names, turning over East first (after the message, so its render doesn't cut that short)
+  hooks.setDiceSeats?.("after");
+  await started;
   // Start game: the dice are picked up and your tiles turn over
   ask("");
   hooks.setDiceSeats?.(null);   // the winds take over

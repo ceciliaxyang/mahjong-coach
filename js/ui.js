@@ -941,21 +941,23 @@ function turnHolder() {
   return null;
 }
 
-// (the dice start screen, until the game starts: on computers the players are shown by name only, no wind circles; on
-// phones the compass circles say You, 1, 2, 3. After the roll the dealer's is red)
+// (the dice start screen, until the roll: on computers the players are shown by name only, no wind circles; on
+// phones the compass circles say You, 1, 2, 3. After the roll the winds and names come in, the dealer's red)
 const diceDealer = (p) => diceSeats === "after" && p === state.dealer;
+let windsIn = false;   // (true for the one render where they come in: each circle turns over, East first)
+const windIn = (sw) => (windsIn ? ` wind-in" style="--d:${sw * 110}ms` : "");
 
 function plateHtml(p) {
   const pl = state.players[p];
   const sw = G.seatWind(state, p);
-  const on = turnHolder() === p;
+  const on = diceSeats ? diceDealer(p) : turnHolder() === p;
   // a bot that's drawing or deciding shows thinking dots instead of its wind; the wind comes back once it moves
   const thinking = !dealing && p !== 0 && state.current === p && (state.phase === "draw" || state.phase === "act");   // (not before the game starts)
   const name = p === 0 ? "You" : pl.name;
   const pts = prefs.showScores ? `<span class="pts">${pl.score}</span>` : "";
   const title = `${name}: ${WIND_EN[sw]} seat${sw === 0 ? ", dealer" : ""}`;
-  return `<div class="who ${p === 0 ? "mine" : ""} ${diceSeats ? "names-only" : ""} ${diceDealer(p) ? "dice-dealer" : ""}" title="${title}">
-    <div class="plate circle ${on ? "on" : ""} ${thinking ? "thinking" : ""}">${thinking
+  return `<div class="who ${p === 0 ? "mine" : ""} ${diceSeats === "before" ? "names-only" : ""} ${diceDealer(p) ? "dice-dealer" : ""}" title="${title}">
+    <div class="plate circle ${on ? "on" : ""} ${thinking ? "thinking" : ""}${windIn(sw)}">${thinking
       ? `<span class="dots" role="img" aria-label="${zh(WINDS[sw])}, thinking"><i></i><i></i><i></i></span>`
       : `<span class="wind">${zh(WINDS[sw])}</span>`}</div>
     <span class="pname">${name}${pts}</span>
@@ -973,16 +975,16 @@ function compassHtml() {
     const thinking = !dealing && p !== 0 && state.current === p && (state.phase === "draw" || state.phase === "act");   // (not before the game starts)
     const name = p === 0 ? "You" : pl.name;
     const title = `${name}: ${WIND_EN[sw]} seat${sw === 0 ? ", dealer" : ""}${prefs.showScores ? `, ${pl.score} points` : ""}`;
-    return `<span class="plate circle c-${pos[p]} ${on ? "on" : ""} ${thinking ? "thinking" : ""}" title="${title}" role="img" aria-label="${title}">${thinking
-      ? `<span class="dots"><i></i><i></i><i></i></span>` : diceSeats ? `<span class="wind seat-num">${p === 0 ? "You" : p}</span>`
+    return `<span class="plate circle c-${pos[p]} ${on ? "on" : ""} ${thinking ? "thinking" : ""}${windIn(sw)}" title="${title}" role="img" aria-label="${title}">${thinking
+      ? `<span class="dots"><i></i><i></i><i></i></span>` : diceSeats === "before" ? `<span class="wind seat-num">${p === 0 ? "You" : p}</span>`
       : `<span class="wind">${zh(WINDS[sw])}</span>`}</span>`;
   }).join("");
   // the label names whoever's turn it is (you when nobody's: between hands)
-  const who = turnHolder() ?? 0;
+  const who = diceSeats === "after" ? state.dealer : turnHolder() ?? 0;
   const pts = prefs.showScores ? `<span class="pts">${state.players[who].score}</span>` : "";
-  // (the dice start screen: no name under the circles, which already say who's who)
-  if (diceSeats) return `<div class="compass"><div class="compass-ring">${circles}</div></div>`;
-  return `<div class="compass"><div class="compass-ring">${circles}</div><span class="pname">${who === 0 ? "You" : state.players[who].name}${pts}</span></div>`;
+  // (the dice start screen: no name under the circles until the roll, as they already say who's who)
+  if (diceSeats === "before") return `<div class="compass"><div class="compass-ring">${circles}</div></div>`;
+  return `<div class="compass"><div class="compass-ring">${circles}</div><span class="pname${windsIn ? " name-in" : ""}">${who === 0 ? "You" : state.players[who].name}${pts}</span></div>`;
 }
 
 function meldsHtml(pl, size) {
@@ -1907,7 +1909,7 @@ if (firstVisit && !AUTO) {
   };
   // (your tiles face down until the game starts, then turned over one after another, left to right)
   const handFaceDown = () => { handDown = true; };
-  const setDiceSeats = (v) => { diceSeats = v; render(); };
+  const setDiceSeats = (v) => { diceSeats = v; windsIn = v === "after"; try { render(); } finally { windsIn = false; } };
   const flipHand = async () => {
     const tiles = [...$("hand").querySelectorAll(".tile")];
     await Promise.all(tiles.map(async (t, i) => {
