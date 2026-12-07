@@ -561,19 +561,24 @@ span.scope { cursor: default; }
 .coach-tile { --w: 40px; position: relative; display: block; width: var(--w); height: calc(var(--w) * (1.5 + var(--depth)) + 1px); }
 /* with advice the Coach tile grows (from its corner, so it stays on screen); --coach-grow is set from
    Settings → Developer while we try sizes */
-.coach .coach-tile { transition: transform .45s var(--spring); transform-origin: 50% 100%; }   /* grows straight up, her middle never moving sideways */
-.coach.has-note .coach-tile { transform: scale(var(--coach-grow, 1.6)); }
+/* It really grows (its --w), rather than being scaled up as a picture, so her drawing is redrawn sharp at the larger
+   size (a scaled-up layer is stretched from its small rendering, which blurs on iPhone and in Safari). It grows straight
+   up from its bottom middle: the negative right margin lets it spread right as much as left, so it never moves sideways. */
+@property --coach-g { syntax: "<number>"; inherits: true; initial-value: 1; }
+.coach .coach-tile { transition: --coach-g .45s var(--spring); }
+body .coach .coach-tile { --w: calc(var(--coach-tw) * var(--coach-g)); margin-right: calc(var(--coach-tw) * (1 - var(--coach-g)) / 2); }
+.coach.has-note .coach-tile { --coach-g: var(--coach-grow, 1.6); }
 .ct-label { display: none; }  /* the tile is just Guanyin now (Figma 2429:33813); "Coach" stays its name for screen readers */
 .ct-body { position: absolute; inset: 0; animation: ctFloat 3.2s ease-in-out infinite; }
 /* enlarged with advice, the tile is lifted off the table: its shadow turns from the small oval it has at rest into
    a soft tile-shaped one, down and to the right (behind the tile, which leans the same way); while her speech bubble
    is up the tile also casts a shadow up onto that */
 .ct-body { transition: filter .45s ease; }
-body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(-3px -5px 8px rgba(0, 0, 0, .3)); }
+body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(calc(-3px * var(--coach-g)) calc(-5px * var(--coach-g)) calc(8px * var(--coach-g)) rgba(0, 0, 0, .3)); }
 .ct-shadow { transition: left .45s ease, right .45s ease, top .45s ease, bottom .45s ease, height .45s ease, border-radius .45s ease,
   background .45s ease, box-shadow .45s ease, transform .45s ease; }
 .coach.has-note .ct-shadow { animation: none; opacity: 1; left: 22%; right: -6%; top: 28%; bottom: -6%; height: auto;
-  border-radius: calc(var(--w) * .3); background: rgba(0, 0, 0, .2); box-shadow: 0 0 22px 12px rgba(0, 0, 0, .25); transform: rotate(-5deg); }
+  border-radius: calc(var(--w) * .3); background: rgba(0, 0, 0, .2); box-shadow: 0 0 calc(22px * var(--coach-g)) calc(12px * var(--coach-g)) rgba(0, 0, 0, .25); transform: rotate(-5deg); }
 .ct-face, .ct-edge, .ct-rim { position: absolute; left: 0; width: var(--w); height: calc(var(--w) * 1.5); border-radius: calc(var(--w) * .16); }
 .ct-rim { top: calc(var(--w) * var(--depth)); background: linear-gradient(var(--tm-up-1) calc(100% - var(--w) * var(--depth) * 0.95), var(--tm-up-2) calc(100% - var(--w) * var(--depth) * 0.85), var(--tm-up-3) calc(100% - var(--w) * var(--depth) * 0.75), var(--tm-up-4) calc(100% - var(--w) * var(--depth) * 0.65), var(--tm-up-5) calc(100% - var(--w) * var(--depth) * 0.55), var(--tm-up-6) calc(100% - var(--w) * var(--depth) * 0.45), var(--tm-up-7) calc(100% - var(--w) * var(--depth) * 0.35), var(--tm-up-8) calc(100% - var(--w) * var(--depth) * 0.25), var(--tm-up-9) calc(100% - var(--w) * var(--depth) * 0.15), var(--tm-up-10) calc(100% - var(--w) * var(--depth) * 0.05)); }   /* (its strip below the face: the shared style's side, css/tile-materials.css) */
 .ct-edge { display: none; }   /* (the side is one smooth band now: .ct-rim) */
@@ -655,7 +660,7 @@ body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(-3px -5px 
 @keyframes gmGlint { 0% { opacity: 1; background-position: 100% 0; } 100% { opacity: 1; background-position: 0% 0; } }
 .coach.has-note .gma .ct-glow { opacity: 0; animation: none; }
 @media (prefers-reduced-motion: reduce) { .gm-part { transition: none !important; } .coach.has-note .gm-glint { animation: none; } }
-@keyframes ctFloat { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-3px) rotate(-5deg); } }
+@keyframes ctFloat { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(calc(-3px * var(--coach-g, 1))) rotate(-5deg); } }
 @keyframes ctShadow { 0%, 100% { transform: scaleX(1); opacity: .55; } 50% { transform: scaleX(.82); opacity: .35; } }
 @keyframes ctBreathe { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .ct-body, .ct-shadow, .coach.has-note .ct-glow { animation: none; } .ct-body { transform: rotate(-5deg); } }
