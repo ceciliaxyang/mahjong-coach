@@ -5,7 +5,7 @@
 
 import { clack, shuffleRattle } from "./sound.js";
 import { faceSvg, tileHtml } from "./tiles.js";
-import { coachTileHtml, otherCoach, coachPickHtml } from "./coach-art.js?v=2";   // (the same URL as ui.js imports)
+import { coachTileHtml, otherCoach } from "./coach-art.js?v=2";   // (the same URL as ui.js imports)
 
 const GHOST_W = 40;  // every flying tile is drawn at this width and scaled to fit where it is or goes
 /* A loose tile's 3D edge (see .deal-layer .tile in style.css) is drawn straight down the screen whatever its
@@ -782,37 +782,14 @@ export async function introDeal(startNew, hooks = {}) {
       Object.assign(coach.style, { left: `${(innerWidth - 96) / 2}px`, right: "auto", bottom: `${innerHeight - name.getBoundingClientRect().top + 16}px` });
     turned = Math.random() < 0.5;
     if (turned) coach.querySelector(".lc-spin").style.transform = "rotateY(180deg)";
-    // she starts as one of the tiles in the face-up pile (the one nearest where she'll stand): a pile tile like the
-    // others, with her drawing on its face. Then she rises out of it to her place, the pile tile turning into the
-    // Coach tile as she arrives (both upright then, so the swap doesn't show); the rest of the pile turns over and is mixed without her
-    const W = matchMedia("(max-width: 600px)").matches ? 96 : 120, r = coach.getBoundingClientRect();
-    const fx = r.left + W / 2, fy = r.top + W * 0.75;   // the middle of her face, where she ends up
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      // (of the tiles lying nearly upright, so she only has to straighten a little: the rise is then a plain move,
-      // which the browser runs smoothly off the main thread, and the tile's light needn't turn with her)
-      const tilt = (g) => Math.abs((((g.rot % 360) + 540) % 360) - 180);
-      const near = (g) => Math.hypot(g.x - fx, g.y - fy) + (tilt(g) > 20 ? 1e5 : 0);
-      const i = ghosts.reduce((b, g, j) => (near(g) < near(ghosts[b]) ? j : b), 0);
-      const [g] = ghosts.splice(i, 1);
-      const shown = turned ? otherCoach() : otherCoach() === "grandma" ? "liqingzhao" : "grandma";
-      g.el.innerHTML = `<span class="pile-coach">${coachPickHtml(shown)}</span>`;
-      const D = 1800, still = 0.5, ease = "cubic-bezier(.3, 0, .15, 1)";
-      const lying = transform(g), up = transform({ x: fx, y: fy, rot: 0, s: W / GHOST_W });
-      g.el.animate([{ transform: lying, opacity: 1 }, { transform: lying, opacity: 1, offset: still, easing: ease },
-        { opacity: 1, offset: 0.9 }, { opacity: 0, offset: 0.98 }, { transform: up, opacity: 0 }], { duration: D, fill: "forwards" }).finished.then(() => g.el.remove());
-      coach.querySelectorAll("img").forEach((im) => im.decode?.().catch(() => {}));   // (ready before she's shown)
-      coach.style.willChange = "transform, opacity";
-      coach.style.transformOrigin = `${W / 2}px ${W * 0.75}px`;
-      const inPile = `translate(${g.x - fx}px, ${g.y - fy}px) rotate(${g.rot}deg) scale(${pile.w / W})`;
-      coach.animate([{ transform: inPile, opacity: 0 }, { transform: inPile, opacity: 0, offset: still, easing: ease }, { opacity: 0, offset: 0.88 }, { opacity: 1, offset: 0.95 }, { transform: "none", opacity: 1 }],
-        { duration: D, fill: "backwards" }).finished.then(() => { coach.style.transformOrigin = ""; coach.style.willChange = ""; });
-    } else coach.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 350, fill: "backwards" });
+    // she's in her place from the start, floating, and fades in with the pile
+    coach.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 350, easing: "ease-out", fill: "backwards" });
   }
   // a moment face up, then the pile is turned face down in a wave and hands start mixing it, as at a real table
   const idle = matchMedia("(prefers-reduced-motion: reduce)").matches ? { stop: async () => {} } : (() => {
     let mixing = null, stopping = false;
     const ready = (async () => {
-      await wait(1900);   // (after the Coach tile has risen out of the pile)
+      await wait(1300);
       await Promise.all(ghosts.map((g, i) => flip(g, "", true, Math.min(i * 6, 360))));
       // hand the tiles back from the flip's animation to their own position, so the mixing can move them
       ghosts.forEach((g) => { setPlace(g); g.el.getAnimations().forEach((a) => a.cancel()); });

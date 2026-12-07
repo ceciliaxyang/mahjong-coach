@@ -1045,10 +1045,6 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
     calc(var(--ux) * (var(--dd) + 1px)) calc(var(--uy) * (var(--dd) + 1px)) 0 var(--tm-down-10),
     var(--drop-r), var(--lift);
 }
-/* the landing's Coach tile while she lies in the pile (deal-anim.js): her drawing on a pile tile's face (the picture
-   reaches .35 of the tile's width past the face on every side) */
-.deal-layer .tile .pile-coach { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
-.deal-layer .tile .pile-coach img { position: absolute; left: -35%; top: -23.333%; width: 170%; height: 146.667%; }
 /* a tile seen edge-on mid-flip: its thickness, white face layer then green back layer (reversed when turning face up) */
 .deal-layer .tile.flip-side { background: linear-gradient(to right, var(--tm-face-ivory-1) 0 8%, var(--tm-up-1) 8%, var(--tm-up-5) 52%, var(--tm-up-10) 100%); box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
 .deal-layer .tile.flip-side.rev { background: linear-gradient(to left, var(--tm-face-ivory-1) 0 8%, var(--tm-up-1) 8%, var(--tm-up-5) 52%, var(--tm-up-10) 100%); }
