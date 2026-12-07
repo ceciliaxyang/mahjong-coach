@@ -169,6 +169,8 @@ p { text-wrap: pretty; }
 .set-heading { padding: 12px 14px; font-size: 14px; line-height: 18px; font-weight: 500; color: var(--text); }
 .set-toggle .set-text b { font-weight: 400; }
 .set-icon { flex-shrink: 0; width: 16px; height: 16px; color: var(--text); }
+/* the Sound switch: a speaker with its sound waves when on, crossed out (muted) when off */
+#soundBtn[aria-checked="true"] .snd-off, #soundBtn:not([aria-checked="true"]) .snd-on { display: none; }
 .set-icon.lg { width: 20px; height: 20px; }  /* Points and Special hands (Figma 2442:36283) */
 .set-toggle .set-text small { margin-top: 2px; line-height: 12px; color: #6c6c6c; }  /* 4px under the name */
 /* the two choices stay on one line beside their names */
@@ -542,8 +544,9 @@ span.scope { cursor: default; }
   /* the speech bubble sits on top of the Coach tile as it is with advice (grown), its corner tucked 10px behind it */
   --bubble-lift: calc(6px + (var(--coach-tw) * (1.5 + var(--depth)) + 1px) * var(--coach-grow, 1.6) - 10px); }
 @media (max-width: 600px) { :root { --coach-nudge: 14px; } }
-.coach { translate: calc(-1 * var(--coach-nudge)) 0; z-index: 31; }   /* in front of its bubble */
-.bubble { translate: calc(-1 * var(--coach-nudge) - 6px) 0; }   /* its right edge on the tile's */
+.coach { translate: calc(-1 * var(--coach-nudge)) var(--ride, 0px); z-index: 31; }   /* in front of its bubble */
+.bubble { translate: calc(-1 * var(--coach-nudge) - 6px) var(--ride, 0px); }   /* its right edge on the tile's */
+.fab { translate: 0 var(--ride, 0px); }   /* (--ride: phones, following the bottom sheet while it's dragged: ui.js) */
 /* The Coach button is just a small floating tile with Guanyin on it (no pill; "Coach me" is its hover tip and
    its name for screen readers). It bobs gently, its shadow on the table shrinking as it rises. With an insight,
    or when hovered with a mouse, a soft gold glow breathes behind it. */
