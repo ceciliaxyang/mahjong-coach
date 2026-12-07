@@ -1077,8 +1077,10 @@ html, body { transition: background-color .5s ease; }
 :not(.landing-intro) > .landing-title { position: absolute; left: 0; right: 0; bottom: calc(58px + 48px + 37px + env(safe-area-inset-bottom));
   font-size: min(200px, 13.9vw, 24vh); text-align: center; pointer-events: none; }
 @media (max-width: 760px) { :not(.landing-intro) > .landing-title { font-size: min(18.3vw, 24vh); bottom: calc(58px + 48px + 33px + env(safe-area-inset-bottom)); } }
-/* the Coach tile resting against the pile (--lc-w: its width, set by deal-anim.js), above the pile's tiles */
-.landing-coach { position: absolute; z-index: 2; pointer-events: none; }
+/* the Coach tile in the bottom right corner, where she is in the game (--lc-w: its width, set by deal-anim.js) */
+.landing-coach { position: absolute; z-index: 2; pointer-events: none; right: calc(max(26px, env(safe-area-inset-right)) + var(--coach-nudge, 22px) + 6px);
+  bottom: calc(32px + env(safe-area-inset-bottom)); }
+@media (max-width: 600px) { .landing-coach { right: calc(max(10px, env(safe-area-inset-right)) + var(--coach-nudge, 14px) + 6px); bottom: calc(24px + env(safe-area-inset-bottom)); } }
 .landing-coach .coach-tile { --w: var(--lc-w, 72px); }
 @media (max-width: 600px) {
   .landing-copy { font-size: 16px; line-height: 22px; }

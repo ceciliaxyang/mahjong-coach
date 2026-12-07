@@ -695,14 +695,11 @@ export async function introDeal(startNew, hooks = {}) {
   const kinds = shuffle(Array.from({ length: 136 }, (_, i) => i >> 2));
   const ghosts = pile.slots.map((p, i) => makeGhost(layer, { x: p.x, y: p.y, w: pile.w, rot: p.rot }, faceSvg(kinds[i]), false));
   ghosts.forEach((g, i) => g.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: i * 6, fill: "backwards" }));
-  // ("pile") the Coach tile, bigger than the pile's tiles, resting against the pile's front right
+  // ("pile") the Coach tile in the bottom right corner, where she lives during the game
   const coach = START === "pile" ? document.createElement("div") : null;
   if (coach) {
     coach.className = "landing-coach";
-    const cw = Math.round(Math.min(112, Math.max(64, pile.w * 2.2)));
-    coach.style.setProperty("--lc-w", `${cw}px`);
-    coach.style.left = `${pile.cx + pile.rx * 0.62 - cw / 2}px`;
-    coach.style.top = `${pile.cy + pile.ry * 0.3 - cw * 0.9}px`;
+    coach.style.setProperty("--lc-w", `${matchMedia("(max-width: 600px)").matches ? 48 : 60}px`);
     coach.innerHTML = coachTileHtml();
     layer.append(coach);
     coach.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 350, easing: "ease-out", fill: "backwards" });
