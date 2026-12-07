@@ -1356,6 +1356,7 @@ html body .bar .say b, html body .sheet .bar .say b { font-weight: 400; }
    a set one tile short; and the tile the coach would throw away, outlined in red */
 #hand.learn { position: relative; }
 #hand .learn-line { position: absolute; height: 3px; border-radius: 2px; pointer-events: none; }
+body.dealing #hand .learn-line { visibility: hidden; }   /* (not while the start screen or the deal is up) */
 #hand .learn-line.set { background: #2f7d57; }
 #hand .learn-line.pair { background: #c79a2e; }
 #hand .learn-line.part { height: 0; border-top: 3px dotted #9a958c; border-radius: 0; }

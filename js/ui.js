@@ -5,7 +5,7 @@ import * as St from "./strategy.js";
 import * as Coach from "./coach.js?v=2";   // (bump ?v= when coach.js changes)
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js?v=2";   // (deal-anim.js imports the same URL: one copy, one chosen coach)
-import { dealAnimation, introDeal } from "./deal-anim.js?v=7";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
+import { dealAnimation, introDeal } from "./deal-anim.js?v=8";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
 import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
@@ -268,14 +268,14 @@ function drawLearnLines() {
   el.querySelectorAll(".tile[data-id]").forEach((t) => {
     const m = learnMarks.get(+t.dataset.id);
     if (!m) return;
-    const a = spans.get(m.g) || { type: m.type, l: Infinity, r: -Infinity, b: 0 };
+    const a = spans.get(m.g) || { type: m.type, l: Infinity, r: -Infinity, b: 0, w: t.offsetWidth };
     a.l = Math.min(a.l, t.offsetLeft); a.r = Math.max(a.r, t.offsetLeft + t.offsetWidth); a.b = Math.max(a.b, t.offsetTop + t.offsetHeight);
     spans.set(m.g, a);
   });
   for (const a of spans.values()) {
     const d = document.createElement("span");
     d.className = `learn-line ${a.type}`;
-    Object.assign(d.style, { left: `${a.l + 3}px`, width: `${Math.max(8, a.r - a.l - 6)}px`, top: `${a.b + 12}px` });   // (below the tile's green edge, which hangs past its box)
+    Object.assign(d.style, { left: `${a.l + 3}px`, width: `${Math.max(8, a.r - a.l - 6)}px`, top: `${a.b + a.w * 0.35 + 6}px` });   // (below the tile's green edge, --depth .35 of its width, which hangs past its box)
     el.append(d);
   }
 }
