@@ -582,33 +582,38 @@ span.scope { cursor: default; }
 .coach.has-note .lqz-scroll { transform: translate(-10.5%, -16.44%) rotate(-13deg); }
 .coach.has-note .lqz .ct-glow { opacity: 0; animation: none; }
 @media (prefers-reduced-motion: reduce) { .lqz-part { transition: none; } }
-/* Grandma (baked from art/studio-li-qingzhao.html's Grandma switch, 2026-12-06): every picture is the face plus .35 of
-   its width on each side. At rest her head is turned 8deg and nudged; with a note her body leans in (-3.3deg, about
-   its bottom) and slides right 7.8%, her head goes with it and tilts to 5.7deg, and her glasses slide down her nose
-   (she peers over them) and a glint crosses the lenses. Percentages: x of the tile's width, y of its height (the
-   studio's tile is 1.333 tall, this one 1.5, so its y values are x .889). */
+/* Grandma (Cecilia's second drawing, baked from art/studio-li-qingzhao.html's Grandma switch, 2026-12-07): every
+   picture is the face plus .35 of its width on each side. At rest her head is turned 11.1deg. With a note her body
+   leans in a little (-.8deg, about its bottom) and her head goes with it to -1.5deg; her hand comes up from below the
+   tile to her glasses (first half), then draws them down her nose so she peers over them (second half), and a glint
+   crosses the lenses. Her hand lives inside the glasses' layer (under the frames), so it holds them as they move; the
+   chain's lower part stays with her body and slides with them. Percentages: x of the tile's width, y of its height
+   (the studio's tile is 1.333 tall, this one 1.5, so its y values are x .889). */
 .gma img { position: absolute; left: -35%; top: -23.333%; width: 170%; height: 146.667%; max-width: none; pointer-events: none; user-select: none; }
 .gma .gm-part { position: absolute; inset: 0; pointer-events: none; }
 .gma .ct-face { overflow: hidden; }
-.gm-body, .gm-head, .gm-specs { transition: transform .8s ease; }
-.gm-body { transform-origin: 48.39% 105.13%; transform: translate(0%, 0%) rotate(0deg); }   /* about the bottom of the figure */
-.gm-head { transform-origin: 44.4% 71.35%;   /* her neck; first carried by the body's lean (about its bottom), then her own pose */
-  transform: translateX(0%) translate(3.99%, 33.78%) rotate(0deg) translate(-3.99%, -33.78%) translate(2.3%, -.089%) rotate(8deg); }
-.gm-specs { transform-origin: 49% 58.65%; transform: translateY(0%) rotate(0deg); }
-.coach.has-note .gm-body { transform: translate(7.8%, .356%) rotate(-3.3deg); }
-.coach.has-note .gm-head { transform: translateX(7.8%) translate(3.99%, 33.78%) rotate(-3.3deg) translate(-3.99%, -33.78%) translate(0%, -.889%) rotate(5.7deg); }
-.coach.has-note .gm-specs { transform: translateY(2.844%) rotate(-1.5deg); }
+.gm-body, .gm-head { transition: transform 1.4s ease; }
+.gm-body { transform-origin: 59.3% 95.03%; transform: translate(0%, 0%) rotate(0deg); }   /* about the bottom of the figure */
+.gm-head { transform-origin: 50.2% 67.92%;   /* her neck; first carried by the body's lean (about its bottom), then her own pose */
+  transform: translate(9.1%, 27.11%) rotate(0deg) translate(-9.1%, -27.11%) translate(0%, 0%) rotate(11.1deg); }
+/* her glasses (and the chain's lower part, in her body): they wait for her hand, then slide; going back, they rise first */
+.gm-specs, .gm-specsb { transform-origin: 59.3% 52.25%; transform: translateY(0%) rotate(0deg); transition: transform .7s ease; }
+.gm-hand { transform: translateY(40%); opacity: 0; transition: transform .7s ease .7s, opacity .25s linear 1.15s; }
+.coach.has-note .gm-body { transform: translate(0%, 0%) rotate(-.8deg); }
+.coach.has-note .gm-head { transform: translate(9.1%, 27.11%) rotate(-.8deg) translate(-9.1%, -27.11%) translate(0%, -.178%) rotate(-1.5deg); }
+.coach.has-note .gm-specs, .coach.has-note .gm-specsb { transform: translateY(2.4%) rotate(-1.5deg); transition: transform .7s ease .7s; }
+.coach.has-note .gm-hand { transform: translateY(0%); opacity: 1; transition: transform .7s ease, opacity .25s linear; }
 /* the glint: a white band across the lenses only (masked by their shape), once, as she settles */
-.gm-glint { position: absolute; left: calc(var(--w) * .0591); top: calc(var(--w) * .5697); width: calc(var(--w) * .2506); height: calc(var(--w) * .1456);
+.gm-glint { position: absolute; left: calc(var(--w) * .1375); top: calc(var(--w) * .5125); width: calc(var(--w) * .2466); height: calc(var(--w) * .1703);
   -webkit-mask-image: var(--lens); mask-image: var(--lens); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   -webkit-mask-size: calc(var(--w) * 1.7) calc(var(--w) * 2.2); mask-size: calc(var(--w) * 1.7) calc(var(--w) * 2.2);
-  -webkit-mask-position: calc(var(--w) * -.409) calc(var(--w) * -.9197); mask-position: calc(var(--w) * -.409) calc(var(--w) * -.9197);
+  -webkit-mask-position: calc(var(--w) * -.4875) calc(var(--w) * -.8625); mask-position: calc(var(--w) * -.4875) calc(var(--w) * -.8625);
   background: linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.9) 50%, rgba(255,255,255,0) 62%) no-repeat;
   background-size: 250% 100%; background-position: 100% 0; opacity: 0; pointer-events: none; }
-.coach.has-note .gm-glint { animation: gmGlint .65s ease .7s 1 both; }
+.coach.has-note .gm-glint { animation: gmGlint .65s ease 1.4s 1 both; }
 @keyframes gmGlint { 0% { opacity: 1; background-position: 100% 0; } 100% { opacity: 1; background-position: 0% 0; } }
 .coach.has-note .gma .ct-glow { opacity: 0; animation: none; }
-@media (prefers-reduced-motion: reduce) { .gm-part { transition: none; } .coach.has-note .gm-glint { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gm-part { transition: none !important; } .coach.has-note .gm-glint { animation: none; } }
 @keyframes ctFloat { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-3px) rotate(-5deg); } }
 @keyframes ctShadow { 0%, 100% { transform: scaleX(1); opacity: .55; } 50% { transform: scaleX(.82); opacity: .35; } }
 @keyframes ctBreathe { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.08); } }

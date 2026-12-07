@@ -95,7 +95,7 @@
 
   <aside>
     <h1>Coach tile studio</h1>
-    <div class="who" id="who"><button type="button" data-who="liqingzhao">Li Qingzhao</button><button type="button" data-who="grandma">Grandma</button></div>
+    <div class="who" id="who"><button type="button" data-who="liqingzhao">Li Qingzhao</button><button type="button" data-who="grandma2">Grandma</button></div>
     <div class="hint">Your sketch, one layer per file. Tap the tile to watch it drawn.</div>
 
     <h2>Layers</h2>
@@ -142,14 +142,16 @@
     <div class="btns"><button class="btn primary" id="advise">Show advice</button>
       <label class="check" style="margin:0"><input type="checkbox" data-a="loop"> Repeat</label></div>
     <div id="handOpts">
-    <label class="check"><input type="checkbox" data-a="hand"> She raises the scroll</label>
-    <div class="hint">Resting: where the scroll waits, mostly hidden. With advice: where it comes to.</div>
+    <label class="check"><input type="checkbox" data-a="hand"> <span id="handLabel">She raises the scroll</span></label>
+    <div id="handPos">
+    <div class="hint" id="handHint">Resting: where the scroll waits, mostly hidden. With advice: where it comes to.</div>
     <div class="row"><span>Resting left / right</span><input type="range" data-a="restDx" min="-60" max="60" step=".5"><output></output></div>
     <div class="row"><span>Resting up / down</span><input type="range" data-a="restDy" min="-80" max="60" step=".5"><output></output></div>
     <div class="row"><span>Resting tilt</span><input type="range" data-a="restRot" min="-30" max="30" step=".5"><output></output></div>
     <div class="row"><span>Advice left / right</span><input type="range" data-a="dx" min="-60" max="60" step=".5"><output></output></div>
     <div class="row"><span>Advice up / down</span><input type="range" data-a="dy" min="-80" max="60" step=".5"><output></output></div>
     <div class="row"><span>Advice tilt</span><input type="range" data-a="rot" min="-30" max="30" step=".5"><output></output></div>
+    </div>
     </div>
     <label class="check"><input type="checkbox" data-a="move"> She moves a little</label>
     <div class="row"><span>Head tilt</span><input type="range" data-a="tilt" min="-20" max="20" step=".1"><output></output></div>
@@ -161,6 +163,7 @@
     <div class="row"><span>Her glasses</span>
       <select data-a="specs" style="grid-column: span 2"><option value="off">Stay put</option><option value="up">She pushes them up</option><option value="over">She peers over them</option></select></div>
     <div class="row"><span>How far</span><input type="range" data-a="specsAmt" min="0" max="4" step=".1"><output></output></div>
+    <label class="check" id="specsHandRow"><input type="checkbox" data-a="specsHand"> Her finger comes up only as she peers over them, and holds them</label>
     <label class="check"><input type="checkbox" data-a="glint"> A glint on her glasses</label>
     </div>
     <div class="row"><span>Speed</span><input type="range" data-a="secs" min=".2" max="2" step=".05"><output></output></div>
@@ -239,54 +242,67 @@ const LQZ_DEFAULTS = {
   advice: { hand: true, willow: false, halo: false, haloAlways: false, haloFill: "fill", haloOp: .6, haloR: 55, haloT: 2.4, haloX: 16.5, haloY: -2, haloSpill: false,
             move: true, tilt: 4.3, lift: -.1, rise: 2.4, restDx: -18, restDy: -1.5, restRot: -30, dx: -10.5, dy: -18.5, rot: -13, gold: false, which: "all", color: "#c8961e",
             glow: .6, pulse: true, secs: .8, loop: false,
-            eyes: false, open: .22, look: .03, specs: "off", specsAmt: 1.2, glint: false, bodyTilt: 0, shiftX: 0 },
+            eyes: false, open: .22, look: .03, specs: "off", specsAmt: 1.2, specsHand: false, glint: false, bodyTilt: 0, shiftX: 0 },
 };
 
-/* Grandma: her Procreate layers (art/grandma-draft/, 2224 x 1668, white paper, 2026-12-06): 1 head (face, hair,
-   features, lips), 2 jacket lines and frog buttons, 3 glasses, 4 a dark stroke on the near eye, 5 the grey wash of
-   her hair, 6 the grey wash of her jacket, 7 the blush; reference.png is her own composite on a tile. No hand. */
-const GRANDMA_LAYERS = [
-  { key: "frame",    shares: "features", name: "Face and hair outline", src: "grandma-draft/layer-1.png" },
-  { key: "features", name: "Face", from: "frame", boxes: [[823, 617, 1084, 823]] },
-  { key: "glasses",  name: "Glasses", src: "grandma-draft/layer-3.png" },
-  { key: "eyeDark",  name: "Eye line (dark)", src: "grandma-draft/layer-4.png" },
-  // her lips touch the cheek lines on both sides: follow the lip mark and keep only its part between them
-  { key: "accents",  name: "Lips", from: "frame", boxes: [], cuts: [{ seed: [960, 872], box: [909, 846, 1014, 894] }] },
-  { key: "lines",    name: "Jacket", src: "grandma-draft/layer-2.png", body: true },
-  { key: "fill",     name: "Hair wash", src: "grandma-draft/layer-5.png", wash: true },
-  { key: "robeWash", name: "Jacket wash", src: "grandma-draft/layer-6.png", wash: true, body: true },
-  // her blush is a pale beige: read from near-white (254) to its deepest (#f0d8c9, lightness 221)
-  { key: "blush",    name: "Blush", src: "grandma-draft/layer-7.png", range: [221, 254] },
+/* Grandma, new: her second drawing (art/grandma-draft-2/, 2224 x 1668, white paper, 2026-12-06), drawn from Li's
+   face: 1 lines of age (forehead, crow's feet, the smile under her eye, nose and cheek marks), 2 glasses, 3 her hand
+   holding them with its sleeve, 4 the glasses' chain, 5 head (face, hair, eyes, lips), 6 the grey wash of her
+   jacket, 7 the blush, 8 jacket lines and frog buttons, 9 the hand's blush; reference.png is her composite. The
+   hand rises to her glasses with advice. */
+const GRANDMA2_LAYERS = [
+  { key: "frame",    shares: "features", name: "Face and hair outline", src: "grandma-draft-2/layer-5.png" },
+  { key: "features", name: "Face", from: "frame", boxes: [[767, 578, 990, 845]] },
+  { key: "wrinkles", name: "Lines of age", src: "grandma-draft-2/layer-1.png" },
+  { key: "glasses",  name: "Glasses", src: "grandma-draft-2/layer-2.png" },
+  { key: "chain",    name: "Glasses chain", src: "grandma-draft-2/layer-4.png" },
+  { key: "accents",  name: "Lips", from: "frame", boxes: [[888, 772, 968, 842]] },
+  { key: "lines",    name: "Jacket", src: "grandma-draft-2/layer-8.png", body: true },
+  // behind: her arm comes from behind her body: below this row (image px) the sleeve is cut away right of the
+  // jacket's left edge, so the jacket's front stays in front of it
+  { key: "hand",     name: "Hand holding her glasses", src: "grandma-draft-2/layer-3.png", extra: true, behind: 1000 },
+  { key: "handBlush", shares: "blush", name: "Hand blush", src: "grandma-draft-2/layer-9.png", extra: true, range: [169, 253] },
+  { key: "mask",     shares: "hand", name: "Sleeve paper", extra: true, mask: true },
+  { key: "robeWash", name: "Jacket wash", src: "grandma-draft-2/layer-6.png", wash: true, body: true },
+  { key: "blush",    name: "Blush", src: "grandma-draft-2/layer-7.png", range: [169, 253] },
 ];
-const GRANDMA_DEFAULTS = {
-  // her pick, 2026-12-06 (second round)
+const GRANDMA2_DEFAULTS = {
+  // her pick, 2026-12-06 (first round)
   layers: { lines: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
             features: { weight: 1.1, weight_frame: .4, on: true, color: "#111111", opacity: 1, anim: "strokes" },
+            wrinkles: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
             glasses: { weight: .6, on: true, color: "#c8141c", opacity: 1, anim: "strokes" },
-            eyeDark: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "fade" },
+            chain: { weight: 0, on: true, color: "#111111", opacity: 1, anim: "strokes" },
             accents: { weight: 0, on: true, color: "#a30047", opacity: 1, anim: "strokes" },
-            fill: { weight: 0, on: true, color: "#111111", opacity: .53, anim: "fade" },
+            hand: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },
             robeWash: { weight: .5, on: true, color: "#00803d", opacity: .56, anim: "fade" },
-            blush: { weight: 0, on: true, color: "#f0d8c9", opacity: .16, anim: "fade" },
-            hand: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" },   // she has none
+            blush: { weight: 0, on: true, color: "#e1967d", opacity: 1, anim: "fade" },
             willow: { weight: 0, on: false, color: "#111111", opacity: 1, anim: "strokes" } },
+  handV2: true,
   effect: "engraved", depth: 5.6, shadow: .4, grain: .15,
-  size: 98, x: -1, y: 16, rot: .5, headRot: 8, headX: 2.3, headY: -.1, clip: true, coachBold: .35,
+  size: 104, x: 9.3, y: 8.8, rot: 0, headRot: 11.1, headX: 0, headY: 0, clip: true, coachBold: .7,
   mode: "strokes", secs: 6, overlap: .35, soft: 40, loop: false,
-  advice: { ...LQZ_DEFAULTS.advice, hand: false, move: true, tilt: 5.7, lift: 1.4, rise: -.4,   // third round
-            specs: "over", specsAmt: 3.2, glint: true, bodyTilt: -3.3, shiftX: 7.8 },
+  // her finger comes up from below the tile only as she peers over her glasses, and holds them as they slide
+  advice: { ...LQZ_DEFAULTS.advice, hand: false, specsHand: true, restDx: 0, restDy: 45, restRot: 0, dx: 0, dy: 0, rot: 0,
+            move: true, tilt: -1.5, lift: .2, rise: 0, specs: "over", specsAmt: 2.7, glint: true, bodyTilt: -.8, shiftX: 0,
+            secs: 1.4 },   // two beats (her hand comes up, then draws her glasses down): a little longer than Li's
 };
 
 // which character the studio is showing: chosen with the switch at the top, remembered on this device
 const CHARS = { liqingzhao: { layers: LQZ_LAYERS, defaults: LQZ_DEFAULTS, store: "li-qingzhao-studio-v1" },
-                grandma: { layers: GRANDMA_LAYERS, defaults: GRANDMA_DEFAULTS, store: "grandma-studio-v1" } };
-const WHO = (() => { try { const w = localStorage.getItem("coach-studio-who"); if (CHARS[w]) return w; } catch {} return "liqingzhao"; })();
+                grandma2: { layers: GRANDMA2_LAYERS, defaults: GRANDMA2_DEFAULTS, store: "grandma2-studio-v1",
+                            hand: ["She reaches for her glasses", "Resting: where her hand waits, below the tile. With advice: where it comes to (0, 0, 0 is where you drew it)."] } };
+// (her first Grandma drawing left the studio on 2026-12-06; "grandma" now opens her second one)
+const WHO = (() => { try { let w = localStorage.getItem("coach-studio-who"); if (w === "grandma") w = "grandma2"; if (CHARS[w]) return w; } catch {} return "liqingzhao"; })();
 const LAYERS = CHARS[WHO].layers, DEFAULTS = CHARS[WHO].defaults, STORE = CHARS[WHO].store;
 let S = load();
 function load() { try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) return upgrade(merge(structuredClone(DEFAULTS), fromOld(s))); } catch {} return structuredClone(DEFAULTS); }
 // settings saved before the scroll had a resting place: their dx/dy/rot was where she'd moved it to hide it, so
 // they are dropped, and the scroll rests and comes in where the defaults say
-function fromOld(v) { if (v && v.advice && !("restDx" in v.advice)) { delete v.advice.dx; delete v.advice.dy; delete v.advice.rot; } return v; }
+function fromOld(v) {
+  // Grandma, new: the hand's places saved before its sliders worked (2026-12-06) go back to where she drew it, once
+  if (WHO === "grandma2" && v && v.advice && !v.handV2) { Object.assign(v.advice, { restDx: 0, restDy: 45, restRot: 0, dx: 0, dy: 0, rot: 0, specsHand: true }); v.handV2 = true; }
+  if (v && v.advice && !("restDx" in v.advice)) { delete v.advice.dx; delete v.advice.dy; delete v.advice.rot; } return v; }
 // settings from the first version had "thin" (0..3, thinner only); it's now "weight" (-3 thinner .. +3 thicker)
 function upgrade(st) { for (const c of Object.values(st.layers)) if ("thin" in c) { if (c.thin) c.weight = -c.thin; delete c.thin; }
   // saved before the blush was turned on to match her composite: take the new blush once
@@ -325,6 +341,10 @@ const SETS = [...document.querySelectorAll(".face canvas")].map(fig => {
   const haloOver = div("over halo-over"), over = div("over"); face.after(haloOver, over); haloOver.append(haloOut); over.append(extra);
   return { fig, back, halo, haloOut, glow, gold, eyes, specs, shine, figBody, paper, extra, over, body, head, bodyCv, headCv, src };
 });
+// a hand that holds glasses sits under them: it goes into her head's layers, just below the glasses (it's kept still
+// on the tile all the same; applyAdvice undoes the head's movement for it)
+const HAND_UNDER_SPECS = LAYERS.some(l => l.key === "glasses") && LAYERS.some(l => l.key === "hand");
+if (HAND_UNDER_SPECS) for (const st of SETS) { st.head.insertBefore(st.paper, st.headCv[5]); st.head.insertBefore(st.extra, st.headCv[5]); }
 // what place() sizes and positions: what each tile shows, and the main tile's sources
 const LAYERS_OF = (st) => [st.halo, st.haloOut, ...st.bodyCv, ...st.headCv, st.paper, st.extra];
 const ALL_PLACED = () => [...SETS.flatMap(LAYERS_OF), ...SETS[0].src];
@@ -357,7 +377,7 @@ function syncClones(sets = [SETS[0]]) {
     if (st !== SETS[0]) { const L = linesOnly(SETS[0].src[1]), T = syncClones.t || (syncClones.t = [0, 0].map(() => document.createElement("canvas")));
       splitOne(L, T[0], T[1], sc, splitMode(1)); thicken(st.bodyCv[1], st, T[0]); thicken(st.headCv[1], st, T[1]);
       if (BY_LAYER) { splitOne(linesOnly(SETS[0].src[7]), T[0], T[1], sc, "body"); thicken(st.bodyCv[7], st, T[0]); }
-      if (HAS_SPECS) { splitOne(linesOnly(SETS[0].src[5]), T[0], T[1], sc); thicken(st.headCv[5], st, T[1]); } } }   // the lines (not the backing)
+      if (HAS_SPECS) { splitOne(linesOnly(SETS[0].src[5]), T[0], T[1], sc); thicken(st.headCv[5], st, T[1]); thicken(st.bodyCv[5], st, T[0]); } } }   // the lines (not the backing); the body half holds her glasses chain
 }
 /* the ink lines of a full-size canvas, without the washes and blush: solid, dark pixels only. Picked out at full size,
    where a line is solid; shrunk to a small tile it's as faint as a wash and can't be told apart */
@@ -436,6 +456,18 @@ async function prepare() {
   if (ML && (MASK_NOTE === "auto" || !ML.src)) {
     const hi = LAYERS.findIndex(l => l.key === "hand"), mi = LAYERS.findIndex(l => l.key === "mask");
     alphas[mi] = silhouette(alphas[hi], iw, ih);
+  }
+  // an arm behind her body: everything of the hand (lines, blush, paper) right of the jacket's left edge goes
+  const BH = LAYERS.find(l => l.behind);
+  if (BH) {
+    const J = alphas[LAYERS.findIndex(l => l.key === "lines")], gone = LAYERS.map((l, i) => (l.key === "hand" || l.shares === "hand" || (l.extra && l.shares === "blush")) ? i : -1).filter(i => i >= 0);
+    let edge = -1;
+    for (let y = BH.behind; y < ih; y++) {
+      // the edge only runs down and to the left: below its end, marks further right (her buttons) don't move it back
+      for (let x = 0; x < iw; x++) if (J[y * iw + x] > 60) { edge = edge < 0 ? x : Math.min(edge, x); break; }
+      if (edge < 0) continue;
+      for (const i of gone) alphas[i].fill(0, y * iw + edge, (y + 1) * iw);
+    }
   }
   // one crop for all layers so they stay registered: the union of the ink, plus a margin
   const box = (list) => {
@@ -662,7 +694,9 @@ function ensureWeights(L) {
 /* ---------- timeline ---------- */
 let timeline = null;   // per layer: per stroke [t0, t1] in 0..1 of the whole drawing, or a fade window
 // a layer is drawn when it's on, and the hand (with its mask, and the willow if chosen) also when advice raises it
-const adviceHand = () => S.advice.hand;
+// the hand rises with advice; or, if it's tied to her glasses, only when she peers over them (in step with them)
+const adviceHand = () => S.advice.specsHand ? S.advice.specs === "over" : S.advice.hand;
+const ridesSpecs = () => !!(S.advice.specsHand && S.advice.specs === "over" && LAYERS.some(l => l.key === "hand"));
 function isOn(L) {
   if (S.layers[L.set].on) return true;
   if (!adviceHand()) return false;
@@ -736,7 +770,7 @@ function render(progress, gold = false) {
       paperK = k; continue;
     }
     const LL = LAYERS.find(l => l.key === L.key);
-    const B = LL.extra ? buf2 : L.key === "glasses" ? buf3 : (LL.body && !gold) ? buf4 : buf;   // the glasses on their own, so they can move; the jacket stays put
+    const B = LL.extra ? buf2 : (L.key === "glasses" || L.key === "chain") ? buf3 : (LL.body && !gold) ? buf4 : buf;   // the glasses (and their chain) on their own, so they can move; the jacket stays put
     const [r, g, b] = hex(gold ? S.advice.color : cfg.color), op = cfg.opacity;
     const mine = timeline.items.filter(it => it.L === L);
     const fade = mine.find(it => it.fade);
@@ -1062,7 +1096,7 @@ function place() {
     const cx = (FIG.x + FIG.w / 2) * k, cy = (FIG.y + FIG.h / 2) * k; // figure centre inside the canvas
     const isPaper = SETS.some(st => st.paper === cv), pad = SETS.some(st => st.halo === cv || st.haloOut === cv) ? HALO_PAD * k : 0;
     cv.dataset.base = `translate(${-cx - pad + S.x / 100 * fw}px, ${-cy - pad + S.y / 100 * fw * 1.333}px) rotate(${S.rot}deg)`;
-    cv.dataset.fw = fw;
+    cv.dataset.fw = fw; cv.dataset.ox = cx + pad; cv.dataset.oy = cy + pad;
     Object.assign(cv.style, { width: w + 2 * pad + "px", height: h + 2 * pad + "px", left: "50%", top: "50%",
       transformOrigin: `${cx + pad}px ${cy + pad}px`, transform: cv.dataset.base });
     // spilling: past the top and sides, but cut at the tile's bottom edge, so the hand comes up from inside it
@@ -1099,13 +1133,20 @@ function applyAdvice(now = performance.now()) {
   const A = S.advice, k = adviceK;
   for (const st of SETS) {
     const fw = +st.paper.dataset.fw || 320;
-    // the scroll: at rest it waits at its resting offset (mostly out of view; just below the tile if the hand layer
-    // is off), and with advice it comes to its advice offset (0, 0, 0 is where it was drawn)
-    const [rx, ry, rr] = S.layers.hand.on ? [A.restDx, A.restDy, A.restRot] : [0, 45, 0], kk = A.hand ? easeOutBack(k) : 0;
-    const dx = rx + (A.dx - rx) * kk, dy = ry + (A.dy - ry) * kk, rot = rr + (A.rot - rr) * kk;
+    // the scroll (or hand): at rest it waits at its resting offset (mostly out of view; hidden if the hand layer is
+    // off), and with advice it comes to its advice offset (0, 0, 0 is where it was drawn)
+    // (its resting place is used whether or not the hand shows at rest, so those sliders always do something)
+    // tied to her glasses, the hand comes up in step with them (same easing) and holds them as they move
+    const rides = ridesSpecs();
+    // holding her glasses it always ends on them, where she drew it: shown at rest (its layer ticked) it's there all
+    // along; otherwise it comes up from just below the tile
+    const [rx, ry, rr] = rides ? (S.layers.hand.on ? [0, 0, 0] : [0, 45, 0]) : [A.restDx, A.restDy, A.restRot];
+    // holding her glasses, the hand comes up in the first half of the move, then draws them down in the second
+    const [ax, ay, ar] = rides ? [0, 0, 0] : [A.dx, A.dy, A.rot], kk = adviceHand() ? (rides ? smooth(Math.min(1, k * 2)) : easeOutBack(k)) : 0;
+    const dx = rx + (ax - rx) * kk, dy = ry + (ay - ry) * kk, rot = rr + (ar - rr) * kk;
     const t = ` translate(${dx / 100 * fw}px, ${dy / 100 * fw * 1.333}px) rotate(${rot}deg)`;
-    for (const cv of [st.paper, st.extra]) cv.style.transform = (cv.dataset.base || "") + t;
-    const shownHand = S.layers.hand.on || !A.hand ? 1 : Math.min(1, k * 3);
+    for (const cv of [st.paper, st.extra]) cv.style.transform = cv.dataset.want = (cv.dataset.base || "") + t;
+    const shownHand = S.layers.hand.on || !adviceHand() ? 1 : Math.min(1, k * 3);
     st.paper.style.opacity = st.extra.style.opacity = shownHand;
     // gold: the gold lines fade in over the normal ones; the glow breathes while she has advice
     const g = A.gold ? smooth(k) : 0, breathe = A.pulse ? .78 + .22 * Math.sin(now / 1000 * Math.PI * 2 / 2.4) : 1;
@@ -1124,10 +1165,30 @@ function applyAdvice(now = performance.now()) {
     st.head.style.transform = `translateX(${sx}px) ` + carry + `translate(${hx / 100 * fw}px, ${rise - A.lift / 100 * fw * 1.333 * m + hy / 100 * fw * 1.333}px) rotate(${hr + (A.tilt - hr) * m}deg)`;
     st.body.style.transform = `translate(${sx}px, ${rise}px) rotate(${bt}deg)`;
     // her glasses: pushed up (they rise and settle back as she turns to you) or slid down her nose to peer over
-    const sk = Math.min(1, k * 1.15), amt = (A.specsAmt || 0) / 100 * fw * 1.333;
-    const sy = A.specs === "up" ? -Math.sin(Math.PI * sk) * amt : A.specs === "over" ? smooth(k) * amt : 0;
-    const srot = A.specs === "over" ? -1.5 * smooth(k) : 0;
-    for (const cv of [st.headCv[5], st.headCv[6]]) cv.style.transform = (cv.dataset.base || "") + ` translateY(${sy}px) rotate(${srot}deg)`;
+    const sk = Math.min(1, k * 1.15), amt = (A.specsAmt || 0) / 100 * fw * 1.333, ks = rides ? smooth(Math.max(0, k * 2 - 1)) : smooth(k);   // with her hand on them, they wait for it
+    const sy = A.specs === "up" ? -Math.sin(Math.PI * sk) * amt : A.specs === "over" ? ks * amt : 0;
+    const srot = A.specs === "over" ? -1.5 * ks : 0;
+    // the chain hangs below her neck, so the body half of the glasses canvas moves with them too
+    for (const cv of [st.headCv[5], st.headCv[6], st.bodyCv[5]]) cv.style.transform = (cv.dataset.base || "") + ` translateY(${sy}px) rotate(${srot}deg)`;
+    // holding her glasses, the hand moves exactly as they do (same canvas size, origin and movement), so her
+    // fingertip stays on the frame where she drew it in her composite; otherwise it keeps still on the tile
+    if (HAND_UNDER_SPECS && rides) for (const cv of [st.paper, st.extra]) {
+      if (cv.dataset.ox !== undefined) cv.style.transformOrigin = `${cv.dataset.ox}px ${cv.dataset.oy}px`;
+      cv.style.transform = (cv.dataset.want || "") + ` translateY(${sy}px) rotate(${srot}deg)`; }
+    else if (HAND_UNDER_SPECS) keepStill(st);
+  }
+}
+/* the hand sits among her head's layers (under her glasses) but must stay where it would be on the tile itself:
+   its transform is the head's movement undone, then the movement it wants (all as matrices, origins included) */
+function keepStill(st) {
+  const px = (v) => (v || "0 0").split(" ").map(parseFloat), [hx, hy] = px(st.head.style.transformOrigin);
+  const H = new DOMMatrix().translate(hx, hy).multiply(new DOMMatrix(st.head.style.transform || "none")).translate(-hx, -hy);
+  for (const cv of [st.paper, st.extra]) {
+    if (cv.dataset.ox === undefined) continue;
+    const ox = +cv.dataset.ox, oy = +cv.dataset.oy, P = [cv.offsetLeft, cv.offsetTop];
+    const want = new DOMMatrix().translate(ox, oy).multiply(new DOMMatrix(cv.dataset.want || cv.dataset.base || "none")).translate(-ox, -oy);
+    const local = new DOMMatrix().translate(-P[0], -P[1]).multiply(H.inverse()).translate(P[0], P[1]).multiply(want);
+    cv.style.transformOrigin = "0 0"; cv.style.transform = local.toString();
   }
 }
 /* a glint: a soft white band sweeps once across the lenses, just after she's turned to you */
@@ -1241,6 +1302,9 @@ function bind() {
     b.onclick = () => { if (b.dataset.who === WHO) return; try { localStorage.setItem("coach-studio-who", b.dataset.who); } catch {} location.reload(); };
   });
   $("handOpts").hidden = !LAYERS.some(l => l.key === "hand");
+  $("handPos").hidden = !S.advice.hand || S.advice.specsHand;
+  $("specsHandRow").hidden = !LAYERS.some(l => l.key === "hand");
+  if (CHARS[WHO].hand) { $("handLabel").textContent = CHARS[WHO].hand[0]; $("handHint").textContent = CHARS[WHO].hand[1]; }
   $("specsOpts").hidden = !HAS_SPECS;
   const afmt = { shiftX: v => v + "%", bodyTilt: v => v + "°", specsAmt: v => v + "%", tilt: v => v + "°", lift: v => v + "%", rise: v => v + "%", haloOp: v => Math.round(v * 100) + "%", haloR: v => v + "%", haloT: v => v + "%", haloX: v => v + "%", haloY: v => v + "%", open: v => Math.round(v * 100) + "%", look: v => (v > 0 ? "right " : v < 0 ? "left " : "") + Math.round(Math.abs(v) * 100) + "%", dx: v => v + "%", dy: v => v + "%", rot: v => v + "°", restDx: v => v + "%", restDy: v => v + "%", restRot: v => v + "°", glow: v => Math.round(v * 100) + "%", secs: v => v + "s", color: v => v };
   document.querySelectorAll("[data-a]").forEach(el => {
@@ -1250,7 +1314,8 @@ function bind() {
     el.addEventListener("input", () => {
       S.advice[k] = el.type === "checkbox" ? el.checked : el.type === "range" ? +el.value : el.value; show(); save();
       if (k === "loop") return setAdviceLoop();
-      if (["hand", "willow"].includes(k)) { plan(); place(); still(); return; }
+      if (k === "hand" || k === "specsHand") $("handPos").hidden = !S.advice.hand || S.advice.specsHand;   // where the hand rests and comes to: only while it rises on its own
+      if (["hand", "willow", "specsHand"].includes(k) || (k === "specs" && S.advice.specsHand)) { plan(); place(); still(); applyAdvice(); return; }
       if (k === "haloSpill") { goldDirty = true; render(1, true); return; }
       if (["tilt", "lift", "rise", "move", "specs", "specsAmt", "bodyTilt", "shiftX"].includes(k)) { applyAdvice(); return; }
       if (k === "glint") { if (el.checked && adviceK > 0) glint(); return; }

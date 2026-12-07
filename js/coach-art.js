@@ -163,8 +163,9 @@ export function setCoachFigure(name) { who = name === "grandma" ? "grandma" : "l
 // 1.5 tall) plus .35 of its width on every side, at 320 px per tile width
 const LQZ = new URL("../img/li-qingzhao/", import.meta.url).href, LQZ_V = 3;
 const LQZ_FRAMES = { portrait: "130 150 300 300", icon: "160 200 190 190", tile: "112 112 320 480" };
-// Grandma: Cecilia's drawing (2026-12-06), baked from the same studio (its Grandma switch) in the same 544 x 704 frame
-const GM = new URL("../img/grandma/", import.meta.url).href, GM_V = 1;
+// Grandma: Cecilia's second drawing (2026-12-07, her hand holding her glasses), baked from the same studio (its
+// Grandma switch) in the same 544 x 704 frame
+const GM = new URL("../img/grandma/", import.meta.url).href, GM_V = 2;
 const GM_FRAMES = { portrait: "115 160 310 310", icon: "135 200 235 235", tile: "112 112 320 480" };
 function guanyinSvg(cls, viewBox, haloR = 33, haloY = 30, haloK = 1, figureName = who, frame = "portrait") {
   const id = ++uid;
@@ -190,14 +191,14 @@ function guanyinSvg(cls, viewBox, haloR = 33, haloY = 30, haloK = 1, figureName 
    itself (two edge layers for its thickness, and the face). Sizes and motion are in the CSS (.coach-tile). */
 export function coachTileHtml() {
   // the "Coach" label sits on the tile's face, over the bottom of her robe (it's also the button's name)
-  // Grandma in layers (css/style.css, .coach.has-note): her jacket on its paper, her head, and her glasses, which
-  // slide down her nose as she leans in to peer over them, with a glint across the lenses
+  // Grandma in layers (css/style.css, .coach.has-note): her jacket on its paper, her head, and her glasses with her
+  // hand under them: her hand comes up and draws them down her nose so she peers over them, with a glint
   if (who === "grandma") {
     const im = (n) => `<img src="${GM}${n}.png?v=${GM_V}" alt="" draggable="false">`;
     return `<span class="coach-tile gma">
     <span class="ct-glow"></span><span class="ct-shadow"></span>
     <span class="ct-body"><span class="ct-rim"></span><span class="ct-edge"></span>
-      <span class="ct-face"><span class="gm-part gm-body">${im("body")}</span><span class="gm-part gm-head">${im("head")}<span class="gm-part gm-specs">${im("specs")}<span class="gm-glint" style="--lens: url('${GM}lens.png?v=${GM_V}')"></span></span></span></span>
+      <span class="ct-face"><span class="gm-part gm-body">${im("body")}<span class="gm-part gm-specsb">${im("specs-body")}</span></span><span class="gm-part gm-head">${im("head")}<span class="gm-part gm-specs"><span class="gm-part gm-hand">${im("hand")}</span>${im("specs")}<span class="gm-glint" style="--lens: url('${GM}lens.png?v=${GM_V}')"></span></span></span></span>
       <span class="ct-label">Coach</span></span>
   </span>`;
   }
