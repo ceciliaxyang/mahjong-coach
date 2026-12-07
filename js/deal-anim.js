@@ -532,7 +532,7 @@ async function dealFromPile(layer, ghosts, pile, startNew, hooks) {
   const shift = hooks.sheetShift ? hooks.sheetShift() : 0;
   const sheet = document.getElementById("sheet");
   const at = (t) => { const p = place(t); if (shift && sheet?.contains(t)) p.y -= shift; return p; };
-  layer.classList.add("flying");  // tiles in flight pass over the sheet and buttons
+  layer.classList.add("flying");  // tiles in flight: under the table, the sheet and the buttons
   shuffleRattle(0.6, 24);  // tiles landing in front of each player
   const targets = dealOrder();
   while (ghosts.length < targets.length) ghosts.push(makeGhost(layer, { x: pile.cx, y: pile.cy, w: pile.w, rot: 0 }, "", true));
@@ -553,6 +553,7 @@ async function dealFromPile(layer, ghosts, pile, startNew, hooks) {
     // so only your own tiles stay on top of it
     body.classList.add("table-ready");
     targets.forEach((t, i) => { if (!sheet?.contains(t)) ghosts[i].el.remove(); });
+    layer.style.zIndex = 21;  // your own tiles belong to the sheet: just over it (20), so they never vanish behind it
     await hooks.afterLand();  // now the sheet rises up behind your tiles
   }
   const mine = new Set([...document.querySelectorAll("#hand .tile, #meExposed .tile")]);
@@ -577,6 +578,7 @@ export async function dealAnimation(startNew, hooks = {}) {
   // everyone else's stay under the sheet
   const top = newLayer();
   top.classList.add("flying");
+  top.style.zIndex = 21;  // (just over the sheet, 20; under the buttons and the coach)
   const sheet = document.getElementById("sheet");
 
   // 1. buttons and labels fade away; the real tiles hand over to stand-ins
@@ -896,7 +898,7 @@ async function diceRoll(layer, hooks) {
   const body = document.body;
   // the words and the button are in the white box, as during play (hooks.diceAsk, ui.js); the dice are thrown in it
   // too (above the sheet on phones, and taps go through to the button)
-  Object.assign(layer.style, { zIndex: 25, pointerEvents: "none" });
+  Object.assign(layer.style, { zIndex: 50, pointerEvents: "none" });
   // where the dice land: the spot kept for them in the box, where the tile in play goes during the game
   const spot = () => {
     const r = document.querySelector("#bar .dice-spot")?.getBoundingClientRect();

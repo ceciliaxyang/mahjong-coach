@@ -77,9 +77,10 @@ p { text-wrap: pretty; }
 
 /* Floating actions, bottom left: New game (dark) and Settings (light). No header. */
 .fab {
-  position: fixed; left: max(26px, env(safe-area-inset-left)); bottom: calc(26px + env(safe-area-inset-bottom)); z-index: 30;
+  position: fixed; left: max(26px, env(safe-area-inset-left)); bottom: calc(26px + env(safe-area-inset-bottom)); z-index: 45;
   display: flex; align-items: center; gap: 4px;
 }
+.fab:has(.settings:not([hidden])) { z-index: 80; }   /* the open menu over everything but the results and Learn to play */
 /* material: translucent, blurred backgrounds (what's behind shows through, softened); no elevation */
 .fab-btn {
   height: 48px; padding: 0 24px; border: 0; border-radius: 100px; font-size: 14px; line-height: 18px; font-weight: 500; cursor: pointer;
@@ -272,7 +273,11 @@ span.scope { cursor: default; }
 
 /* Table: the side players' columns on the left and right; the middle column holds the player opposite,
    the white box (discards + the latest move) and you. All three opponent labels sit along the top. */
+/* Layers, top to bottom (z-index): Learn to play and confetti 90; results 85; Settings menu, open 80 (it raises .fab);
+   coach's notes 75; coach flying 70; coach in her corner 65; coach on the start screen 60; bubble 55; dice 50;
+   Settings and New game 45; phone sheet 20 (its dim backdrop 19); table 3; tiles in the air 2; start screen tiles 1 */
 .table {
+  position: relative; z-index: 3;
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 64px; align-items: start;  /* at most 64px either side of the white box */
   --top-w: var(--opp); --side-w: var(--opp);   /* every opponent's tiles the same size (the side columns may run behind the round buttons below: fine, they float) */
 }
@@ -539,13 +544,13 @@ span.scope { cursor: default; }
 
 /* Coach chathead */
 /* Coach: for now just a floating button like New game / Settings, bottom right, with a badge for new notes */
-.coach { position: fixed; right: max(26px, env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); z-index: 30; }
+.coach { position: fixed; right: max(26px, env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); z-index: 65; }
 /* nudged a little left of where each layout puts it, so it doesn't line up with the right player's column of tiles */
 :root { --coach-nudge: 22px; --coach-tw: 40px;
   /* the speech bubble sits on top of the Coach tile as it is with advice (grown), its corner tucked 10px behind it */
   --bubble-lift: calc(6px + (var(--coach-tw) * (1.5 + var(--depth)) + 1px) * var(--coach-grow, 1.6) - 10px); }
 @media (max-width: 600px) { :root { --coach-nudge: 14px; } }
-.coach { translate: calc(-1 * var(--coach-nudge)) var(--ride, 0px); z-index: 31; }   /* in front of its bubble */
+.coach { translate: calc(-1 * var(--coach-nudge)) var(--ride, 0px); z-index: 65; }   /* in front of its bubble (55) */
 .bubble { translate: calc(-1 * var(--coach-nudge) - 6px + var(--coach-tw) * (var(--coach-grow, 1.6) - 1) / 2) var(--ride, 0px); }   /* its right edge on the grown tile's */
 /* (--ride: phones, following the bottom sheet while it's dragged: ui.js. Not on .fab: a translate there, even 0, would
    make it the box its fixed Settings sheet is placed in, so ui.js moves the .fab with its own translate only mid-drag) */
@@ -674,7 +679,7 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
   font-size: 12px; line-height: 22px; font-weight: 600; box-shadow: 0 0 0 2px #fff;
 }
 .bubble {
-  position: fixed; right: max(26px, env(safe-area-inset-right)); bottom: calc(26px + var(--bubble-lift) + env(safe-area-inset-bottom)); z-index: 30;
+  position: fixed; right: max(26px, env(safe-area-inset-right)); bottom: calc(26px + var(--bubble-lift) + env(safe-area-inset-bottom)); z-index: 55;
   max-width: min(280px, calc(100vw - 120px)); padding: 12px 16px; border: 0; border-radius: 20px 20px 6px 20px; color: var(--text);
   /* thick white material: nearly solid white (so tiles passing behind it don't show through the words), a light blur,
      a hairline edge and a soft lift */
@@ -688,7 +693,7 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
 /* Desktop: the coach opens as a popover above the floating tile, growing out of the speech bubble's spot
    (bottom-right corner) into a large card of the same thick white material. Phones keep the bottom sheet. */
 .pane {
-  position: fixed; right: max(26px, env(safe-area-inset-right)); bottom: calc(26px + 78px + 8px + env(safe-area-inset-bottom)); z-index: 40;
+  position: fixed; right: max(26px, env(safe-area-inset-right)); bottom: calc(26px + 78px + 8px + env(safe-area-inset-bottom)); z-index: 75;
   width: 400px; max-width: calc(100vw - 52px); max-height: calc(100vh - 140px); display: flex; flex-direction: column; overflow: hidden;
   border-radius: 28px 28px 8px 28px;
   background: #fff;  /* solid white, not frosted */
@@ -845,7 +850,7 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
 
 /* Modal (results): blurred white backdrop, big rounded card */
 .modal {
-  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; overflow-y: auto;
+  position: fixed; inset: 0; z-index: 85; display: grid; place-items: center; padding: 24px; overflow-y: auto;
   background: rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); animation: fade .3s ease;
 }
 @keyframes fade { from { opacity: 0; } }
@@ -995,8 +1000,8 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
 
 /* New-game transition (deal-anim.js): labels and buttons fade, real tiles hide under flying stand-ins */
 /* the pile sits underneath everything (sheet, buttons); tiles only rise above while they fly to their places */
-.deal-layer { position: fixed; inset: 0; z-index: 5; overflow: hidden; }
-.deal-layer.flying { z-index: 60; }
+.deal-layer { position: fixed; inset: 0; z-index: 1; overflow: hidden; }
+.deal-layer.flying { z-index: 2; }   /* tiles in the air: under the table, over the start screen */
 .deal-layer .tile { position: absolute; left: 0; top: 0; margin: 0; --w: 40px; transform-origin: center; will-change: transform; }
 /* Loose tiles lie at all angles, but the light is the same for all of them: each tile's angle (--rot, set by
    deal-anim.js) turns its 3D edge, shadow and shading back, so they always fall straight down the screen.
@@ -1084,8 +1089,8 @@ html, body { transition: background-color .5s ease; }
   width: min(300px, calc(100% - 48px)); margin: 0; font-size: 16px; line-height: 20px; color: #6c6c6c; text-align: center; pointer-events: none; }
 :not(.landing-intro) > .landing-title.with-sub { bottom: calc(58px + 48px + 28px + 40px + 14px + env(safe-area-inset-bottom)); }
 /* the Coach tile in the bottom right corner, where she is in the game (--lc-w: its width, set by deal-anim.js) */
-/* (in front of the sheet (20), the hand and the dealt tiles; behind the Settings button and its menu (30)) */
-.landing-coach { position: fixed; z-index: 25; pointer-events: none; right: calc(max(26px, env(safe-area-inset-right)) + var(--coach-nudge, 22px) + 6px);
+/* (over the bubble, dice, Settings and the sheet; under the coach in her corner) */
+.landing-coach { position: fixed; z-index: 60; pointer-events: none; right: calc(max(26px, env(safe-area-inset-right)) + var(--coach-nudge, 22px) + 6px);
   bottom: calc(32px + env(safe-area-inset-bottom)); }
 @media (max-width: 600px) { .landing-coach { right: calc(max(10px, env(safe-area-inset-right)) + var(--coach-nudge, 14px) + 6px); bottom: calc(24px + env(safe-area-inset-bottom)); } }
 .landing-coach .coach-tile { --w: var(--lc-w, 144px); }
@@ -1105,7 +1110,7 @@ html, body { transition: background-color .5s ease; }
   .landing-copy { font-size: 16px; line-height: 22px; }
 }
 /* ("tip" start screen) a small hand with the coach pointing out the tile to throw away, then three short lines */
-.landing-intro.landing-tip { position: fixed; z-index: 5; }
+.landing-intro.landing-tip { position: fixed; z-index: 1; }
 .tip-demo { margin-top: 28px; display: flex; flex-direction: column; align-items: center; }
 .tip-hand { display: flex; gap: 2px; align-items: flex-end; }
 .tip-hand .tile { --w: 44px; }
@@ -1196,7 +1201,7 @@ body.dealing:not(.dice-rolled) #newBtn { display: none; }
 /* (otherwise the dice prompt follows the white box's rules: stacked on phones, one row on computers, the dice where the tile in play goes) */
 
 /* Mahjong confetti (js/confetti.js): tiles from your winning hand, above everything, ignoring taps */
-.confetti { position: fixed; inset: 0; z-index: 80; pointer-events: none; overflow: hidden; perspective: 800px; }
+.confetti { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; perspective: 800px; }
 /* each piece is a solid block: --cw wide, --ch tall, --cd thick (real tiles are about two thirds as thick as wide) */
 .confetti-piece {
   --cw: 28px; --ch: calc(var(--cw) * var(--tile-r)); --cd: calc(var(--cw) * .62);
@@ -1373,7 +1378,7 @@ html body .bar .say b, html body .sheet .bar .say b { font-weight: 400; }
 
 /* ("Learn to play", ?start=learn: js/learn.js) the walkthrough before the first game: its own screen on the page's
    beige, the coach and her bubble at the top, the tiles for this step in the middle, one button at the bottom */
-.nux { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; background: var(--page);
+.nux { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: var(--page);
   padding: calc(16px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
 .nux-top { display: flex; align-items: center; gap: 16px; width: 100%; max-width: 720px; margin: 0 auto; }
 .nux-dots { flex: 1; display: flex; gap: 6px; }
