@@ -978,8 +978,10 @@ function compassHtml() {
       : `<span class="wind">${zh(WINDS[sw])}</span>`}</span>`;
   }).join("");
   // the label names whoever's turn it is (you when nobody's: between hands)
-  const who = diceSeats ? (diceSeats === "after" ? state.dealer : 0) : turnHolder() ?? 0;
+  const who = turnHolder() ?? 0;
   const pts = prefs.showScores ? `<span class="pts">${state.players[who].score}</span>` : "";
+  // (the dice start screen: no name under the circles, which already say who's who)
+  if (diceSeats) return `<div class="compass"><div class="compass-ring">${circles}</div></div>`;
   return `<div class="compass"><div class="compass-ring">${circles}</div><span class="pname">${who === 0 ? "You" : state.players[who].name}${pts}</span></div>`;
 }
 
