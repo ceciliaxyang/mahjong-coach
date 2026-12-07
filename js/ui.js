@@ -51,6 +51,7 @@ let selected = null;       // tile id raised in your hand
 let extra = [];            // more of the same tile raised with it, to set down four of a kind as a kong
 let dealing = false;       // the shuffle-and-deal animation is playing: nothing else moves
 let diceBar = null;        // the dice start screen's words in the white box: { say, btn }
+let handDown = false;      // the dice start screen: your tiles lie face down until the game starts
 /* Sound during play (the user's choice): only your pung, chow or kong (the tiles snapping together: three quick clacks)
    and your Mahjong (a tile set down, then a short rattle, as the hand is laid out). Everything else is silent. */
 // (which version of each: picked on sounds.html while we compare them, kept on this device)
@@ -943,7 +944,7 @@ function plateHtml(p) {
   const sw = G.seatWind(state, p);
   const on = turnHolder() === p;
   // a bot that's drawing or deciding shows thinking dots instead of its wind; the wind comes back once it moves
-  const thinking = p !== 0 && state.current === p && (state.phase === "draw" || state.phase === "act");
+  const thinking = !dealing && p !== 0 && state.current === p && (state.phase === "draw" || state.phase === "act");   // (not before the game starts)
   const name = p === 0 ? "You" : pl.name;
   const pts = prefs.showScores ? `<span class="pts">${pl.score}</span>` : "";
   const title = `${name}: ${WIND_EN[sw]} seat${sw === 0 ? ", dealer" : ""}`;
@@ -962,7 +963,7 @@ function compassHtml() {
   const circles = [0, 1, 2, 3].map((p) => {
     const pl = state.players[p], sw = G.seatWind(state, p);
     const on = turnHolder() === p;
-    const thinking = p !== 0 && state.current === p && (state.phase === "draw" || state.phase === "act");
+    const thinking = !dealing && p !== 0 && state.current === p && (state.phase === "draw" || state.phase === "act");   // (not before the game starts)
     const name = p === 0 ? "You" : pl.name;
     const title = `${name}: ${WIND_EN[sw]} seat${sw === 0 ? ", dealer" : ""}${prefs.showScores ? `, ${pl.score} points` : ""}`;
     return `<span class="plate circle c-${pos[p]} ${on ? "on" : ""} ${thinking ? "thinking" : ""}" title="${title}" role="img" aria-label="${title}">${thinking
@@ -1134,7 +1135,7 @@ function renderMe() {
   el.classList.toggle("live", live || picking);
   el.innerHTML = ids.map((id) => tileHtml(kindOf(id), {
     size: "lg", id, button: true,
-    cls: `${id === selected || extra.includes(id) ? "sel" : ""} ${callPick.includes(id) ? "picked" : ""} ${id === drawn && isNew ? "new" : ""}`,
+    cls: `${id === selected || extra.includes(id) ? "sel" : ""} ${callPick.includes(id) ? "picked" : ""} ${id === drawn && isNew ? "new" : ""} ${handDown ? "back" : ""}`,
   })).join("");
   el.classList.toggle("manual", !prefs.autoSort);
   // a full hand (13 or 14 tiles) lines up with the white box's left and right edges
@@ -1886,7 +1887,19 @@ if (firstVisit && !AUTO) {
       $("bar").addEventListener("click", on);
     });
   };
-  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), holdBack, setDealer, diceAsk }).then(() => { dealing = false; update(); });
+  // (your tiles face down until the game starts, then turned over one after another, left to right)
+  const handFaceDown = () => { handDown = true; };
+  const flipHand = async () => {
+    const tiles = [...$("hand").querySelectorAll(".tile")];
+    await Promise.all(tiles.map(async (t, i) => {
+      await t.animate([{ transform: "none" }, { transform: "scaleX(0)" }], { duration: 130, delay: i * 45, easing: "ease-in", fill: "forwards" }).finished;
+      t.classList.remove("back");
+      await t.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 150, easing: "ease-out", fill: "forwards" }).finished;
+    }));
+    handDown = false;
+    tiles.forEach((t) => t.getAnimations().forEach((a) => a.cancel()));
+  };
+  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), holdBack, setDealer, diceAsk, handFaceDown, flipHand }).then(() => { dealing = false; update(); });
 } else {
   update();
 }

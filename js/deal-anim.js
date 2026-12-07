@@ -816,13 +816,14 @@ async function dealNewPile(layer, startNew, hooks) {
   await dealFromPile(layer, ghosts, pile, startNew, hooks);
 }
 
-/* ("dice") Who deals first, as at a real table: the wall is built and everyone has their 13 tiles. You roll three
-   dice once, and their total, counted round the table from you (you are 1, the player on your right 2, and so on), says
-   who is East. The winds are given out, and East takes a 14th tile from the wall to start. */
+/* ("dice") Who deals first, as at a real table: the wall is built and everyone has their 13 tiles, face down. Everyone
+   rolls three dice (you throw yours; the others' totals are rolled out of sight) and the highest total is East, the
+   dealer (players tied for it roll again). The seats and winds then show, and Start game turns your tiles over. */
 async function diceStart(layer, startNew, hooks) {
   const body = document.body;
   body.classList.remove("landing", "dealing-hide");   // (the table shows; only the winds, names and buttons wait)
   if (hooks.holdBack) hooks.holdBack();   // everyone holds 13 until East is known
+  if (hooks.handFaceDown) hooks.handFaceDown();
   startNew();
   if (hooks.afterLand) await hooks.afterLand();   // phones: your hand's sheet comes up
   // the words and the button are in the white box, as during play (hooks.diceAsk, ui.js); the dice are thrown in it
@@ -831,27 +832,49 @@ async function diceStart(layer, startNew, hooks) {
   // where the dice land: the spot kept for them in the box, where the tile in play goes during the game
   const spot = () => {
     const r = document.querySelector("#bar .dice-spot")?.getBoundingClientRect();
-    return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height * 0.6 } : { x: innerWidth / 2, y: innerHeight / 2 };   // (a little low: the dice stand up from where they lie)
+    // (on phones a little low: the dice stand up from where they lie; on wider screens the box is shallower, with the
+    // button close under the dice)
+    const k = matchMedia("(max-width: 600px)").matches ? 0.6 : 0.4;
+    return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height * k } : { x: innerWidth / 2, y: innerHeight / 2 };
   };
   const ask = hooks.diceAsk || (async () => {});
-  const pressed = ask("Roll the dice to see who is East and deals first.", "Roll the dice");
+  const LINE = "Everyone rolls the dice. The highest roll is East, and deals first.";
+  const pressed = ask(LINE, "Roll the dice");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // the dice load while you read (Three.js and the physics); without them the roll just shows its total
+  // the dice load while you read (Three.js and the physics); without them your roll just shows its total
   const diceReady = reduced ? Promise.resolve(null) : import("./dice3d.js").then((m) => m.createDice(layer, spot)).catch(() => null);
   await pressed;
   const dice = await diceReady;
-  ask("Roll the dice to see who is East and deals first.");   // (the button goes once it's pressed)
-  const faces = dice ? await dice.throwFrom(0) : [0, 0, 0].map(() => 1 + Math.floor(Math.random() * 6));
-  const total = faces.reduce((a, b) => a + b, 0), dealer = (total - 1) % 4;
-  ask(`You rolled <b>${total}</b>. ${dealer === 0 ? "You are <b>East</b>, and deal first." : `<b>Player ${dealer}</b> is <b>East</b>, and deals first.`}`);
-  await wait(1900);
+  ask(LINE);   // (the button goes once it's pressed)
+  const roll3 = () => [0, 0, 0].reduce((t) => t + 1 + Math.floor(Math.random() * 6), 0);
+  const faces = dice ? await dice.throwFrom(0) : null;
+  const mine = faces ? faces.reduce((a, b) => a + b, 0) : roll3();
+  // the others' rolls; a tie for the highest is rolled again between those players
+  const totals = [mine, roll3(), roll3(), roll3()];
+  let inIt = [0, 1, 2, 3], best = totals, tie = false;
+  for (;;) {
+    const top = Math.max(...inIt.map((p) => best[p]));
+    const tied = inIt.filter((p) => best[p] === top);
+    if (tied.length === 1) break;
+    tie = true; inIt = tied; best = [0, 1, 2, 3].map(() => roll3());
+  }
+  const dealer = inIt.find((p) => best[p] === Math.max(...inIt.map((q) => best[q])));
+  // the seats take their winds
   if (hooks.setDealer) hooks.setDealer(dealer);
-  ask(null);   // (the box goes back to the game)
-  if (dice) await dice.clear(300);
+  body.classList.add("dice-seated");
+  startNew();
+  const top = Math.max(...totals);
+  await ask(dealer === 0 ? `You rolled <b>${mine}</b>, the highest${tie ? " (after a tie)" : ""}, so you're <b>East</b> and the dealer.`
+    : `You rolled ${mine}. <b>Player ${dealer}</b> rolled the highest${tie ? " (after a tie)" : `, ${top}`}, and is <b>East</b> and the dealer.`, "Start game");
+  // Start game: the dice are picked up and your tiles turn over
+  ask("");
+  if (dice) await dice.clear(250);
   dice?.dispose();
   layer.remove();
-  // the winds, names and buttons come in
+  if (hooks.flipHand) await hooks.flipHand();
+  ask(null);   // (the box goes back to the game)
+  // the rest (buttons, the coach) comes in
   body.classList.add("undealing");
-  body.classList.remove("dealing");
+  body.classList.remove("dealing", "dice-seated");
   setTimeout(() => body.classList.remove("undealing"), 450);
 }
