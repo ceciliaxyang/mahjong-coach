@@ -5,7 +5,7 @@ import * as St from "./strategy.js";
 import * as Coach from "./coach.js?v=4";   // (bump ?v= when coach.js changes)
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js?v=2";   // (deal-anim.js imports the same URL: one copy, one chosen coach)
-import { dealAnimation, introDeal } from "./deal-anim.js?v=25";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
+import { dealAnimation, introDeal } from "./deal-anim.js?v=26";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
 import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
@@ -43,6 +43,7 @@ Coach.setVoice(prefs.coach);  // ...and in her bubbles
 // specialHands: seven pairs and thirteen orphans also win (off by default: a win is always four sets and a pair)
 RULES.special = prefs.specialHands;
 setLang(prefs.lang);
+const brandNew = !savedPrefs.learnOffered && !load() && !Object.keys(loadPrefs()).length;   // never been here: the coach offers to teach you
 const firstVisit = !load() || START !== null;  // no saved game: start with the face-down pile and a "Start new game" button (?start=…: every time, on the test save)
 let state = (START === null && load()) || G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });   // (?start=…: always a fresh game)
 state.points = prefs.showScores;  // Scores on = playing with points (a win needs points); off = any complete hand wins
@@ -217,11 +218,14 @@ function guideStep() {
    usual (the white box is never taken over). The teaching happens beside the Coach tile: short lessons in her
    bubble, once each, the first time they matter, and on each of your moves a line on what she'd do. Tapping her (or
    her bubble) opens her sheet, where your hand is laid out in groups with a line under each. */
-const LEARN = START === "learn-inline";   // (?start=learn is the walkthrough, js/learn.js)
-let learn = LEARN ? { said: new Set(), sets: null, turn: "" } : null;
+// on with ?start=learn-inline, or Extra help (her sheet's switch; turned on by finishing the walkthrough)
+const learnOn = () => prefs.extraHelp ?? START === "learn-inline";
+let learn = null;
 
 function learnStep() {
-  if (!learn || dealing || AUTO || handDown || state.phase === "over" || pane.open) return;
+  if (!learnOn()) return;
+  learn ||= { said: new Set(), sets: null, turn: "" };
+  if (dealing || AUTO || handDown || state.phase === "over" || pane.open) return;
   const b = $("bubble");
   const moveKey = `${state.handNo}:${state.wall.length}:${state.players[0].hand.length}:${state.phase}`;
   // her line about a move you've since made goes away
@@ -1394,7 +1398,7 @@ function openNote(id) {
   $("paneBody").scrollTop = 0;  // always open at the top
 }
 function openList() {
-  if (learn) learn.said.add("tap");   // (she needn't say to tap her once you have)
+  if (learnOn() && learn) learn.said.add("tap");   // (she needn't say to tap her once you have)
   pane = { ...pane, open: true, view: "list", id: null };
   hideBubble();
   render();
@@ -1426,13 +1430,14 @@ function renderPane() {
     let gap = 0;
     // (learn) a line under each group: green a finished set, gold the pair, dotted still short of tiles
     const kind = (g) => (!g.done ? "part" : g.tiles.length === 2 ? "pair" : "set");
-    const shape = groups ? `<div class="foot-shape${LEARN ? " lined" : ""}" aria-hidden="true">${groups.map((g) => `<span class="fs-tiles${LEARN ? ` ${kind(g)}` : ""}">${
+    const lined = learnOn();
+    const shape = groups ? `<div class="foot-shape${lined ? " lined" : ""}" aria-hidden="true">${groups.map((g) => `<span class="fs-tiles${lined ? ` ${kind(g)}` : ""}">${
       g.tiles.map((k) => (k === null ? `<span class="tile fs empty"><span>${++gap}</span></span>` : tileHtml(k, { size: "fs", title: false }))).join("")}</span>`).join("")}</div>` : "";
     let line = over ? Coach.awayNote(state).replace(/^You're /, "You ended ") : Coach.awayNote(state);
     // at the end of a hand, if you were closer at some point, say how close (Coach Copy v12)
     const best = over && moves.length ? Math.min(...moves.map((m) => m.away)) : null;
     if (best !== null && best >= 0 && best < Coach.distance(state)) line += ` The closest you got during this game was ${best + 1} tile${best === 0 ? "" : "s"} away.`;
-    const key = LEARN && groups ? `<p class="fs-key"><span class="set">A set</span><span class="pair">Your pair</span><span class="part">Needs tiles</span></p>` : "";
+    const key = lined && groups ? `<p class="fs-key"><span class="set">A set</span><span class="pair">Your pair</span><span class="part">Needs tiles</span></p>` : "";
     return `<div class="pane-foot"><p>${line}</p>${shape}${key}</div>`;
   };
   if (pane.view === "note") {
@@ -1444,7 +1449,7 @@ function renderPane() {
     </div>` : "";
     const setCard = n.set ? `<div class="compare single"><div class="compare-card best"><span class="lbl">${n.set.label}</span>${setTilesHtml(n.set.tiles, n.set.k)}</div></div>` : "";
     const canUndo = n.snapshot && n.handNo === state.handNo;
-    body.innerHTML = `<h3>${n.title}</h3>${cmp}${setCard}${n.html}${foot()}
+    body.innerHTML = `<h3>${n.title}</h3>${cmp}${setCard}${n.html}${foot()}${paneLearnHtml()}
       <div class="pane-actions">
         ${canUndo ? `<button type="button" class="btn light" data-undo="${n.id}">${UNDO_ICON}Take it back</button>` : ""}
         <button type="button" class="btn" data-close>Got it</button>
@@ -1463,9 +1468,27 @@ function renderPane() {
     : ks.length ? `<div class="pick-tiles">${ks.map((k) => `<span class="pick-tile">${tileHtml(k, { size: "md" })}<span class="sub">${tileName(k)}</span></span>`).join("")}</div>` : "";
   const pickCard = h?.pick ? `<div class="compare single"><div class="compare-card best"><span class="lbl">${h.pick.label}</span>${pickTiles}</div></div>` : "";
   const action = h?.win ? `<button type="button" class="btn red" data-pane-mahjong>Mahjong</button>` : `<button type="button" class="btn" data-close>Got it</button>`;
-  const suggestion = h ? `<h3>${h.title}</h3>${pickCard}${h.html}${foot(h.pick?.k ?? null)}<div class="pane-actions">${action}</div>` : "";
+  const suggestion = h ? `<h3>${h.title}</h3>${pickCard}${h.html}${foot(h.pick?.k ?? null)}${paneLearnHtml()}<div class="pane-actions">${action}</div>` : "";
   // not your move: one quiet line so the panel isn't empty
-  body.innerHTML = h ? suggestion : `<p class="empty">It's not your turn yet. I'll speak up if I spot something.</p>${foot()}`;
+  body.innerHTML = h ? suggestion : `<p class="empty">It's not your turn yet. I'll speak up if I spot something.</p>${foot()}` + paneLearnHtml();
+}
+
+/* The walkthrough (js/learn.js). Finishing it turns Extra help on. `midGame`: from her sheet, back to the game after. */
+async function runTour(midGame = false) {
+  const m = await import("./learn.js?v=2");
+  const how = await m.walkthrough({ midGame });
+  if (how === "done" && !prefs.extraHelp) { prefs.extraHelp = true; savePrefs(); }
+  if (midGame) render();
+}
+
+/* The bottom of her sheet: the walkthrough, and the Extra help switch. */
+function paneLearnHtml() {
+  return `<div class="pane-learn">
+    <button type="button" class="pane-tour" data-tour>New to mahjong? <b>Take the tour</b></button>
+    <button type="button" class="set-row set-toggle" data-extra-help role="switch" aria-checked="${learnOn()}">
+      <span class="set-text"><b>Extra help</b><small>Short lessons and my pick for each move</small></span><span class="switch" aria-hidden="true"></span>
+    </button>
+  </div>`;
 }
 
 /* ---------------- modals ---------------- */
@@ -1659,6 +1682,12 @@ $("paneBody").addEventListener("click", (e) => {
   const mj = e.target.closest("[data-pane-mahjong]");
   if (mj) { mahjongOnTurn(mj); return closePane(); }
   if (e.target.closest("[data-hint]")) { pane.hint = Coach.hint(state); render(); }
+  if (e.target.closest("[data-tour]")) { closePane(); return runTour(true); }
+  if (e.target.closest("[data-extra-help]")) {
+    prefs.extraHelp = !learnOn(); savePrefs();
+    if (!prefs.extraHelp && $("bubble").dataset.id === "learn") hideBubble();
+    return render();
+  }
 });
 
 $("modal").addEventListener("click", (e) => {
@@ -1980,8 +2009,15 @@ const sheetAhead = (asks) => {
   requestAnimationFrame(() => { corner.style.transition = ""; });
 };
 function diceHooks() {
-  return { holdBack, setDealer, diceAsk, handFaceDown, flipHand, setDiceSeats, sheetAhead, useDice: () => !!prefs.rollDealer && !LEARN && START !== "learn",
-    walkthrough: () => import("./learn.js?v=1").then((m) => m.walkthrough()) };
+  return { holdBack, setDealer, diceAsk, handFaceDown, flipHand, setDiceSeats, sheetAhead, useDice: () => !!prefs.rollDealer && START !== "learn-inline" && START !== "learn",
+    walkthrough: runTour,
+    // (first visit only, or ?start=offer) she offers the walkthrough on the start screen
+    offerLearn: () => {
+      if (START === "offer") return true;
+      if (START !== null || !brandNew) return false;
+      prefs.learnOffered = true; savePrefs();
+      return true;
+    } };
 }
 
 /* A new game plays the shuffle-and-deal transition first (see deal-anim.js); the bots wait until it's done. */

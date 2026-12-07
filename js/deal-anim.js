@@ -634,7 +634,7 @@ export async function introDeal(startNew, hooks = {}) {
   // (a big pile running off the top, the name and Start new game), and "pile" (a pile in the middle with the Coach
   // tile resting against it, then the name, what the game is, and Start new game)
   const START = hooks.start ?? null;   // (ui.js: only on the preview site)
-  let started, pile, words;
+  let started, pile, words, offer = null;
   if (START === "tip") {
     // ("tip") the coach's first tip as the start screen: the name, a small hand with the coach pointing out the
     // tile to throw away, three short lines on what the game is, and Start new game. The pile only appears on Start.
@@ -789,6 +789,10 @@ export async function introDeal(startNew, hooks = {}) {
         ? { left: `${(innerWidth - 96) / 2}px`, right: "auto", bottom: `${innerHeight - name.getBoundingClientRect().top + 16}px` }
         : { left: "", right: "", bottom: "" });
     };
+    // first visit (or ?start=offer): she offers to teach you, in a bubble beside her; tapping it (or her) runs the
+    // walkthrough before the game, and the first game comes with extra help
+    if (!START || START === "offer") offer = hooks.offerLearn?.() ? makeOffer(coach) : null;
+    if (offer) started = Promise.race([started, offer.chosen]);
     place();
     addEventListener("resize", place);
     started.then(() => removeEventListener("resize", place));
@@ -808,7 +812,9 @@ export async function introDeal(startNew, hooks = {}) {
     // Start pressed: let a flip in progress finish, and the pushes already going land
     return { stop: async () => { stopping = true; await ready; if (mixing) await mixing.stop(); } };
   })();
-  await started;
+  const choice = await started;
+  if (offer) offer.close();
+  if (choice === "learn" && hooks.walkthrough) await hooks.walkthrough();   // (it covers the start screen, which waits under it)
   await idle.stop();
   words.forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => el.remove()));
   sheetAhead(hooks);
@@ -833,6 +839,35 @@ export async function introDeal(startNew, hooks = {}) {
   await Promise.all(ghosts.map((g, i) => (g.el.classList.contains("back") ? null : flip(g, "", true, Math.min(i * 6, 360)))));
   await wait(150);
   await dealFromPile(layer, ghosts, pile, startNew, hooks);
+}
+
+/* (first visit) The coach's offer to teach you: a bubble beside her on the start screen (above her on phones). Tapping
+   it, or her, chooses the walkthrough ("learn"). */
+function makeOffer(coach) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "landing-offer";
+  b.innerHTML = "First time playing?<br><b>I can teach you.</b>";
+  document.body.append(b);
+  coach.classList.add("offering");
+  const at = () => {
+    const r = coach.getBoundingClientRect(), phone = matchMedia("(max-width: 600px)").matches;
+    Object.assign(b.style, phone
+      ? { left: `${innerWidth / 2}px`, right: "auto", bottom: `${innerHeight - r.top + 10}px`, translate: "-50% 0" }
+      : { left: "auto", right: `${innerWidth - r.left + 12}px`, bottom: `${innerHeight - r.bottom + r.height * 0.45}px`, translate: "" });
+  };
+  requestAnimationFrame(at);
+  addEventListener("resize", at);
+  b.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 400, delay: 1600, easing: "ease-out", fill: "backwards" });
+  const chosen = new Promise((resolve) => {
+    b.addEventListener("click", () => resolve("learn"), { once: true });
+    coach.addEventListener("click", () => resolve("learn"), { once: true });
+  });
+  return { chosen, close: () => {
+    removeEventListener("resize", at);
+    coach.classList.remove("offering");
+    b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }).finished.then(() => b.remove());
+  } };
 }
 
 /* The start screen's Coach tile has reached her corner: the real one (hidden while the tiles are dealt) shows there

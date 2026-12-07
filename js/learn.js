@@ -83,10 +83,12 @@ const STEPS = [
   },
 ];
 
-let host, resolveAll;
+let host, resolveAll, midGame = false;
 
-/* Shows the walkthrough; resolves when it's finished or skipped. */
-export function walkthrough() {
+/* Shows the walkthrough; resolves "done" when it's finished, "skip" when skipped. `midGame`: opened from the coach's
+   sheet during a game, so it ends by going back to it. */
+export function walkthrough(opts = {}) {
+  midGame = !!opts.midGame;
   return new Promise((resolve) => {
     resolveAll = resolve;
     host = document.createElement("div");
@@ -102,17 +104,17 @@ export function walkthrough() {
       <div class="nux-foot"><button type="button" class="btn nux-next"></button></div>`;
     document.body.append(host);
     host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
-    host.querySelector(".nux-skip").addEventListener("click", finish);
+    host.querySelector(".nux-skip").addEventListener("click", () => finish("skip"));
     show(0);
   });
 }
 
-function finish() {
+function finish(how = "done") {
   if (!host) return;
   const h = host;
   host = null;
   h.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-in", fill: "forwards" }).finished.then(() => h.remove());
-  resolveAll();
+  resolveAll(how);
 }
 
 const $q = (s) => host.querySelector(s);
@@ -149,12 +151,15 @@ function show(n) {
   const step = STEPS[n];
   host.querySelectorAll(".nux-dots i").forEach((d, i) => d.classList.toggle("on", i <= n));
   host.classList.toggle("nux-end", !step.tiles.length);
-  say(step.say);
+  say(!midGame ? step.say
+    : n === 0 ? "Here are the basics, one at a time. Your game will wait for you."
+    : n + 1 === STEPS.length ? "That's the basics. Back to your game: I'll be in the corner, and you can tap me any time." : step.say);
   const task = $q(".nux-task"), next = $q(".nux-next"), pond = $q(".nux-pond");
   task.textContent = step.task || "";
   task.classList.remove("ok", "nope");
   pond.innerHTML = "";
-  next.textContent = step.next || "Continue";
+  const last = n + 1 === STEPS.length;
+  next.textContent = last && midGame ? "Back to my game" : step.next || "Continue";
   next.classList.remove("nux-wait");
   next.onclick = () => (n + 1 < STEPS.length ? show(n + 1) : finish());
   board(step, step.groups);
