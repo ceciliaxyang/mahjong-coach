@@ -521,6 +521,10 @@ span.scope { cursor: default; }
 /* Coach chathead */
 /* Coach: for now just a floating button like New game / Settings, bottom right, with a badge for new notes */
 .coach { position: fixed; right: max(26px, env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); z-index: 30; }
+/* nudged a little left of where each layout puts it, so it doesn't line up with the right player's column of tiles */
+:root { --coach-nudge: 22px; }
+@media (max-width: 600px) { :root { --coach-nudge: 14px; } }
+.coach { translate: calc(-1 * var(--coach-nudge)) 0; }
 /* The Coach button is just a small floating tile with Guanyin on it (no pill; "Coach me" is its hover tip and
    its name for screen readers). It bobs gently, its shadow on the table shrinking as it rises. With an insight,
    or when hovered with a mouse, a soft gold glow breathes behind it. */
