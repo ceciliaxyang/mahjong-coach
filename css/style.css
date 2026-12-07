@@ -1361,3 +1361,53 @@ body.dealing #hand .learn-line { visibility: hidden; }   /* (not while the start
 #hand .learn-line.pair { background: #c79a2e; }
 #hand .learn-line.part { height: 0; border-top: 3px dotted #9a958c; border-radius: 0; }
 #hand.learn .tile.suggest { outline: 2px solid #d7251c; outline-offset: 2px; border-radius: 7px; }
+
+/* ("Learn to play", ?start=learn: js/learn.js) the walkthrough before the first game: its own screen on the page's
+   beige, the coach and her bubble at the top, the tiles for this step in the middle, one button at the bottom */
+.nux { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; background: var(--page);
+  padding: calc(16px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+.nux-top { display: flex; align-items: center; gap: 16px; width: 100%; max-width: 720px; margin: 0 auto; }
+.nux-dots { flex: 1; display: flex; gap: 6px; }
+.nux-dots i { flex: 1; height: 4px; border-radius: 2px; background: rgba(0, 0, 0, .1); transition: background .3s ease; }
+.nux-dots i.on { background: #114e38; }
+.nux-skip { border: 0; background: none; padding: 8px 4px; font: inherit; font-size: 15px; color: #6c6c6c; cursor: pointer; }
+.nux-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; width: 100%; max-width: 720px; margin: 0 auto; min-height: 0; }
+.nux-say { display: flex; align-items: flex-end; gap: 14px; width: 100%; max-width: 520px; }
+.nux-coach { flex: none; padding-bottom: 14px; }
+.nux-coach .coach-tile { --w: 56px; }
+.nux-bubble { flex: 1; margin: 0; padding: 16px 20px; border-radius: 22px 22px 22px 6px; background: #fff; color: var(--text);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .08); font-size: 17px; line-height: 24px; transform-origin: bottom left; }
+.nux-play { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; }
+.nux-task { min-height: 22px; margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; color: var(--text); text-align: center; }
+.nux-task.nope { font-weight: 400; color: #8a5a00; }
+.nux-pond { min-height: 0; display: flex; justify-content: center; }
+.nux-pond:not(:empty) { margin-bottom: 8px; }
+/* tiles: as big as fits the row (up to 60px; 14 across on a phone) */
+.nux-board { --gap: 4px; --nux-w: clamp(20px, calc((min(100vw, 720px) - 40px - 6 * 10px - var(--n, 5) * var(--gap)) / var(--n, 5)), 60px);
+  display: flex; flex-wrap: nowrap; justify-content: center; align-items: flex-start; gap: 12px; }
+.tile.nuxt { --w: var(--nux-w, 48px); }
+.nux-pond .tile.nuxt { --w: clamp(36px, 12vw, 56px); }
+.nux-g { position: relative; display: flex; gap: var(--gap, 4px); padding-bottom: 12px; }
+.nux-g::after { content: ""; position: absolute; left: 3px; right: 3px; bottom: 0; height: 3px; border-radius: 2px; }
+.nux-g.set::after { background: #2f7d57; }
+.nux-g.pair::after { background: #c79a2e; }
+.nux-g.part::after { height: 0; border-top: 3px dotted #9a958c; border-radius: 0; }
+.nux-g.rest { opacity: .45; transition: opacity .4s ease; }
+.nux-t { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.nux-t small { font-size: 12px; line-height: 14px; color: #6c6c6c; }
+.nux-t .tile { transition: translate .2s ease; }
+button.tile.nuxt { cursor: pointer; }
+.nux-t.picked .tile { translate: 0 -10px; box-shadow: inset 0 0 0 2px #2f7d57, var(--sides), var(--drop); }
+.nux-foot { display: flex; justify-content: center; }
+.nux-next { min-width: 200px; background: #d7251c; transition: opacity .3s ease; }
+.nux-next.nux-wait { opacity: 0; pointer-events: none; }
+.nux.nux-end .nux-play { display: none; }
+@media (max-width: 600px) {
+  .nux-main { gap: 28px; justify-content: flex-start; padding-top: 6vh; }
+  .nux-say { flex-direction: column; align-items: flex-start; }
+  .nux-bubble { border-radius: 6px 22px 22px 22px; font-size: 16px; line-height: 22px; transform-origin: top left; }
+  .nux-coach { padding: 0 0 0 6px; }
+  .nux-coach .coach-tile { --w: 48px; }
+  .nux-board { --gap: 2px; gap: 6px; margin: 0 -12px; --nux-w: clamp(18px, calc((100vw - 16px - 5 * 6px - var(--n, 5) * var(--gap)) / var(--n, 5)), 60px); }
+  .nux-next { width: 100%; }
+}

@@ -684,21 +684,26 @@ export async function introDeal(startNew, hooks = {}) {
     return dealNewPile(layer, startNew, hooks);
   } else if (START === "dice") {
     return diceStart(layer, startNew, hooks);
-  } else if (START === "pile" || START === "learn") {
+  } else if (START === "learn") {
+    // ("learn") the walkthrough for someone who has never played (js/learn.js), then a pile and the deal
+    if (hooks.walkthrough) await hooks.walkthrough();
+    body.classList.remove("landing");
+    return dealNewPile(layer, startNew, hooks);
+  } else if (START === "pile" || START === "learn-inline") {
     // the landing: a pile of tiles in the middle of the table with the Coach tile resting against it, then the name,
     // what the game is, and Start new game
     body.classList.add("landing");
     const intro = document.createElement("div");
     intro.className = "landing-intro";
-    // ("learn") for someone who has never played
-    intro.innerHTML = START === "learn" ? `<h1 class="landing-title">Mahjong Coach</h1>
+    // ("learn-inline") for someone who has never played
+    intro.innerHTML = START === "learn-inline" ? `<h1 class="landing-title">Mahjong Coach</h1>
       <p class="landing-copy">Never played? Learn as you play. Your coach shows you the sets in your hand, and which tile to throw away each turn.</p>`
       : `<h1 class="landing-title">Mahjong Coach</h1>
       <p class="landing-copy">Play Hong Kong mahjong against three computer players. Your coach watches every move, and when there's a better one, she tells you why.</p>`;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn deal-start";
-    btn.textContent = START === "learn" ? "Start learning" : "Start new game";
+    btn.textContent = START === "learn-inline" ? "Start learning" : "Start new game";
     intro.append(btn);
     layer.append(intro);
     // listen from the moment the button shows: a tap while the title font is still loading still starts the game

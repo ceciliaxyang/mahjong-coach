@@ -5,7 +5,7 @@ import * as St from "./strategy.js";
 import * as Coach from "./coach.js?v=2";   // (bump ?v= when coach.js changes)
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js?v=2";   // (deal-anim.js imports the same URL: one copy, one chosen coach)
-import { dealAnimation, introDeal } from "./deal-anim.js?v=8";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
+import { dealAnimation, introDeal } from "./deal-anim.js?v=9";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
 import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
@@ -215,7 +215,7 @@ function guideStep() {
 /* ("Learn to play", ?start=learn, preview only) For someone who has never played: your hand is laid out in the
    coach's groups with a line under each (finished sets, your pair, sets one tile short), the white box says which tile
    she'd throw away and why (that tile outlined), and short lessons come once each, the first time they matter. */
-const LEARN = START === "learn";
+const LEARN = START === "learn-inline";   // (the first try: teaching in the game itself; ?start=learn is now the walkthrough, js/learn.js)
 let learn = LEARN ? { said: new Set(), sets: null } : null;
 let learnMarks = new Map();   // tile id -> its group in the layout (index, "set" | "pair" | "part")
 let learnSug = null, learnSugKey = "", learnSugCache = null;
@@ -1983,7 +1983,8 @@ const flipHand = async () => {
   tiles.forEach((t) => t.getAnimations().forEach((a) => a.cancel()));
 };
 function diceHooks() {
-  return { holdBack, setDealer, diceAsk, handFaceDown, flipHand, setDiceSeats, useDice: () => !!prefs.rollDealer && !LEARN };
+  return { holdBack, setDealer, diceAsk, handFaceDown, flipHand, setDiceSeats, useDice: () => !!prefs.rollDealer && !LEARN && START !== "learn",
+    walkthrough: () => import("./learn.js?v=1").then((m) => m.walkthrough()) };
 }
 
 /* A new game plays the shuffle-and-deal transition first (see deal-anim.js); the bots wait until it's done. */
