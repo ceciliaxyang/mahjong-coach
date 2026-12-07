@@ -530,11 +530,11 @@ function setSheet(collapsed) {
   const draw = (pos, rest) => {
     sheet.style.transition = "none";
     sheet.style.transform = `translateY(${pos}px)`;
-    riders().forEach((r) => { r.style.transition = "none"; r.style.setProperty("--ride", `${pos - rest}px`); });   // (moved up and down only: CSS keeps their nudge to the left)
+    riders().forEach((r) => { r.style.transition = "none"; if (r.classList.contains("fab")) r.style.translate = `0 ${pos - rest}px`; else r.style.setProperty("--ride", `${pos - rest}px`); });   // (moved up and down only: CSS keeps the coach's nudge to the left)
   };
   const release = () => {
     sheet.style.transform = ""; sheet.style.transition = "";
-    riders().forEach((r) => { r.style.removeProperty("--ride"); r.style.transition = ""; });
+    riders().forEach((r) => { r.style.removeProperty("--ride"); r.style.translate = ""; r.style.transition = ""; });
   };
   // the table's sizes, open to tucked away, for this drag (worked out once, when it starts)
   let range = null, rangeMax = 1;

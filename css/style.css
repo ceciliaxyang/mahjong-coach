@@ -546,7 +546,8 @@ span.scope { cursor: default; }
 @media (max-width: 600px) { :root { --coach-nudge: 14px; } }
 .coach { translate: calc(-1 * var(--coach-nudge)) var(--ride, 0px); z-index: 31; }   /* in front of its bubble */
 .bubble { translate: calc(-1 * var(--coach-nudge) - 6px + var(--coach-tw) * (var(--coach-grow, 1.6) - 1) / 2) var(--ride, 0px); }   /* its right edge on the grown tile's */
-.fab { translate: 0 var(--ride, 0px); }   /* (--ride: phones, following the bottom sheet while it's dragged: ui.js) */
+/* (--ride: phones, following the bottom sheet while it's dragged: ui.js. Not on .fab: a translate there, even 0, would
+   make it the box its fixed Settings sheet is placed in, so ui.js moves the .fab with its own translate only mid-drag) */
 /* The Coach button is just a small floating tile with Guanyin on it (no pill; "Coach me" is its hover tip and
    its name for screen readers). It bobs gently, its shadow on the table shrinking as it rises. With an insight,
    or when hovered with a mouse, a soft gold glow breathes behind it. */
