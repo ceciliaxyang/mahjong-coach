@@ -913,6 +913,7 @@ function renderSettings() {
 function toggleSettings(open = $("settings").hidden) {
   $("settings").hidden = !open;
   document.body.classList.toggle("settings-open", open);
+  if (open) { clearTimeout(bubbleTimer); hideBubble(); }   // (a coach bubble would sit over the menu)
   // the menu opens upward from the button: it never runs off the top of the screen (it scrolls instead)
   // (phones show it as a bottom sheet instead, sized in the CSS)
   if (open) $("settings").style.maxHeight = matchMedia("(max-width: 600px)").matches || LANDSCAPE.matches ? "" : `${Math.max(200, $("settingsBtn").getBoundingClientRect().top - 8 - 12)}px`;
@@ -1742,6 +1743,13 @@ $("flowersBtn").addEventListener("click", () => {
   prefs.noFlowers = !prefs.noFlowers;  // takes effect from the next hand dealt
   savePrefs();
   render();
+});
+/* Start over: the saved game is forgotten and the page loads again, so it begins as on a first visit, with the start
+   screen (your settings and tile order stay) */
+$("startOverBtn").addEventListener("click", () => {
+  epoch++;   // (no bot moves, and so no save, in between)
+  try { localStorage.removeItem(KEY); } catch { /* storage unavailable */ }
+  location.reload();
 });
 $("specialBtn").addEventListener("click", () => {
   prefs.specialHands = !prefs.specialHands;
