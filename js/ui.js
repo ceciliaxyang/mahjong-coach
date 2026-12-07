@@ -219,7 +219,7 @@ function guideStep() {
    bubble, once each, the first time they matter, and on each of your moves a line on what she'd do. Tapping her (or
    her bubble) opens her sheet, where your hand is laid out in groups with a line under each. */
 // on with ?start=learn-inline, or Extra help (her sheet's switch; turned on by finishing the walkthrough)
-const learnOn = () => prefs.extraHelp ?? START === "learn-inline";
+const learnOn = () => PREVIEW && (prefs.extraHelp ?? START === "learn-inline");   // (still a prototype: preview only)
 let learn = null;
 
 function learnStep() {
@@ -1483,6 +1483,7 @@ async function runTour(midGame = false) {
 
 /* The bottom of her sheet: the walkthrough, and the Extra help switch. */
 function paneLearnHtml() {
+  if (!PREVIEW) return "";   // (the tour and Extra help are still prototypes: preview only)
   return `<div class="pane-learn">
     <button type="button" class="pane-tour" data-tour>New to mahjong? <b>Take the tour</b></button>
     <button type="button" class="set-row set-toggle" data-extra-help role="switch" aria-checked="${learnOn()}">
