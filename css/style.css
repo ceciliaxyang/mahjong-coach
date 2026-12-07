@@ -1052,6 +1052,8 @@ body.dealing .fab, body.dealing .coach, body.dealing .bubble, body.dealing .who,
 body.dealing .me-plate, body.dealing .sheet-grab, body.dealing .dcount, body.dealing .sheet-div {
   opacity: 0; pointer-events: none; transition: opacity .25s ease;
 }
+/* the start screen's Coach tile has flown to her corner: the real one stays showing there through the deal */
+body.dealing.coach-here .coach { opacity: 1; transition: none; }
 /* after the deal: the buttons and labels fade back in, last */
 body.undealing :is(.fab, .coach, .who, #bar > *, .me-plate, .sheet-grab, .dcount, .sheet-div) { transition: opacity .4s ease; }
 body.dealing-hide #table .tile, body.dealing-hide #sheet .tile { visibility: hidden; }

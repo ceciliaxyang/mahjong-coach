@@ -558,7 +558,7 @@ async function dealFromPile(layer, ghosts, pile, startNew, hooks) {
   body.classList.remove("dealing-hide", "table-ready");
   layer.remove();
   body.classList.add("undealing");  // buttons and labels fade back in, last
-  body.classList.remove("dealing");
+  body.classList.remove("dealing", "coach-here");
   setTimeout(() => body.classList.remove("undealing"), 450);
 }
 
@@ -672,8 +672,8 @@ export async function introDeal(startNew, hooks = {}) {
     intro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => intro.remove());
     const to = document.querySelector("#coach .coach-tile")?.getBoundingClientRect();
     const move = to && to.width ? `translate(${to.left - r.left + (to.width - r.width) / 2}px, ${to.top - r.top + (to.height - r.height) / 2}px) scale(${to.width / r.width})` : "translateY(12px)";
-    tipCoach.animate([{ transform: "none", opacity: 1 }, { transform: move, opacity: 1, offset: 0.8 }, { transform: move, opacity: 0 }],
-      { duration: 650, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" }).finished.then(() => tipCoach.remove());
+    tipCoach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
+      .finished.then(() => coachArrived(tipCoach));
     body.classList.remove("landing");
     return dealNewPile(layer, startNew, hooks);
   } else if (START === "dice") {
@@ -775,21 +775,28 @@ export async function introDeal(startNew, hooks = {}) {
   if (coach) {
     const from = coach.getBoundingClientRect(), to = document.querySelector("#coach .coach-tile")?.getBoundingClientRect();
     const move = to && to.width ? `translate(${to.left - from.left + (to.width - from.width) / 2}px, ${to.top - from.top + (to.height - from.height) / 2}px) scale(${to.width / from.width})` : "translateY(12px)";
-    coach.animate([{ transform: "none", opacity: 1 }, { transform: move, opacity: 1, offset: 0.8 }, { transform: move, opacity: 0 }],
-      { duration: 650, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" }).finished.then(() => coach.remove());
+    coach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
+      .finished.then(() => coachArrived(coach));
   }
   body.classList.remove("landing");
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     startNew();
     if (hooks.afterLand) await hooks.afterLand();
     layer.remove();
-    body.classList.remove("dealing", "dealing-hide");
+    body.classList.remove("dealing", "dealing-hide", "coach-here");
     return;
   }
   // any tiles still face up flip face down in a wave (if Start came before the mixing began), then the deal
   await Promise.all(ghosts.map((g, i) => (g.el.classList.contains("back") ? null : flip(g, "", true, Math.min(i * 6, 360)))));
   await wait(150);
   await dealFromPile(layer, ghosts, pile, startNew, hooks);
+}
+
+/* The start screen's Coach tile has reached her corner: the real one (hidden while the tiles are dealt) shows there
+   in the same moment and this one goes, so she stays put from the start screen into the game. */
+function coachArrived(el) {
+  document.body.classList.add("coach-here");
+  el.remove();
 }
 
 /* A face-down pile appears in the middle of the table and is dealt (the start screens that don't begin with one). */
@@ -799,7 +806,7 @@ async function dealNewPile(layer, startNew, hooks) {
     startNew();
     if (hooks.afterLand) await hooks.afterLand();
     layer.remove();
-    body.classList.remove("dealing", "dealing-hide");
+    body.classList.remove("dealing", "dealing-hide", "coach-here");
     return;
   }
   const pile = pileLayout(60, true);
