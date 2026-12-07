@@ -1088,8 +1088,8 @@ html, body { transition: background-color .5s ease; }
   width: min(300px, calc(100% - 48px)); margin: 0; font-size: 16px; line-height: 20px; color: #6c6c6c; text-align: center; pointer-events: none; }
 :not(.landing-intro) > .landing-title.with-sub { bottom: calc(58px + 48px + 28px + 40px + 14px + env(safe-area-inset-bottom)); }
 /* the Coach tile in the bottom right corner, where she is in the game (--lc-w: its width, set by deal-anim.js) */
-/* (in front of the sheet, the hand and the dealt tiles; behind Settings) */
-.landing-coach { position: fixed; z-index: 45; pointer-events: none; right: calc(max(26px, env(safe-area-inset-right)) + var(--coach-nudge, 22px) + 6px);
+/* (in front of the sheet (20), the hand and the dealt tiles; behind the Settings button and its menu (30)) */
+.landing-coach { position: fixed; z-index: 25; pointer-events: none; right: calc(max(26px, env(safe-area-inset-right)) + var(--coach-nudge, 22px) + 6px);
   bottom: calc(32px + env(safe-area-inset-bottom)); }
 @media (max-width: 600px) { .landing-coach { right: calc(max(10px, env(safe-area-inset-right)) + var(--coach-nudge, 14px) + 6px); bottom: calc(24px + env(safe-area-inset-bottom)); } }
 .landing-coach .coach-tile { --w: var(--lc-w, 144px); }
