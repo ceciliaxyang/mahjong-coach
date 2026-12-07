@@ -677,6 +677,7 @@ export async function introDeal(startNew, hooks = {}) {
     tipCoach.style.zIndex = "70";   // (over everything while she flies to her corner)
     document.body.append(tipCoach);
     intro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => intro.remove());
+    sheetAhead(hooks);
     const to = document.querySelector("#coach .coach-tile")?.getBoundingClientRect();
     const move = to && to.width ? `translate(${to.left - r.left + (to.width - r.width) / 2}px, ${to.top - r.top + (to.height - r.height) / 2}px) scale(${to.width / r.width})` : "translateY(12px)";
     tipCoach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
@@ -808,6 +809,7 @@ export async function introDeal(startNew, hooks = {}) {
   await started;
   await idle.stop();
   words.forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => el.remove()));
+  sheetAhead(hooks);
   // the Coach tile goes to her corner, where she waits for the game (the real one fades in after the deal)
   if (coach) {
     coach.style.zIndex = "70";   // (over everything while she flies to her corner)
@@ -872,6 +874,16 @@ async function diceStart(layer, startNew, hooks) {
 
 /* (the new game's hands, before the dice: everyone holds 13 until East is known, yours face down, and the players
    are shown by name (computers) or as You, 1, 2, 3 (phones) rather than by wind) */
+// (the dice step's first words in the white box)
+const DICE_LINE = `<b>Everyone rolls the dice to determine who goes first.</b>`;
+// Before the coach flies to her corner: the game's white box (the sheet, on phones) takes the height it will have once
+// the game is under way, the dice step's words included, so she and Settings go straight to where they stay
+function sheetAhead(hooks) {
+  const dice = !!hooks.useDice?.();
+  hooks.sheetAhead?.(dice ? [[DICE_LINE, "Roll the dice"],
+    [`You rolled <b>12</b>.<span class="say-more"> <b>Player 3</b> rolled <b>18</b> and is <b>East</b>, the dealer.</span>`, "Start game"]] : []);
+}
+
 function diceSetup(hooks) {
   if (hooks.holdBack) hooks.holdBack();
   if (hooks.handFaceDown) hooks.handFaceDown();
@@ -895,7 +907,7 @@ async function diceRoll(layer, hooks) {
   };
   const ask = hooks.diceAsk || (async () => {});
   // (the white box's prompt rules: a short first sentence, the second on its own line, names and numbers dark)
-  const LINE = `<b>Everyone rolls the dice to determine who goes first.</b>`;
+  const LINE = DICE_LINE;
   const pressed = ask(LINE, "Roll the dice");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // the dice load while you read (Three.js and the physics); without them your roll just shows its total

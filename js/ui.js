@@ -5,7 +5,7 @@ import * as St from "./strategy.js";
 import * as Coach from "./coach.js?v=4";   // (bump ?v= when coach.js changes)
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js?v=2";   // (deal-anim.js imports the same URL: one copy, one chosen coach)
-import { dealAnimation, introDeal } from "./deal-anim.js?v=23";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
+import { dealAnimation, introDeal } from "./deal-anim.js?v=24";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
 import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
@@ -448,7 +448,9 @@ const LANDSCAPE = window.matchMedia("(orientation: landscape) and (max-height: 5
 LANDSCAPE.addEventListener("change", () => render());
 let sheetMinH = 0;
 // a new screen size, or a new hand, starts the steady height over
-function resetSheetHeight() { sheetMinH = 0; $("sheet").style.minHeight = ""; }
+// (sheetFloor: the height the start screen measured the sheet would need, kept until that game is under way)
+let sheetFloor = 0;
+function resetSheetHeight() { sheetMinH = sheetFloor; $("sheet").style.minHeight = sheetFloor ? `${sheetFloor}px` : ""; }
 window.addEventListener("resize", () => { sheetMinH = 0; $("sheet").style.minHeight = ""; if (PHONE.matches) placeSheet(); });
 function placeSheet() {
   const sheet = $("sheet"), bar = $("bar"), me = $("me"), plate = $("mePlate"), felt = document.querySelector(".felt"), center = document.querySelector(".center");
@@ -1954,8 +1956,31 @@ const flipHand = async () => {
   handDown = false;
   tiles.forEach((t) => t.getAnimations().forEach((a) => a.cancel()));
 };
+// Phones, before the coach flies from the start screen to her corner: the sheet (still out of view) is measured with
+// what it will hold (the dice step's words, if that's on) and keeps that height, so she and Settings land where they stay
+const sheetAhead = (asks) => {
+  if (!PHONE.matches) return;
+  const sheet = $("sheet"), keep = [diceBar, diceSeats];
+  let h = 0;
+  for (const [say, btn] of [[null, null], ...asks]) {
+    diceBar = say === null ? null : { say, btn, out: false, held: null, enter: false };
+    diceSeats = say === null ? null : "before";
+    sheetMinH = 0; sheet.style.minHeight = "";
+    render();
+    h = Math.max(h, sheet.offsetHeight);
+  }
+  [diceBar, diceSeats] = keep;
+  sheetFloor = h;
+  // (her corner jumps straight there, without its slide, so the flight aims at where she'll stay)
+  const corner = $("coach");
+  corner.style.transition = "none";
+  resetSheetHeight();
+  render();
+  corner.offsetHeight;
+  requestAnimationFrame(() => { corner.style.transition = ""; });
+};
 function diceHooks() {
-  return { holdBack, setDealer, diceAsk, handFaceDown, flipHand, setDiceSeats, useDice: () => !!prefs.rollDealer && !LEARN && START !== "learn",
+  return { holdBack, setDealer, diceAsk, handFaceDown, flipHand, setDiceSeats, sheetAhead, useDice: () => !!prefs.rollDealer && !LEARN && START !== "learn",
     walkthrough: () => import("./learn.js?v=1").then((m) => m.walkthrough()) };
 }
 
@@ -2025,7 +2050,7 @@ if (firstVisit && !AUTO) {
   if (PHONE.matches) sh.classList.add("away");
   render();
   requestAnimationFrame(() => requestAnimationFrame(() => { sh.style.transition = ""; }));
-  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), ...diceHooks(), start: START }).then(() => { dealing = false; document.body.classList.remove("from-landing"); update(); });
+  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), ...diceHooks(), start: START }).then(() => { dealing = false; sheetFloor = 0; document.body.classList.remove("from-landing"); update(); });
 } else {
   update();
 }
