@@ -5,7 +5,7 @@
 
 import { clack, shuffleRattle } from "./sound.js";
 import { faceSvg, tileHtml } from "./tiles.js";
-import { coachTileHtml } from "./coach-art.js";
+import { coachTileHtml, otherCoach } from "./coach-art.js?v=2";   // (the same URL as ui.js imports)
 
 const GHOST_W = 40;  // every flying tile is drawn at this width and scaled to fit where it is or goes
 /* A loose tile's 3D edge (see .deal-layer .tile in style.css) is drawn straight down the screen whatever its
@@ -730,7 +730,11 @@ export async function introDeal(startNew, hooks = {}) {
     const title = document.createElement("h1");
     title.className = "landing-title";
     title.textContent = "Mahjong Coach";
-    layer.append(title, btn);
+    title.classList.add("with-sub");
+    const sub = document.createElement("p");
+    sub.className = "landing-sub";
+    sub.innerHTML = "Play Hong&nbsp;Kong mahjong with a coach who shows you better moves as you&nbsp;go";
+    layer.append(title, sub, btn);
     // listen from the moment the button shows: a tap while the title font is still loading still starts the game
     started = new Promise((resolve) => btn.addEventListener("click", resolve, { once: true }));
     try { await document.fonts.load('200px "Instrument Serif"'); } catch { /* fine without it */ }
@@ -746,20 +750,32 @@ export async function introDeal(startNew, hooks = {}) {
         slots: pile.slots.map((p) => ({ ...p, ...at(p.x, p.y), s: p.s * k })) };
       pile.cx = pile.x; pile.cy = pile.y;
     }
-    words = [title, btn];
+    words = [title, sub, btn];
   }
   // the tiles start face up, like a set just tipped out of its box (a fair random mix of the 136 playable tiles)
   const kinds = shuffle(Array.from({ length: 136 }, (_, i) => i >> 2));
   const ghosts = pile.slots.map((p, i) => makeGhost(layer, { x: p.x, y: p.y, w: pile.w, rot: p.rot }, faceSvg(kinds[i]), false));
   ghosts.forEach((g, i) => g.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: i * 6, fill: "backwards" }));
-  // ("pile") the Coach tile in the bottom right corner, where she lives during the game
-  const coach = START === "pile" ? document.createElement("div") : null;
+  // the Coach tile in the bottom right corner, where she lives during the game
+  const coach = document.createElement("div");
+  let spin = null;
   if (coach) {
+    // two tiles back to back, the chosen coach in front and the other on the back: every few seconds the tile turns
+    // over in 3D to show the other one, and later turns back, while it keeps bobbing (one shadow under both)
     coach.className = "landing-coach";
     coach.style.setProperty("--lc-w", `${matchMedia("(max-width: 600px)").matches ? 48 : 60}px`);
-    coach.innerHTML = coachTileHtml();
+    coach.innerHTML = `<span class="coach-tile lc-shadow"><span class="ct-shadow"></span></span><span class="lc-spin">
+      <span class="lc-side lc-front">${coachTileHtml()}</span><span class="lc-side lc-back">${coachTileHtml(otherCoach())}</span></span>`;
     layer.append(coach);
     coach.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 350, easing: "ease-out", fill: "backwards" });
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const turn = "cubic-bezier(.45, 0, .2, 1.12)";   // (a little past, then settles)
+      spin = coach.querySelector(".lc-spin").animate([
+        { transform: "rotateY(0deg)", offset: 0 }, { transform: "rotateY(0deg)", offset: 0.4, easing: turn },
+        { transform: "rotateY(180deg)", offset: 0.5 }, { transform: "rotateY(180deg)", offset: 0.9, easing: turn },
+        { transform: "rotateY(360deg)", offset: 1 },
+      ], { duration: 9000, delay: 1200, iterations: Infinity });
+    }
   }
   // a moment face up, then the pile is turned face down in a wave and hands start mixing it, as at a real table
   const idle = matchMedia("(prefers-reduced-motion: reduce)").matches ? { stop: async () => {} } : (() => {
@@ -777,8 +793,11 @@ export async function introDeal(startNew, hooks = {}) {
   await started;
   await idle.stop();
   words.forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => el.remove()));
-  // ("pile") the Coach tile goes to her corner, where she waits for the game (the real one fades in after the deal)
+  // the Coach tile goes to her corner, where she waits for the game (the real one fades in after the deal)
   if (coach) {
+    // she turns back to the chosen coach (the shorter way round) as she goes
+    const sp = coach.querySelector(".lc-spin");
+    if (spin) { const cur = getComputedStyle(sp).transform; spin.cancel(); sp.animate([{ transform: cur }, { transform: "none" }], { duration: 520, easing: "ease-out", fill: "forwards" }); }
     const from = coach.getBoundingClientRect(), to = document.querySelector("#coach .coach-tile")?.getBoundingClientRect();
     const move = to && to.width ? `translate(${to.left - from.left + (to.width - from.width) / 2}px, ${to.top - from.top + (to.height - from.height) / 2}px) scale(${to.width / from.width})` : "translateY(12px)";
     coach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
