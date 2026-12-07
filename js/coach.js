@@ -620,6 +620,22 @@ function whyCantClaim(state, k) {
   return "You don't have the tiles to make a set with it. Let it go.";
 }
 
+/* ("Learn to play", ?start=learn) The tile the coach would throw away on your turn, and why, in one or two short
+   sentences: the same pick as "Here's what I'd do". */
+export function suggestDiscard(state) {
+  const { ranked, best } = coachPick(state);
+  const role = throwReason(best.k, ranked.counts, ranked.unseen);
+  const text = role.lead ? `${role.lead}.` : `It's ${role.text}.`;
+  return { k: best.k, why: text.replace(/\.\.$/, ".") };
+}
+
+/* ("Learn to play") Your concealed tiles as the coach sees them: finished sets, the pair, sets one tile short, and
+   the spare tiles left over (counts by kind), as in "four sets and a pair". */
+export function learnGroups(state) {
+  const pl = state.players[0];
+  return shapeGroups(handCounts(pl), pl.melds.length, unseenFor(state, 0));
+}
+
 export function hint(state) {
   if (state.phase === "act" && state.current === 0) {
     const opts = actOptions(state, 0);

@@ -684,18 +684,21 @@ export async function introDeal(startNew, hooks = {}) {
     return dealNewPile(layer, startNew, hooks);
   } else if (START === "dice") {
     return diceStart(layer, startNew, hooks);
-  } else if (START === "pile") {
+  } else if (START === "pile" || START === "learn") {
     // the landing: a pile of tiles in the middle of the table with the Coach tile resting against it, then the name,
     // what the game is, and Start new game
     body.classList.add("landing");
     const intro = document.createElement("div");
     intro.className = "landing-intro";
-    intro.innerHTML = `<h1 class="landing-title">Mahjong Coach</h1>
+    // ("learn") for someone who has never played
+    intro.innerHTML = START === "learn" ? `<h1 class="landing-title">Mahjong Coach</h1>
+      <p class="landing-copy">Never played? Learn as you play. Your coach shows you the sets in your hand, and which tile to throw away each turn.</p>`
+      : `<h1 class="landing-title">Mahjong Coach</h1>
       <p class="landing-copy">Play Hong Kong mahjong against three computer players. Your coach watches every move, and when there's a better one, she tells you why.</p>`;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn deal-start";
-    btn.textContent = "Start new game";
+    btn.textContent = START === "learn" ? "Start learning" : "Start new game";
     intro.append(btn);
     layer.append(intro);
     // listen from the moment the button shows: a tap while the title font is still loading still starts the game
@@ -760,17 +763,14 @@ export async function introDeal(startNew, hooks = {}) {
   const coach = document.createElement("div");
   let spin = null;
   if (coach) {
+    // two tiles back to back, the chosen coach in front and the other on the back: every few seconds the tile turns
+    // over in 3D to show the other one, and later turns back, while it keeps bobbing (one shadow under both)
     coach.className = "landing-coach";
     coach.style.setProperty("--lc-w", `${matchMedia("(max-width: 600px)").matches ? 48 : 60}px`);
     coach.innerHTML = `<span class="coach-tile lc-shadow"><span class="ct-shadow"></span></span><span class="lc-spin">
       <span class="lc-side lc-front">${coachTileHtml()}</span><span class="lc-side lc-back">${coachTileHtml(otherCoach())}</span></span>`;
-    // two tiles back to back, the chosen coach in front and the other on the back: every few seconds the tile turns
-    // over in 3D to show the other one, and later turns back, while it keeps bobbing (one shadow under both)
     layer.append(coach);
     coach.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 350, easing: "ease-out", fill: "backwards" });
-  }
-  // a moment face up, then the pile is turned face down in a wave and hands start mixing it, as at a real table
-  const idle = matchMedia("(prefers-reduced-motion: reduce)").matches ? { stop: async () => {} } : (() => {
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const turn = "cubic-bezier(.45, 0, .2, 1.12)";   // (a little past, then settles)
       spin = coach.querySelector(".lc-spin").animate([
@@ -779,6 +779,9 @@ export async function introDeal(startNew, hooks = {}) {
         { transform: "rotateY(360deg)", offset: 1 },
       ], { duration: 9000, delay: 1200, iterations: Infinity });
     }
+  }
+  // a moment face up, then the pile is turned face down in a wave and hands start mixing it, as at a real table
+  const idle = matchMedia("(prefers-reduced-motion: reduce)").matches ? { stop: async () => {} } : (() => {
     let mixing = null, stopping = false;
     const ready = (async () => {
       await wait(1300);
@@ -795,12 +798,12 @@ export async function introDeal(startNew, hooks = {}) {
   words.forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => el.remove()));
   // the Coach tile goes to her corner, where she waits for the game (the real one fades in after the deal)
   if (coach) {
-    const from = coach.getBoundingClientRect(), to = document.querySelector("#coach .coach-tile")?.getBoundingClientRect();
-    const move = to && to.width ? `translate(${to.left - from.left + (to.width - from.width) / 2}px, ${to.top - from.top + (to.height - from.height) / 2}px) scale(${to.width / from.width})` : "translateY(12px)";
-    coach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
     // she turns back to the chosen coach (the shorter way round) as she goes
     const sp = coach.querySelector(".lc-spin");
     if (spin) { const cur = getComputedStyle(sp).transform; spin.cancel(); sp.animate([{ transform: cur }, { transform: "none" }], { duration: 520, easing: "ease-out", fill: "forwards" }); }
+    const from = coach.getBoundingClientRect(), to = document.querySelector("#coach .coach-tile")?.getBoundingClientRect();
+    const move = to && to.width ? `translate(${to.left - from.left + (to.width - from.width) / 2}px, ${to.top - from.top + (to.height - from.height) / 2}px) scale(${to.width / from.width})` : "translateY(12px)";
+    coach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
       .finished.then(() => coachArrived(coach));
   }
   body.classList.remove("landing");

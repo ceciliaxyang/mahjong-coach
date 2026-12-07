@@ -1351,3 +1351,12 @@ html body .bar .say b, html body .sheet .bar .say b { font-weight: 400; }
     pointer-events: none; transition: opacity .4s ease, visibility 0s .4s; }   /* (the sheet is 20) */
   body.hand-over::after { opacity: 1; visibility: visible; transition: opacity .4s ease; }
 }
+
+/* ("Learn to play", ?start=learn) a line under each group of your tiles: green a finished set, gold your pair, dotted
+   a set one tile short; and the tile the coach would throw away, outlined in red */
+#hand.learn { position: relative; }
+#hand .learn-line { position: absolute; height: 3px; border-radius: 2px; pointer-events: none; }
+#hand .learn-line.set { background: #2f7d57; }
+#hand .learn-line.pair { background: #c79a2e; }
+#hand .learn-line.part { height: 0; border-top: 3px dotted #9a958c; border-radius: 0; }
+#hand.learn .tile.suggest { outline: 2px solid #d7251c; outline-offset: 2px; border-radius: 7px; }
