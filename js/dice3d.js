@@ -12,7 +12,7 @@ const G = 62;     // gravity, strong for the dice's size, so they fall and settl
 
 /* Sets up the canvas in `parent` and loads Three.js and Rapier. Resolves to { throwFrom(seat), clear(), dispose() },
    or null if 3D can't run here (the start screen then rolls without showing the dice). */
-export async function createDice(parent) {
+export async function createDice(parent, area = () => ({ left: 0, top: 0, width: innerWidth, height: innerHeight })) {   // area: the part of the screen the dice are thrown on
   let THREE, RoundedBoxGeometry, RAPIER;
   try {
     [THREE, { RoundedBoxGeometry }, { default: RAPIER }] = await Promise.all([
@@ -49,11 +49,12 @@ export async function createDice(parent) {
   // screen holds the dice wherever they land (on phones, the width; on wider screens, the height)
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   function fit() {
-    const w = innerWidth, h = innerHeight, aspect = w / h;
+    const a = area(), w = a.width, h = a.height, aspect = w / h;
+    Object.assign(canvas.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${w}px`, height: `${h}px` });
     renderer.setSize(w, h, false);
     camera.aspect = aspect;
     const tan = Math.tan((camera.fov * Math.PI) / 360);
-    const needH = Math.max(5.6, 3.6 / aspect);   // the table's height in view
+    const needH = Math.max(3.4 / aspect, h / 110);   // the table's height in view (the dice no more than about 55px across)
     const dist = needH / 2 / tan;
     const tilt = 0.32;   // radians from straight down
     camera.position.set(0, dist * Math.cos(tilt), dist * Math.sin(tilt));
@@ -136,7 +137,7 @@ export async function createDice(parent) {
     });
   }
 
-  /* Throws the dice from a seat; resolves to the three numbers they land on, once they've come to rest. */
+  /* Throws the dice from a seat (here, always yours); resolves to the three numbers they land on, once they've come to rest. */
   function throwFrom(seat) {
     const r = simulate(seat);
     cancelAnimationFrame(raf);

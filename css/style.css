@@ -1107,22 +1107,19 @@ html, body { transition: background-color .5s ease; }
   .landing-points { margin-top: 22px; font-size: 16px; line-height: 22px; }
 }
 
-/* ("dice" start screen) the four players round the edges, each with the total they rolled; the dice in between */
-.dice-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.dice-seat { position: fixed; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none;
-  transition: opacity .3s ease; }
-.dice-seat-0 { left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%); }
-.dice-seat-1 { right: max(20px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); }
-.dice-seat-2 { left: 50%; top: calc(24px + env(safe-area-inset-top)); transform: translateX(-50%); }
-.dice-seat-3 { left: max(20px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); }
-.dice-name { font-size: 14px; line-height: 18px; font-weight: 600; color: #5e5b55; }
-.dice-total { font-family: "Instrument Serif", Georgia, serif; font-size: 44px; line-height: 1; color: #114e38; }
-.dice-seat.rolling .dice-name { color: #d7251c; }
-.dice-seat.out { opacity: .35; }
-.dice-seat.east .dice-total { color: #d7251c; }
-.dice-intro { position: absolute; top: 50%; bottom: auto; transform: translate(-50%, -50%); }
-.dice-result { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; z-index: 2; display: flex; align-items: center; gap: 12px;
-  font-size: 18px; line-height: 24px; font-weight: 600; color: var(--text); white-space: nowrap; }
+/* ("dice" start screen) on the dealt table: Roll the dice, then who is East */
+.dice-canvas { position: fixed; pointer-events: none; }
+.dice-ask { position: fixed; z-index: 2; transform: translate(-50%, -50%); width: min(320px, calc(100vw - 48px)); display: flex; flex-direction: column;
+  align-items: center; gap: 18px; text-align: center; }
+.dice-ask .deal-start { position: static; transform: none; order: 2; }
+.dice-ask p { margin: 0; font-size: 17px; line-height: 24px; color: #5e5b55; text-wrap: balance; }
+.dice-result { position: fixed; transform: translate(-50%, -50%); margin: 0; z-index: 2; display: flex; align-items: center; gap: 12px;
+  width: max-content; max-width: calc(100vw - 48px); padding: 10px 18px 10px 10px; border-radius: 999px; background: rgba(255, 255, 255, .96);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .12); font-size: 16px; line-height: 21px; font-weight: 600; color: var(--text); }
+.dice-east { flex: none; }
+/* phones: in the white sheet, in the space above your hand */
+.dice-ask.in-sheet, .dice-result.in-sheet { position: absolute; left: 50%; top: 42%; }
+.dice-result.in-sheet { background: none; box-shadow: none; padding: 0; }
 .dice-east { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #d7251c; color: #fff;
   font-family: "LXGW WenKai TC", "Klee One", serif; font-size: 22px; font-weight: 400; }
 

@@ -816,78 +816,66 @@ async function dealNewPile(layer, startNew, hooks) {
   await dealFromPile(layer, ghosts, pile, startNew, hooks);
 }
 
-/* ("dice") Rolling for who deals first, as at a real table: the four players sit round the edges of the screen, you
-   roll three dice by pressing Roll, then each of the others rolls from their side. The highest total is East and
-   deals first (players who tie for it roll again). Then the pile is tipped out and dealt, with that player as East. */
+/* ("dice") Who deals first, as at a real table: the wall is built and everyone has their 13 tiles. You roll three
+   dice once, and their total, counted round the table from you (you are 1, the player on your right 2, and so on), says
+   who is East. The winds are given out, and East takes a 14th tile from the wall to start. */
 async function diceStart(layer, startNew, hooks) {
   const body = document.body;
-  body.classList.add("landing");
-  const names = ["You", "Player 1", "Player 2", "Player 3"];
-  const seats = names.map((name, p) => {
-    const el = document.createElement("div");
-    el.className = `dice-seat dice-seat-${p}`;
-    el.innerHTML = `<span class="dice-name">${name}</span><span class="dice-total" hidden></span>`;
-    el.style.opacity = 0;   // (they come in once the words have gone)
-    layer.append(el);
-    return el;
-  });
-  const intro = document.createElement("div");
-  intro.className = "landing-intro dice-intro";
-  intro.innerHTML = `<h1 class="landing-title">Mahjong Coach</h1>
-    <p class="landing-copy">Everyone rolls the dice. The highest roll is East, and deals first.</p>`;
+  body.classList.remove("landing", "dealing-hide");   // (the table shows; only the winds, names and buttons wait)
+  if (hooks.holdBack) hooks.holdBack();   // everyone holds 13 until East is known
+  startNew();
+  if (hooks.afterLand) await hooks.afterLand();   // phones: your hand's sheet comes up
+  // the table above your hand: where the dice land and the words go
+  const area = () => {
+    const sheet = matchMedia("(max-width: 600px)").matches && document.getElementById("sheet");
+    if (sheet) return { left: 0, top: 0, width: innerWidth, height: Math.max(200, sheet.getBoundingClientRect().top) };
+    const f = document.querySelector(".felt")?.getBoundingClientRect();
+    return f && f.width ? { left: f.left, top: f.top, width: f.width, height: f.height } : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+  };
+  // phones: the words and the button are in the white sheet, under the table; elsewhere in the middle of the table
+  const sheet = matchMedia("(max-width: 600px)").matches ? document.getElementById("sheet") : null;
+  const host = sheet || layer;
+  const centre = (el) => {
+    if (sheet) return el.classList.add("in-sheet");
+    const a = area();
+    Object.assign(el.style, { left: `${a.left + a.width / 2}px`, top: `${a.top + a.height / 2}px` });
+  };
+  const ask = document.createElement("div");
+  ask.className = "dice-ask";
+  ask.innerHTML = `<p>Roll the dice to see who is East and deals first.</p>`;
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "btn deal-start";
   btn.textContent = "Roll the dice";
-  intro.append(btn);
-  layer.append(intro);
+  ask.append(btn);
+  host.append(ask);
+  centre(ask);
+  ask.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: "backwards" });
   const pressed = new Promise((resolve) => btn.addEventListener("click", resolve, { once: true }));
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // the dice load while you read (Three.js and the physics); without them the rolls just show their totals
-  const diceReady = reduced ? Promise.resolve(null) : import("./dice3d.js").then((m) => m.createDice(layer)).catch(() => null);
+  // the dice load while you read (Three.js and the physics); without them the roll just shows its total
+  const diceReady = reduced ? Promise.resolve(null) : import("./dice3d.js").then((m) => m.createDice(layer, area)).catch(() => null);
   await pressed;
   const dice = await diceReady;
-  intro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => intro.remove());
-  await wait(250);
-  seats.forEach((el, p) => { el.style.opacity = ""; el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: p * 60, fill: "backwards" }); });
-  await wait(450);
-
-  const totals = [0, 0, 0, 0];
-  const rollFor = async (p) => {
-    seats[p].classList.add("rolling");
-    const faces = dice ? await dice.throwFrom(p) : [0, 0, 0].map(() => 1 + Math.floor(Math.random() * 6));
-    totals[p] = faces.reduce((a, b) => a + b, 0);
-    const t = seats[p].querySelector(".dice-total");
-    t.textContent = totals[p];
-    t.hidden = false;
-    t.animate([{ transform: "scale(.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 400, easing: "cubic-bezier(.3, 1.4, .5, 1)" });
-    seats[p].classList.remove("rolling");
-    await wait(dice ? 700 : 350);
-    if (dice) await dice.clear();
-  };
-  let rolling = [0, 1, 2, 3];
-  for (;;) {
-    for (const p of rolling) await rollFor(p);
-    const top = Math.max(...rolling.map((p) => totals[p]));
-    const tied = rolling.filter((p) => totals[p] === top);
-    if (tied.length === 1) break;
-    // a tie for the highest: those players roll again
-    rolling = tied;
-    seats.forEach((s, p) => s.classList.toggle("out", !tied.includes(p)));
-    await wait(500);
-  }
-  const dealer = rolling.find((p) => totals[p] === Math.max(...rolling.map((q) => totals[q])));
-  seats.forEach((s, p) => { s.classList.toggle("out", p !== dealer); s.classList.toggle("east", p === dealer); });
+  ask.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }).finished.then(() => ask.remove());
+  const faces = dice ? await dice.throwFrom(0) : [0, 0, 0].map(() => 1 + Math.floor(Math.random() * 6));
+  const total = faces.reduce((a, b) => a + b, 0), dealer = (total - 1) % 4;
   const say = document.createElement("p");
   say.className = "dice-result";
-  say.innerHTML = `<span class="dice-east">東</span>${dealer === 0 ? "You are East, and deal first." : `${names[dealer]} is East, and deals first.`}`;
-  layer.append(say);
+  say.innerHTML = `<span class="dice-east">東</span><span>You rolled ${total}. ${dealer === 0 ? "You are East, and deal first." : `Player ${dealer} is East, and deals first.`}</span>`;
+  host.append(say);
+  centre(say);
+  if (!sheet) say.style.top = `${parseFloat(say.style.top) + Math.min(110, area().height * 0.3)}px`;   // (under the dice)
   say.animate([{ opacity: 0, transform: "translate(-50%, -50%) scale(.9)" }, { opacity: 1, transform: "translate(-50%, -50%)" }], { duration: 350, easing: "ease-out", fill: "backwards" });
-  await wait(1700);
-  dice?.dispose();
+  await wait(1800);
   if (hooks.setDealer) hooks.setDealer(dealer);
-  [say, ...seats].forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).finished.then(() => el.remove()));
-  body.classList.remove("landing");
-  await wait(150);
-  return dealNewPile(layer, startNew, hooks);
+  startNew();
+  say.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).finished.then(() => say.remove());
+  if (dice) await dice.clear(300); else await wait(300);
+  dice?.dispose();
+  layer.remove();
+  // the winds, names and buttons come in
+  body.classList.add("undealing");
+  body.classList.remove("dealing");
+  setTimeout(() => body.classList.remove("undealing"), 450);
 }

@@ -1858,13 +1858,15 @@ if (firstVisit && !AUTO) {
   render();
   requestAnimationFrame(() => requestAnimationFrame(() => { sh.style.transition = ""; }));
   // (setDealer: the dice start screen rolled for who is East and deals first)
-  // (the hand is dealt again with that player as East)
+  // (the dice start screen: everyone holds 13 tiles until the dice say who is East, who then takes a 14th from the wall)
+  const holdBack = () => { const h = state.players[state.dealer].hand; state.wall.unshift(h.splice(Math.floor(Math.random() * h.length), 1)[0]); };
   const setDealer = (dealer) => {
-    if (dealer === state.dealer) return;
-    Object.assign(state, { dealer, roundStartDealer: dealer, handNo: 0 });
-    G.startHand(state);
+    Object.assign(state, { dealer, roundStartDealer: dealer, current: dealer });
+    state.players[dealer].hand.push(state.wall.shift());
+    G.sortHands(state);
+    state.log = [`Hand 1. ${state.players[dealer].name} ${dealer === 0 ? "are" : "is"} East and deals.`];
   };
-  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), setDealer }).then(() => { dealing = false; update(); });
+  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), holdBack, setDealer }).then(() => { dealing = false; update(); });
 } else {
   update();
 }
