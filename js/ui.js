@@ -49,14 +49,8 @@ let summarized = null;     // the result the coach has already summed up
 let selected = null;       // tile id raised in your hand
 let extra = [];            // more of the same tile raised with it, to set down four of a kind as a kong
 let dealing = false;       // the shuffle-and-deal animation is playing: nothing else moves
-/* Sound during play: only your own moves are heard (the user's choice) — a tile going up into the white box or back
-   into your hand (soft), your discard landing on the pile (flyDiscards), your draw, calls and Mahjong. Opponents play
-   silently. */
-const placeSound = () => clack(0, 0.3);
-// also yours: a tile from the wall (very soft), a pung, chow or kong (the tiles snapping together: three quick
-// clacks) and Mahjong (a tile set down, then a short rattle, as the hand is laid out)
-let heardDraw = null;
-const drawSound = () => clack(0, 0.2);
+/* Sound during play (the user's choice): only your pung, chow or kong (the tiles snapping together: three quick clacks)
+   and your Mahjong (a tile set down, then a short rattle, as the hand is laid out). Everything else is silent. */
 const callSound = () => [0, 0.07, 0.15].forEach((t, i) => clack(t, 0.42 - i * 0.05));
 const winSound = () => { clack(0, 0.6); setTimeout(() => shuffleRattle(0.55, 8), 90); };
 let announce = null;       // a bot just called a peng / chow / kong: shown in the white box until you press Continue
@@ -680,11 +674,6 @@ window.addEventListener("resize", () => fitLayout());
 window.addEventListener("scroll", () => markPlateOverTiles(), { passive: true });
 
 function render() {
-  // a tile comes into your hand from the wall (or a kong's replacement): heard once, very softly
-  if (myTurn() && state.drawn !== null && state.drawn !== undefined) {
-    const key = `${state.handNo}:${state.drawn}`;
-    if (key !== heardDraw) { heardDraw = key; if (!dealing) drawSound(); }
-  }
   if (state.phase === "over" && state.result && state.result !== heldResult) {
     heldResult = state.result;
     // the coach sums up the hand, once the win (and its confetti) or the result has had its moment
@@ -852,7 +841,7 @@ function flyDiscards(boxRects) {
     shadow.animate(shade, opts);
     // touchdown: a clack as loud as the throw was long, and (your own throws, in the app) a light tap
     setTimeout(() => {
-      if (from === 0) { clack(0, Math.min(0.7, 0.3 + dist / 900)); haptic(); }   // (only your own discard is heard)
+      if (from === 0) haptic();
       if (badge && badge.isConnected) {  // the count goes up as it lands
         badge.textContent = `×${already + 1}`;
         badge.style.visibility = "";
@@ -1417,7 +1406,7 @@ $("hand").addEventListener("click", (e) => {
     nudge = null;
     haptic();
     render();
-    if (adding) flyToBox(id, from); else placeSound();
+    if (adding) flyToBox(id, from);
     return;
   }
   if (!b || !myTurn()) return;
@@ -1446,16 +1435,15 @@ function seatTileRect(p) {
 /* A tile you pick from your hand travels up into the white box (the tile to discard, or one you're adding to a
    call): it lifts off your row in a small arc, growing to the box's size, and settles there. */
 function flyToBox(id, from, thrown = false) {
-  const done = () => { if (!thrown) placeSound(); };   // (your pick is heard as it lands; an opponent's throw here is silent)
-  if (in3d() || !from?.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+  if (in3d() || !from?.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const el = document.querySelector(`#bar [data-fly-id="${id}"], #bar [data-unpick="${id}"] .tile`);
-  if (!el) return done();
+  if (!el) return;
   el.classList.remove("arrive");  // this flight replaces its little drop-in
   const to = el.getBoundingClientRect();
-  if (!to.width) return done();
+  if (!to.width) return;
   const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
   const dist = Math.hypot(dx, dy);
-  if (dist < 2) return done();
+  if (dist < 2) return;
   const sc = from.width / to.width;
   const lift = (thrown ? Math.min(60, 12 + dist * 0.14) : Math.min(36, 8 + dist * 0.08)) * rand(0.85, 1.15);
   const turn = rand(2, 5) * (dx > 0 ? 1 : -1);  // leans a little into the direction it's travelling
@@ -1469,7 +1457,6 @@ function flyToBox(id, from, thrown = false) {
   el.style.transformOrigin = "50% 50%";
   const duration = Math.min(thrown ? 560 : 460, 280 + dist * 0.4);
   el.animate(frames, { duration, easing: "linear", fill: "backwards" });
-  if (!thrown) setTimeout(placeSound, duration * 0.9);
 }
 
 /* The kong your lifted tiles make: all four of a kind you hold, or one tile that matches a peng you've set down. */
@@ -1482,7 +1469,6 @@ function kongReady(o) {
 }
 /* Put one lifted tile back in your hand. */
 function putBack(id) {
-  placeSound();
   if (extra.includes(id)) extra = extra.filter((x) => x !== id);
   else if (id === selected) selected = extra.length ? extra.shift() : null;
 }
@@ -1504,7 +1490,7 @@ $("bar").addEventListener("click", (e) => {
   }
   if (!G.claimPendingFor(state, 0)) return;
   const un = e.target.closest("[data-unpick]");
-  if (un) { placeSound(); callPick = callPick.filter((id) => id !== +un.dataset.unpick); nudge = null; return render(); }
+  if (un) { callPick = callPick.filter((id) => id !== +un.dataset.unpick); nudge = null; return render(); }
   if (e.target.closest("[data-call]")) return callPicked();
   if (e.target.closest("[data-undo-call]")) { callPick = []; nudge = null; return render(); }
   if (e.target.closest("[data-mahjong]")) return mahjongOnDiscard();
