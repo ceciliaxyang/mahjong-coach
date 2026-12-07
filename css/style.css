@@ -554,8 +554,8 @@ span.scope { cursor: default; }
 body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(-3px -5px 8px rgba(0, 0, 0, .3)); }
 .ct-shadow { transition: left .45s ease, right .45s ease, top .45s ease, bottom .45s ease, height .45s ease, border-radius .45s ease,
   background .45s ease, box-shadow .45s ease, transform .45s ease; }
-.coach.has-note .ct-shadow { animation: none; opacity: 1; left: 14%; right: -14%; top: 18%; bottom: -14%; height: auto;
-  border-radius: calc(var(--w) * .2); background: rgba(0, 0, 0, .24); box-shadow: 0 0 10px 5px rgba(0, 0, 0, .22); transform: rotate(-5deg); }
+.coach.has-note .ct-shadow { animation: none; opacity: 1; left: 22%; right: -6%; top: 28%; bottom: -6%; height: auto;
+  border-radius: calc(var(--w) * .3); background: rgba(0, 0, 0, .2); box-shadow: 0 0 22px 12px rgba(0, 0, 0, .25); transform: rotate(-5deg); }
 .ct-face, .ct-edge, .ct-rim { position: absolute; left: 0; width: var(--w); height: calc(var(--w) * 1.5); border-radius: calc(var(--w) * .16); }
 .ct-rim { top: calc(var(--w) * var(--depth)); background: linear-gradient(var(--tm-up-1) calc(100% - var(--w) * var(--depth) * 0.95), var(--tm-up-2) calc(100% - var(--w) * var(--depth) * 0.85), var(--tm-up-3) calc(100% - var(--w) * var(--depth) * 0.75), var(--tm-up-4) calc(100% - var(--w) * var(--depth) * 0.65), var(--tm-up-5) calc(100% - var(--w) * var(--depth) * 0.55), var(--tm-up-6) calc(100% - var(--w) * var(--depth) * 0.45), var(--tm-up-7) calc(100% - var(--w) * var(--depth) * 0.35), var(--tm-up-8) calc(100% - var(--w) * var(--depth) * 0.25), var(--tm-up-9) calc(100% - var(--w) * var(--depth) * 0.15), var(--tm-up-10) calc(100% - var(--w) * var(--depth) * 0.05)); }   /* (its strip below the face: the shared style's side, css/tile-materials.css) */
 .ct-edge { display: none; }   /* (the side is one smooth band now: .ct-rim) */
