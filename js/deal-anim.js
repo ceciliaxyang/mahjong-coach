@@ -4,7 +4,7 @@
 // underneath until the last tile lands. Skipped entirely for people who prefer reduced motion.
 
 import { clack, shuffleRattle } from "./sound.js";
-import { faceSvg } from "./tiles.js";
+import { faceSvg, tileHtml } from "./tiles.js";
 import { coachTileHtml } from "./coach-art.js";
 
 const GHOST_W = 40;  // every flying tile is drawn at this width and scaled to fit where it is or goes
@@ -627,7 +627,68 @@ export async function introDeal(startNew, hooks = {}) {
   // tile resting against it, then the name, what the game is, and Start new game)
   const START = new URLSearchParams(location.search).get("start");
   let started, pile, words;
-  if (START === "pile") {
+  if (START === "tip") {
+    // ("tip") the coach's first tip as the start screen: the name, a small hand with the coach pointing out the
+    // tile to throw away, three short lines on what the game is, and Start new game. The pile only appears on Start.
+    body.classList.add("landing");
+    const intro = document.createElement("div");
+    intro.className = "landing-intro landing-tip";
+    // 2 3 4 Characters, a pair of 5 Circles, 7 8 Bamboo and a lone North wind
+    const hand = [1, 2, 3, 13, 13, 24, 25, 30];
+    intro.innerHTML = `<h1 class="landing-title">Mahjong Coach</h1>
+      <div class="tip-demo" aria-hidden="true">
+        <div class="tip-hand">${hand.map((k, i) => tileHtml(k, { size: "md", cls: i === hand.length - 1 ? "tip-pick" : "", title: false })).join("")}</div>
+        <div class="tip-say"><p class="tip-bubble">Throw away the North wind: nothing else in your hand goes with it.</p>${coachTileHtml()}</div>
+      </div>
+      <ul class="landing-points">
+        <li>Play Hong Kong mahjong against three players.</li>
+        <li>Your coach points out better moves, and explains why.</li>
+        <li>No rules to learn first.</li>
+      </ul>`;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn deal-start";
+    btn.textContent = "Start new game";
+    intro.append(btn);
+    // (outside the deal layer, whose tiles are all loose, flying ones)
+    body.append(intro);
+    started = new Promise((resolve) => btn.addEventListener("click", resolve, { once: true }));
+    try { await document.fonts.load('200px "Instrument Serif"'); } catch { /* fine without it */ }
+    // centred on the screen (but never under the notch)
+    Object.assign(intro.style, { top: `${Math.max(24 + safeTop(), (innerHeight - intro.offsetHeight) / 2)}px`, bottom: "auto" });
+    const demo = intro.querySelector(".tip-demo");
+    demo.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 250, easing: "ease-out", fill: "backwards" });
+    intro.querySelector(".tip-bubble").animate([{ opacity: 0, transform: "scale(.6) translateY(8px)" }, { opacity: 1, transform: "none" }],
+      { duration: 450, delay: 900, easing: "cubic-bezier(.3, 1.4, .5, 1)", fill: "backwards" });
+    await started;
+    // the hand and the words fade; the coach goes to her corner; then the pile is tipped out face down and dealt
+    const coachEl = intro.querySelector(".coach-tile"), r = coachEl.getBoundingClientRect();
+    const tipCoach = document.createElement("div");
+    tipCoach.className = "landing-coach";
+    Object.assign(tipCoach.style, { left: `${r.left}px`, top: `${r.top}px`, right: "auto", bottom: "auto", position: "fixed" });
+    tipCoach.style.setProperty("--lc-w", `${r.width}px`);
+    tipCoach.append(coachEl);
+    layer.append(tipCoach);
+    intro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => intro.remove());
+    const to = document.querySelector("#coach .coach-tile")?.getBoundingClientRect();
+    const move = to && to.width ? `translate(${to.left - r.left + (to.width - r.width) / 2}px, ${to.top - r.top + (to.height - r.height) / 2}px) scale(${to.width / r.width})` : "translateY(12px)";
+    tipCoach.animate([{ transform: "none", opacity: 1 }, { transform: move, opacity: 1, offset: 0.8 }, { transform: move, opacity: 0 }],
+      { duration: 650, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" }).finished.then(() => tipCoach.remove());
+    body.classList.remove("landing");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      startNew();
+      if (hooks.afterLand) await hooks.afterLand();
+      layer.remove();
+      body.classList.remove("dealing", "dealing-hide");
+      return;
+    }
+    const tipPile = pileLayout(60, true);
+    const tipGhosts = tipPile.slots.map((p) => makeGhost(layer, { x: p.x, y: p.y, w: tipPile.w, rot: p.rot }, "", true));
+    await Promise.all(tipGhosts.map((g, i) => g.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, delay: 150 + i * 5, fill: "backwards" }).finished));
+    await wait(200);
+    await dealFromPile(layer, tipGhosts, tipPile, startNew, hooks);
+    return;
+  } else if (START === "pile") {
     // the landing: a pile of tiles in the middle of the table with the Coach tile resting against it, then the name,
     // what the game is, and Start new game
     body.classList.add("landing");

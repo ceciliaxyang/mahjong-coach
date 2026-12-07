@@ -1085,6 +1085,25 @@ html, body { transition: background-color .5s ease; }
 @media (max-width: 600px) {
   .landing-copy { font-size: 16px; line-height: 22px; }
 }
+/* ("tip" start screen) a small hand with the coach pointing out the tile to throw away, then three short lines */
+.landing-intro.landing-tip { position: fixed; z-index: 5; }
+.tip-demo { margin-top: 28px; display: flex; flex-direction: column; align-items: center; }
+.tip-hand { display: flex; gap: 2px; align-items: flex-end; }
+.tip-hand .tile { --w: 44px; }
+.tip-hand .tip-pick { translate: 0 -12px; outline: 2px solid #d7251c; outline-offset: 2px; }
+.tip-say { margin-top: 14px; display: flex; align-items: flex-end; gap: 8px; align-self: stretch; justify-content: center; }
+.tip-say .coach-tile { --w: 52px; flex: none; }
+.tip-bubble { margin: 0; max-width: 250px; padding: 10px 14px; border-radius: 18px 18px 6px 18px; background: #fff; color: var(--text);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .12); font-size: 14px; line-height: 19px; font-weight: 500;
+  text-align: left; transform-origin: bottom right; }
+.landing-points { margin: 28px 0 0; padding: 0; list-style: none; font-size: 17px; line-height: 24px; color: #5e5b55; }
+.landing-points li + li { margin-top: 6px; }
+@media (max-width: 600px) {
+  .tip-hand .tile { --w: 34px; }
+  .tip-say .coach-tile { --w: 44px; }
+  .tip-demo { margin-top: 22px; }
+  .landing-points { margin-top: 22px; font-size: 16px; line-height: 22px; }
+}
 
 /* Mahjong confetti (js/confetti.js): tiles from your winning hand, above everything, ignoring taps */
 .confetti { position: fixed; inset: 0; z-index: 80; pointer-events: none; overflow: hidden; perspective: 800px; }

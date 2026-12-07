@@ -175,6 +175,33 @@ function update() {
   render();
   save();
   schedule();
+  guideStep();
+}
+
+/* The guided first hand (a game started from the "tip" start screen): in your first few turns the coach says a
+   little more (what a winning hand is, to watch the discards, how to take one), then steps back to her usual
+   tips. Her real tips always come first: a guide line waits while one is showing. */
+let guide = QS.get("start") === "tip" ? { hand: null, turns: 0, turnKey: null, said: new Set() } : null;
+function guideStep() {
+  if (!guide || dealing || AUTO) return;
+  if (guide.hand === null) guide.hand = state.handNo;
+  if (state.handNo !== guide.hand || state.phase === "over") { guide = null; return; }
+  if (myTurn()) {
+    const key = state.wall.length;
+    if (guide.turnKey !== key) { guide.turnKey = key; guide.turns++; }
+  }
+  const b = $("bubble");
+  if (!b.hidden && b.dataset.id !== "guide") return;  // a real tip is showing
+  const tell = (id, text) => {
+    if (guide.said.has(id)) return false;
+    guide.said.add(id);
+    showBubble({ id: "guide", bubble: text }, 14000);
+    return true;
+  };
+  if (myTurn() && guide.turns === 1) tell("goal", "To win, you need four sets and a pair. A set is three in a row in one suit, or three the same.");
+  else if (!myTurn() && guide.turns === 1 && state.phase !== "claim") tell("watch", "Now watch what the others throw away. If one of their tiles finishes a set in your hand, you can take it.");
+  else if (G.claimPendingFor(state, 0) && !state.claim.options[0].none) tell("take", "You can take this tile. Tap the tiles in your hand it makes a set with, then Call.");
+  else if (myTurn() && guide.turns >= 3 && tell("done", "That's all you need to begin. From here on, I'll speak up when there's a better move.")) guide = null;
 }
 
 /* ---------------- your moves ---------------- */
@@ -1256,14 +1283,14 @@ function renderCoach() {
   $("coach").setAttribute("aria-label", u ? `Coach: ${u} new note${u > 1 ? "s" : ""}` : "Open coach");
 }
 
-function showBubble(n) {
+function showBubble(n, ms = 6000) {
   const b = $("bubble");
   b.textContent = n.bubble;
   b.dataset.id = n.id;
   b.hidden = false;
   b.style.animation = "none"; void b.offsetWidth; b.style.animation = "";
   clearTimeout(bubbleTimer);
-  bubbleTimer = setTimeout(hideBubble, 6000);
+  bubbleTimer = setTimeout(() => { hideBubble(); guideStep(); }, ms);   // (a guide line waiting on this tip comes next)
 }
 function hideBubble() { $("bubble").hidden = true; }
 
@@ -1523,7 +1550,7 @@ $("coach").addEventListener("click", () => {
   if (myTurn() || G.claimPendingFor(state, 0)) pane.hint = Coach.hint(state);
   openList();
 });
-$("bubble").addEventListener("click", () => { pane.held = $("coach").classList.contains("has-note"); openNote(+$("bubble").dataset.id); });
+$("bubble").addEventListener("click", () => { if ($("bubble").dataset.id === "guide") return hideBubble(); pane.held = $("coach").classList.contains("has-note"); openNote(+$("bubble").dataset.id); });
 $("paneClose").addEventListener("click", closePane);
 // phones: swipe either sheet down to close it
 swipeToClose($("pane"), $("paneBody"), closePane);
