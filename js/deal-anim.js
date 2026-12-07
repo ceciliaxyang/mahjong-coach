@@ -675,19 +675,9 @@ export async function introDeal(startNew, hooks = {}) {
     tipCoach.animate([{ transform: "none", opacity: 1 }, { transform: move, opacity: 1, offset: 0.8 }, { transform: move, opacity: 0 }],
       { duration: 650, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" }).finished.then(() => tipCoach.remove());
     body.classList.remove("landing");
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      startNew();
-      if (hooks.afterLand) await hooks.afterLand();
-      layer.remove();
-      body.classList.remove("dealing", "dealing-hide");
-      return;
-    }
-    const tipPile = pileLayout(60, true);
-    const tipGhosts = tipPile.slots.map((p) => makeGhost(layer, { x: p.x, y: p.y, w: tipPile.w, rot: p.rot }, "", true));
-    await Promise.all(tipGhosts.map((g, i) => g.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, delay: 150 + i * 5, fill: "backwards" }).finished));
-    await wait(200);
-    await dealFromPile(layer, tipGhosts, tipPile, startNew, hooks);
-    return;
+    return dealNewPile(layer, startNew, hooks);
+  } else if (START === "dice") {
+    return diceStart(layer, startNew, hooks);
   } else if (START === "pile") {
     // the landing: a pile of tiles in the middle of the table with the Coach tile resting against it, then the name,
     // what the game is, and Start new game
@@ -800,4 +790,97 @@ export async function introDeal(startNew, hooks = {}) {
   await Promise.all(ghosts.map((g, i) => (g.el.classList.contains("back") ? null : flip(g, "", true, Math.min(i * 6, 360)))));
   await wait(150);
   await dealFromPile(layer, ghosts, pile, startNew, hooks);
+}
+
+/* A face-down pile appears in the middle of the table and is dealt (the start screens that don't begin with one). */
+async function dealNewPile(layer, startNew, hooks) {
+  const body = document.body;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    startNew();
+    if (hooks.afterLand) await hooks.afterLand();
+    layer.remove();
+    body.classList.remove("dealing", "dealing-hide");
+    return;
+  }
+  const pile = pileLayout(60, true);
+  const ghosts = pile.slots.map((p) => makeGhost(layer, { x: p.x, y: p.y, w: pile.w, rot: p.rot }, "", true));
+  await Promise.all(ghosts.map((g, i) => g.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, delay: 150 + i * 5, fill: "backwards" }).finished));
+  await wait(200);
+  await dealFromPile(layer, ghosts, pile, startNew, hooks);
+}
+
+/* ("dice") Rolling for who deals first, as at a real table: the four players sit round the edges of the screen, you
+   roll three dice by pressing Roll, then each of the others rolls from their side. The highest total is East and
+   deals first (players who tie for it roll again). Then the pile is tipped out and dealt, with that player as East. */
+async function diceStart(layer, startNew, hooks) {
+  const body = document.body;
+  body.classList.add("landing");
+  const names = ["You", "Player 1", "Player 2", "Player 3"];
+  const seats = names.map((name, p) => {
+    const el = document.createElement("div");
+    el.className = `dice-seat dice-seat-${p}`;
+    el.innerHTML = `<span class="dice-name">${name}</span><span class="dice-total" hidden></span>`;
+    el.style.opacity = 0;   // (they come in once the words have gone)
+    layer.append(el);
+    return el;
+  });
+  const intro = document.createElement("div");
+  intro.className = "landing-intro dice-intro";
+  intro.innerHTML = `<h1 class="landing-title">Mahjong Coach</h1>
+    <p class="landing-copy">Everyone rolls the dice. The highest roll is East, and deals first.</p>`;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn deal-start";
+  btn.textContent = "Roll the dice";
+  intro.append(btn);
+  layer.append(intro);
+  const pressed = new Promise((resolve) => btn.addEventListener("click", resolve, { once: true }));
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // the dice load while you read (Three.js and the physics); without them the rolls just show their totals
+  const diceReady = reduced ? Promise.resolve(null) : import("./dice3d.js").then((m) => m.createDice(layer)).catch(() => null);
+  await pressed;
+  const dice = await diceReady;
+  intro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => intro.remove());
+  await wait(250);
+  seats.forEach((el, p) => { el.style.opacity = ""; el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: p * 60, fill: "backwards" }); });
+  await wait(450);
+
+  const totals = [0, 0, 0, 0];
+  const rollFor = async (p) => {
+    seats[p].classList.add("rolling");
+    const faces = dice ? await dice.throwFrom(p) : [0, 0, 0].map(() => 1 + Math.floor(Math.random() * 6));
+    totals[p] = faces.reduce((a, b) => a + b, 0);
+    const t = seats[p].querySelector(".dice-total");
+    t.textContent = totals[p];
+    t.hidden = false;
+    t.animate([{ transform: "scale(.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 400, easing: "cubic-bezier(.3, 1.4, .5, 1)" });
+    seats[p].classList.remove("rolling");
+    await wait(dice ? 700 : 350);
+    if (dice) await dice.clear();
+  };
+  let rolling = [0, 1, 2, 3];
+  for (;;) {
+    for (const p of rolling) await rollFor(p);
+    const top = Math.max(...rolling.map((p) => totals[p]));
+    const tied = rolling.filter((p) => totals[p] === top);
+    if (tied.length === 1) break;
+    // a tie for the highest: those players roll again
+    rolling = tied;
+    seats.forEach((s, p) => s.classList.toggle("out", !tied.includes(p)));
+    await wait(500);
+  }
+  const dealer = rolling.find((p) => totals[p] === Math.max(...rolling.map((q) => totals[q])));
+  seats.forEach((s, p) => { s.classList.toggle("out", p !== dealer); s.classList.toggle("east", p === dealer); });
+  const say = document.createElement("p");
+  say.className = "dice-result";
+  say.innerHTML = `<span class="dice-east">東</span>${dealer === 0 ? "You are East, and deal first." : `${names[dealer]} is East, and deals first.`}`;
+  layer.append(say);
+  say.animate([{ opacity: 0, transform: "translate(-50%, -50%) scale(.9)" }, { opacity: 1, transform: "translate(-50%, -50%)" }], { duration: 350, easing: "ease-out", fill: "backwards" });
+  await wait(1700);
+  dice?.dispose();
+  if (hooks.setDealer) hooks.setDealer(dealer);
+  [say, ...seats].forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).finished.then(() => el.remove()));
+  body.classList.remove("landing");
+  await wait(150);
+  return dealNewPile(layer, startNew, hooks);
 }

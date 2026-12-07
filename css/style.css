@@ -1105,6 +1105,25 @@ html, body { transition: background-color .5s ease; }
   .landing-points { margin-top: 22px; font-size: 16px; line-height: 22px; }
 }
 
+/* ("dice" start screen) the four players round the edges, each with the total they rolled; the dice in between */
+.dice-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dice-seat { position: fixed; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none;
+  transition: opacity .3s ease; }
+.dice-seat-0 { left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%); }
+.dice-seat-1 { right: max(20px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); }
+.dice-seat-2 { left: 50%; top: calc(24px + env(safe-area-inset-top)); transform: translateX(-50%); }
+.dice-seat-3 { left: max(20px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); }
+.dice-name { font-size: 14px; line-height: 18px; font-weight: 600; color: #5e5b55; }
+.dice-total { font-family: "Instrument Serif", Georgia, serif; font-size: 44px; line-height: 1; color: #114e38; }
+.dice-seat.rolling .dice-name { color: #d7251c; }
+.dice-seat.out { opacity: .35; }
+.dice-seat.east .dice-total { color: #d7251c; }
+.dice-intro { position: absolute; top: 50%; bottom: auto; transform: translate(-50%, -50%); }
+.dice-result { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; z-index: 2; display: flex; align-items: center; gap: 12px;
+  font-size: 18px; line-height: 24px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.dice-east { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #d7251c; color: #fff;
+  font-family: "LXGW WenKai TC", "Klee One", serif; font-size: 22px; font-weight: 400; }
+
 /* Mahjong confetti (js/confetti.js): tiles from your winning hand, above everything, ignoring taps */
 .confetti { position: fixed; inset: 0; z-index: 80; pointer-events: none; overflow: hidden; perspective: 800px; }
 /* each piece is a solid block: --cw wide, --ch tall, --cd thick (real tiles are about two thirds as thick as wide) */

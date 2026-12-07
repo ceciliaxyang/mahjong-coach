@@ -1857,7 +1857,14 @@ if (firstVisit && !AUTO) {
   sh.classList.add("away");
   render();
   requestAnimationFrame(() => requestAnimationFrame(() => { sh.style.transition = ""; }));
-  (in3d()?.intro || introDeal)(() => render(), dealHooks()).then(() => { dealing = false; update(); });
+  // (setDealer: the dice start screen rolled for who is East and deals first)
+  // (the hand is dealt again with that player as East)
+  const setDealer = (dealer) => {
+    if (dealer === state.dealer) return;
+    Object.assign(state, { dealer, roundStartDealer: dealer, handNo: 0 });
+    G.startHand(state);
+  };
+  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), setDealer }).then(() => { dealing = false; update(); });
 } else {
   update();
 }
