@@ -412,10 +412,10 @@ span.scope { cursor: default; }
   body .bar.compact { position: relative; padding: 24px 0; align-items: center; }
   .bar.compact .say-more { display: block; }
   .bar.compact .inplay { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-  /* the Coach tile: as big as a discard while quiet, growing to the size of your tiles when it has something to say */
-  :root { --coach-w: calc(var(--lg) * .8); --coach-lift: calc((12px + var(--coach-w) * (1.5 + var(--depth)) + 1px - 48px) / 2); }
+  /* the Coach tile: the same size as your hand's tiles (--coach-hand, measured by ui.js), growing with advice */
+  :root { --coach-w: var(--coach-hand, calc(var(--lg) * .8)); --coach-lift: calc((12px + var(--coach-w) * (1.5 + var(--depth)) + 1px - 48px) / 2); }
   .coach .coach-tile { --w: var(--coach-w); transform-origin: 50% 50%; }
-  :root { --coach-tw: var(--coach-w); }
+  :root:root { --coach-tw: var(--coach-w); }   /* (:root:root: wins over the 40px default set further down) */
   body .coach { bottom: calc(15px + env(safe-area-inset-bottom)); }
   body .bubble { bottom: calc(15px + var(--bubble-lift) + env(safe-area-inset-bottom)); }
   .fab { bottom: calc(15px + var(--coach-lift) + env(safe-area-inset-bottom)); }

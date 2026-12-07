@@ -620,7 +620,13 @@ const DEPTH = parseFloat(getComputedStyle(document.documentElement).getPropertyV
 function fitLayout() {
   const bar = $("bar"), hand = $("hand"), center = document.querySelector(".center");
   if (!bar || !hand) return;
-  try { fitLayoutInner(bar, hand, center); } finally { keepSayClear(bar); markPlateOverTiles(); }
+  try { fitLayoutInner(bar, hand, center); } finally { keepSayClear(bar); matchCoachToHand(hand); markPlateOverTiles(); }
+}
+/* Computer and iPad: the Coach tile is the same size as your hand's tiles (css/style.css, --coach-hand), following
+   them as they shrink to fit. (Phones set their own size.) */
+function matchCoachToHand(hand) {
+  const w = hand.querySelector(".tile")?.offsetWidth;
+  if (w) document.documentElement.style.setProperty("--coach-hand", `${w}px`);
 }
 /* The one-row prompt has the tile in play pinned to its middle: the words on the left wrap before they reach it
    (a 24px gap), instead of running underneath it. */
