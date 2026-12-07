@@ -1168,10 +1168,14 @@ function renderBar() {
   // the dice start screen: its words, and Roll the dice, in the white box (the dice land where the tile in play goes)
   if (diceBar) {
     // (the first step, Roll the dice: a red button)
-    const first = diceSeats === "before" && !!diceBar.btn;
+    // (on phones the words and button sit in the middle of the box until the dice are thrown)
+    const { say, btn, out, held, enter } = diceBar;
+    const first = diceSeats === "before" && !!btn;
     bar.classList.toggle("dice-first", first);
-    bar.innerHTML = `<div class="act-left"><div class="say">${diceBar.say}</div><div class="inplay"><span class="dice-spot"></span></div></div>
-      <div class="act-right">${diceBar.btn ? `<button type="button" class="btn${first ? " red" : ""}" data-dice-roll>${diceBar.btn}</button>` : ""}</div>`;
+    bar.classList.remove("dice-leaving");
+    bar.innerHTML = `<div class="act-left"><div class="say${out ? " out" : ""}${enter ? " rise-in" : ""}">${say}</div><div class="inplay"><span class="dice-spot"></span></div></div>
+      <div class="act-right">${btn ? `<button type="button" class="btn${first ? " red" : ""}${enter ? " rise-in" : ""}" data-dice-roll>${btn}</button>`
+        : held ? `<button type="button" class="btn red held" tabindex="-1" aria-hidden="true">${held}</button>` : ""}</div>`;
     return;
   }
   let say = "", play = "";
@@ -1901,13 +1905,25 @@ if (firstVisit && !AUTO) {
   };
   // (diceAsk: the dice start screen's words in the white box, with a button if it gives one; resolves when it's pressed.
   // "" keeps the box with no words; null gives it back to the game)
+  // Roll the dice: the words and button fade out as the dice come in (their room kept, so nothing moves), and the
+  // result then rises in, with Start game
   const diceAsk = (say, btn = null) => {
-    diceBar = say === null ? null : { say, btn };
+    const prev = diceBar;
+    const out = !!(prev?.out && prev.say === say && !btn);
+    diceBar = say === null ? null : { say, btn, out, held: out ? prev.held : null, enter: !!(prev?.out && !out && say) };
     document.body.classList.toggle("dice-asking", !!diceBar);
     render();
+    if (diceBar?.enter) setTimeout(() => { if (diceBar) diceBar.enter = false; }, 0);   // (it rises in once, not on every render)
     if (!btn) return Promise.resolve();
     return new Promise((resolve) => {
-      const on = (e) => { if (!e.target.closest("[data-dice-roll]")) return; $("bar").removeEventListener("click", on); resolve(); };
+      const on = (e) => {
+        if (!e.target.closest("[data-dice-roll]")) return;
+        $("bar").removeEventListener("click", on);
+        if (diceSeats !== "before" || !diceBar) return resolve();
+        diceBar.out = true; diceBar.held = diceBar.btn;
+        $("bar").classList.add("dice-leaving");
+        setTimeout(resolve, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220);
+      };
       $("bar").addEventListener("click", on);
     });
   };

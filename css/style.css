@@ -1113,6 +1113,16 @@ body.dealing.dice-asking #bar > * { opacity: 1; pointer-events: auto; }
 .dice-spot { display: block; width: 200px; height: 100%; }   /* (the size of the tile-in-play spot) */
 /* (phones: taller, so the dice land clear of the words and the button) */
 @media (max-width: 600px) { html body #bar.dice-bar .inplay { height: auto; } .dice-spot { height: 150px; } }
+/* (phones, before the roll: the words and Roll the dice in the middle of the box; the dice's room goes above and below) */
+@media (max-width: 600px) { html body #bar.dice-bar.dice-first .dice-spot { height: 0; } html body #bar.dice-bar.dice-first { padding-block: 75px; } }
+/* the words and button fade out as the dice are thrown (their room kept), and the result rises in */
+#bar.dice-leaving :is(.say, .btn) { opacity: 0; transition: opacity .2s ease; }
+#bar.dice-bar .say.out { opacity: 0; }
+#bar.dice-bar .btn.held { visibility: hidden; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+#bar.dice-bar .rise-in { animation: rise-in .5s var(--ease, ease) both; }
+#bar.dice-bar .btn.rise-in { animation-delay: .12s; }
+@media (prefers-reduced-motion: reduce) { #bar.dice-bar .rise-in { animation: none; } }
 /* your tiles face down until Start game (no face showing through) */
 #hand .tile.back > * { visibility: hidden; }
 /* once the dice have said who is East, the seats and winds show (the rest waits for Start game) */
@@ -1137,6 +1147,7 @@ body.dealing.dice-seated #newBtn { display: none; }
 .plate.wind-in .new { animation: glyph-in .5s var(--spring, ease) calc(var(--d, 0ms) + .12s) both; }
 .compass .plate.wind-in.on { animation: turn-on .35s ease calc(var(--d, 0ms) + .12s) both; }
 .who .plate.wind-in { animation: fade-in .4s ease var(--d, 0ms) both; }
+.compass .pname.held { visibility: hidden; }   /* (before the roll: its room kept, so the sheet doesn't grow when it comes in) */
 .pname.name-in { animation: name-in .45s ease .45s both; }
 @media (prefers-reduced-motion: reduce) { .plate.wind-in, .plate.wind-in *, .pname.name-in { animation: none; } .plate.wind-in .old { display: none; } }
 .plate .seat-num { font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: -0.2px; }
