@@ -14,6 +14,7 @@ const RED = "#c8141c";   // Porcelain white palette: classic Hong Kong inks on w
 const GREEN = "#00803d";
 const BLUE = "#0b3fa8";
 const INK = "#111111";
+const DEEP_GREEN = "#005a2b";  // shading on the one-bamboo's stalk joints and the sparrow's tail
 const FACE = "#ffffff";
 // Kaiti (brush style): Apple's Kaiti TC/SC first, then the Kai fonts Windows and Android ship, then any serif.
 // Tile characters, in order of preference: LXGW WenKai TC (a Kai-style web font, so it's the same in every
@@ -59,13 +60,25 @@ function stick(x, y, h, color) {
 }
 
 const BAMBOO = {
-  1: () => // the traditional "bird" one-bamboo, stylised
-    `<path d="M22 60 C 8 66, 10 76, 20 72 C 14 78, 26 80, 28 70" fill="${GREEN}"/>` +
-    `<ellipse cx="31" cy="48" rx="12" ry="16" fill="${GREEN}"/>` +
-    `<path d="M24 44 C 30 38, 40 42, 40 52 C 36 48, 30 48, 24 44 Z" fill="${BLUE}"/>` +
-    `<circle cx="34" cy="25" r="8" fill="${RED}"/><circle cx="36" cy="23" r="1.8" fill="${FACE}"/>` +
-    `<path d="M41 25 L 49 22 L 42 29 Z" fill="${INK}"/>` +
-    `<path d="M27 64 L 25 72 M 35 64 L 37 72" stroke="${RED}" stroke-width="2" stroke-linecap="round"/>`,
+  1: () => // the one-bamboo's bird: a sparrow (雀, as in 麻雀) perched on a twig beside a single jointed stalk
+    // stalk, its joints and two leaves
+    `<path d="M12 79 L 12 6" stroke="${GREEN}" stroke-width="4.2" stroke-linecap="round"/>` +
+    [22, 44, 66].map((y) => `<path d="M8.8 ${y} h6.4" stroke="${DEEP_GREEN}" stroke-width="1.6" stroke-linecap="round"/>`).join("") +
+    `<path d="M12 22 Q 3 17 -2 20 Q 5 24 12 22 Z M12 44 Q 5 50 2 58 Q 9 52 12 44 Z" fill="${GREEN}"/>` +
+    // the twig it perches on
+    `<path d="M12 59.5 Q 34 58 56 62" stroke="${GREEN}" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
+    // the sparrow, drawn at 1.35× around its feet
+    `<g transform="translate(38 59.5) scale(1.35) translate(-38 -52)">` +
+    `<path d="M27 42 L 14 58 L 20 58 L 31 46 Z" fill="${DEEP_GREEN}"/>` +
+    `<path d="M40 22 C 45 21, 48 25, 47 29 C 46.5 32, 47.5 37, 45 42 C 42 47, 34 49, 28 45 C 25 43, 27 38, 31 34 C 34 31, 35 24, 40 22 Z" fill="${GREEN}"/>` +
+    `<path d="M46.5 30 C 47 36, 45 42, 40 45.5 C 42 40, 44 35, 46.5 30 Z" fill="${FACE}" opacity=".85"/>` +
+    `<path d="M31 35 C 36 31, 42 34, 41 40 C 40 44, 34 46, 28 45 C 28 41, 29 37, 31 35 Z" fill="${BLUE}"/>` +
+    `<path d="M31 40 Q 35 41 38 44 M30 43 Q 32.5 43.5 34.5 45" stroke="${FACE}" stroke-width=".55" opacity=".7" fill="none" stroke-linecap="round"/>` +
+    `<path d="M38.5 22.4 C 41 20.6, 45 20.8, 46.6 24 C 43.5 23.2, 41 23.4, 38.5 22.4 Z" fill="${RED}"/>` +
+    `<path d="M47 26 L 52 27.4 L 47 29 Z" fill="${INK}"/>` +
+    `<circle cx="43.4" cy="26.2" r="1.05" fill="${INK}"/>` +
+    `<path d="M36 47 L 35 52 M40 46.5 L 40.5 52.3" stroke="${RED}" stroke-width="1" stroke-linecap="round"/>` +
+    `</g>`,
   2: () => stick(30, 22, 26, GREEN) + stick(30, 58, 26, BLUE),
   3: () => stick(30, 22, 26, BLUE) + stick(18, 58, 26, GREEN) + stick(42, 58, 26, GREEN),
   4: () => stick(19, 22, 26, BLUE) + stick(41, 22, 26, GREEN) + stick(19, 58, 26, GREEN) + stick(41, 58, 26, BLUE),
