@@ -1053,7 +1053,7 @@ body.dealing .me-plate, body.dealing .sheet-grab, body.dealing .dcount, body.dea
   opacity: 0; pointer-events: none; transition: opacity .25s ease;
 }
 /* the start screen's Coach tile has flown to her corner: the real one stays showing there through the deal */
-body.dealing.coach-here .coach { opacity: 1; transition: none; }
+body.dealing.coach-here .coach { opacity: 1; transition: bottom .35s var(--ease); }
 /* after the deal: the buttons and labels fade back in, last */
 body.undealing :is(.fab, .coach, .who, #bar > *, .me-plate, .sheet-grab, .dcount, .sheet-div) { transition: opacity .4s ease; }
 body.dealing-hide #table .tile, body.dealing-hide #sheet .tile { visibility: hidden; }
@@ -1079,11 +1079,26 @@ html, body { transition: background-color .5s ease; }
 :not(.landing-intro) > .landing-title { position: absolute; left: 0; right: 0; bottom: calc(58px + 48px + 37px + env(safe-area-inset-bottom));
   font-size: min(200px, 13.9vw, 24vh); text-align: center; pointer-events: none; }
 @media (max-width: 760px) { :not(.landing-intro) > .landing-title { font-size: min(18.3vw, 24vh); bottom: calc(58px + 48px + 33px + env(safe-area-inset-bottom)); } }
+/* a line on what the game is, under the name (as on Mahjong Setup's start screen): two lines, 300px wide */
+.landing-sub { position: absolute; left: 50%; bottom: calc(58px + 48px + 28px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(300px, calc(100% - 48px)); margin: 0; font-size: 16px; line-height: 20px; color: #6c6c6c; text-align: center; pointer-events: none; }
+:not(.landing-intro) > .landing-title.with-sub { bottom: calc(58px + 48px + 28px + 40px + 14px + env(safe-area-inset-bottom)); }
 /* the Coach tile in the bottom right corner, where she is in the game (--lc-w: its width, set by deal-anim.js) */
 .landing-coach { position: absolute; z-index: 2; pointer-events: none; right: calc(max(26px, env(safe-area-inset-right)) + var(--coach-nudge, 22px) + 6px);
   bottom: calc(32px + env(safe-area-inset-bottom)); }
 @media (max-width: 600px) { .landing-coach { right: calc(max(10px, env(safe-area-inset-right)) + var(--coach-nudge, 14px) + 6px); bottom: calc(24px + env(safe-area-inset-bottom)); } }
 .landing-coach .coach-tile { --w: var(--lc-w, 72px); }
+/* its two sides (deal-anim.js): turning over in 3D, each hidden while it faces away; the back's lean is mirrored so it
+   leans the same way once turned. The shadow lies under both and doesn't turn. */
+.landing-coach { perspective: 420px; }
+.landing-coach .lc-spin { position: relative; display: block; transform-style: preserve-3d; }
+.landing-coach .lc-side { display: block; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.landing-coach .lc-back { position: absolute; inset: 0; transform: rotateY(180deg); }
+.landing-coach .lc-side .ct-shadow { display: none; }
+.landing-coach .lc-shadow { position: absolute; left: 0; top: 0; }
+.landing-coach .lc-back .ct-body { animation-name: ctFloatBack; }
+@keyframes ctFloatBack { 0%, 100% { transform: translateY(0) rotate(5deg); } 50% { transform: translateY(-3px) rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .landing-coach .lc-back .ct-body { transform: rotate(5deg); } }
 @media (max-width: 600px) {
   .landing-copy { font-size: 16px; line-height: 22px; }
 }
@@ -1138,6 +1153,7 @@ html body #bar.dice-bar .say { display: flex; flex-direction: column; justify-co
 #hand .tile.back > * { visibility: hidden; }
 /* once the dice have said who is East, the seats and winds show (the rest waits for Start game) */
 body.dealing.dice-seated :is(.who, .me-plate, .coach) { opacity: 1; transition: opacity .4s ease; } /* (the coach in her corner from the start too) */
+body.dealing.dice-seated .coach { transition: opacity .4s ease, bottom .35s var(--ease); }   /* (phones: she rides up with the sheet, no jump) */
 /* the start screen: Settings is there from the start (New game waits for the game) */
 body.dealing.landing .fab { opacity: 1; pointer-events: auto; }
 body.landing #newBtn { display: none; }

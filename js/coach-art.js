@@ -159,6 +159,8 @@ let uid = 0;
 // coach on 2026-12-06, so a saved "guanyin" means her now; Guanyin's drawing is kept only for the link preview's code
 let who = "liqingzhao";
 export function setCoachFigure(name) { who = name === "grandma" ? "grandma" : "liqingzhao"; }
+/* the coach who isn't chosen (the landing's Coach tile shows her on its back) */
+export function otherCoach() { return who === "grandma" ? "liqingzhao" : "grandma"; }
 // Li Qingzhao: baked from art/studio-li-qingzhao.html. Every picture is 544 x 704: the Coach tile's face (1 wide,
 // 1.5 tall) plus .35 of its width on every side, at 320 px per tile width
 const LQZ = new URL("../img/li-qingzhao/", import.meta.url).href, LQZ_V = 3;
@@ -189,11 +191,11 @@ function guanyinSvg(cls, viewBox, haloR = 33, haloY = 30, haloK = 1, figureName 
 /* The Coach button: a small porcelain tile, floating, with Guanyin painted on its face as a bust. Its parts:
    a gold glow behind it (shown with an insight or on hover), a soft shadow on the table below, then the tile
    itself (two edge layers for its thickness, and the face). Sizes and motion are in the CSS (.coach-tile). */
-export function coachTileHtml() {
+export function coachTileHtml(name = who) {
   // the "Coach" label sits on the tile's face, over the bottom of her robe (it's also the button's name)
   // Grandma in layers (css/style.css, .coach.has-note): her jacket on its paper, her head, and her glasses with her
   // hand under them: her hand comes up and draws them down her nose so she peers over them, with a glint
-  if (who === "grandma") {
+  if (name === "grandma") {
     const im = (n) => `<img src="${GM}${n}.png?v=${GM_V}" alt="" draggable="false">`;
     return `<span class="coach-tile gma">
     <span class="ct-glow"></span><span class="ct-shadow"></span>
@@ -205,7 +207,7 @@ export function coachTileHtml() {
   // Li Qingzhao in layers, for when she has advice (css/style.css, .coach.has-note): her body and head as separate
   // pieces (the head tilts as she rises), and her hand with the scroll, which waits low at the tile's corner with only
   // its curl showing and comes up beside her face
-  if (who === "liqingzhao") {
+  if (name === "liqingzhao") {
     const im = (n) => `<img src="${LQZ}${n}.png?v=${LQZ_V}" alt="" draggable="false">`;
     return `<span class="coach-tile lqz">
     <span class="ct-glow"></span><span class="ct-shadow"></span>
