@@ -1052,6 +1052,8 @@ body.undealing .bar { transition: box-shadow .4s ease; }
 /* first visit: "Start new game" sits under the face-down pile */
 /* the landing (Figma 2450:36099): warm background, the name in Instrument Serif, Start new game near the bottom */
 body.landing, html:has(body.landing) { background: #f4f2ec; }
+/* the landing: no bottom sheet from the very first paint (before ui.js marks it .away), so it never flashes up */
+body.landing #sheet { visibility: hidden; transform: translateY(calc(100% + 32px)); transition: none; }
 html, body { transition: background-color .5s ease; }
 .deal-layer .deal-start { position: absolute; left: 50%; bottom: calc(58px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #d7251c; }
 .landing-title {
