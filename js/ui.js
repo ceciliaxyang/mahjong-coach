@@ -186,7 +186,7 @@ function update() {
   save();
   schedule();
   guideStep();
-  learnStep();
+  sayHelpLine();
 }
 
 /* The guided first hand (a game started from the "tip" start screen): in your first few turns the coach says a
@@ -215,57 +215,33 @@ function guideStep() {
   else if (myTurn() && guide.turns >= 3 && tell("done", Coach.say("That's all you need to begin. I'll stay close and help when I can.", "That's all you need. Go on, play! I'll tell you if you go wrong."))) guide = null;
 }
 
-/* ("Learn to play", ?start=learn-inline, preview only) For someone who has never played: the game looks and plays as
-   usual (the white box is never taken over). The teaching happens beside the Coach tile: short lessons in her
-   bubble, once each, the first time they matter, and on each of your moves a line on what she'd do. Tapping her (or
-   her bubble) opens her sheet, where your hand is laid out in groups with a line under each. */
-// on with ?start=learn-inline, or Extra help (her sheet's switch; turned on by finishing the walkthrough)
-const learnOn = () => PREVIEW && (prefs.extraHelp ?? START === "learn-inline");   // (still a prototype: preview only)
-let learn = null;
+/* ("Learn to play", preview only) After the walkthrough the game plays as usual: her sheet underlines your groups
+   (green a set, gold the pair, dotted still short). ?start=learn-inline: the same, without the walkthrough. */
+const learnOn = () => PREVIEW && (prefs.extraHelp ?? START === "learn-inline");   // (prefs.extraHelp: set by finishing the walkthrough)
 
-function learnStep() {
-  if (!learnOn()) return;
-  learn ||= { said: new Set(), sets: null, turn: "" };
-  if (dealing || AUTO || handDown || state.phase === "over" || pane.open) return;
-  const b = $("bubble");
-  const moveKey = `${state.handNo}:${state.wall.length}:${state.players[0].hand.length}:${state.phase}`;
-  // her line about a move you've since made goes away
-  if (!b.hidden && b.dataset.id === "learn" && b.dataset.key && b.dataset.key !== moveKey) { clearTimeout(bubbleTimer); hideBubble(); }
-  if (!b.hidden) return;   // one thing at a time (her real tips come first)
-  const tell = (id, text, ms = 10000) => {
-    if (learn.said.has(id)) return false;
-    learn.said.add(id);
-    showBubble({ id: "learn", bubble: text }, ms);
-    return true;
-  };
-  const sets = Coach.learnGroups(state).sets.length + state.players[0].melds.length;
-  const madeSet = learn.sets !== null && sets > learn.sets;
-  if (learn.sets === null || myTurn()) learn.sets = sets;
-  if (myTurn() && tell("goal", Coach.say("Let's start with the goal: four sets and a pair. A set is three in a row in one suit, like 3-4-5, or three of the same tile.", "Listen carefully: four sets and a pair. A set is three in a row in one suit, like 3-4-5, or three of the same tile."))) return;
-  if (myTurn() && tell("tap", "Tap me any time to see your hand sorted into sets, and what I'd do next.")) return;
-  if (madeSet && tell(`set${sets}`, Coach.say("A new set. Well done! Tap me to see it.", "A new set! I knew you could do it."))) return;
-  if (myTurn() && Coach.distance(state) === 0 && tell("ready", Coach.say("You're one tile from winning. I'll tell you when it comes.", "One more tile and you've won!"))) return;
-  if (!myTurn() && learn.said.has("tap") && state.phase !== "claim" && tell("watch", "Now the others take their turns. Watch what they throw away.")) return;
-  // her line on this move: which tile she'd throw away, or whether she'd take the one just thrown
-  if (learn.turn === moveKey) return;
-  let line = null;
-  if (myTurn() && selected === null && !G.actOptions(state, 0).tsumo?.legal) {
-    const sug = Coach.suggestDiscard(state);
-    if (sug) line = Coach.say(`I'd let the ${tileName(sug.k)} go. Tap me and I'll explain.`, `Throw the ${tileName(sug.k)}. Tap me and I'll tell you why.`);
-  } else if (G.claimPendingFor(state, 0)) {
-    const o = state.claim.options[0];
-    if (!o.none && !o.win && !state.lastDiscard.robbing) {
-      const pick = Coach.hint(state).pick;
-      line = pick && !/^Let it go/.test(pick.label)
-        ? Coach.say(`I'd take the ${tileName(kindOf(state.lastDiscard.id))}. Tap the tiles it makes a set with, then Call.`, `Take the ${tileName(kindOf(state.lastDiscard.id))}. Tap the tiles it goes with, then Call.`)
-        : Coach.say(`I'd let the ${tileName(kindOf(state.lastDiscard.id))} go. Tap Continue.`, `Let the ${tileName(kindOf(state.lastDiscard.id))} go. Tap Continue.`);
-    }
-  }
-  if (!line) return;
-  learn.turn = moveKey;
-  showBubble({ id: "learn", bubble: line }, 9000);
-  b.dataset.key = moveKey;
+/* After the walkthrough, one line from her: tap her for help (said once the table is showing). */
+let helpLinePending = false;
+function sayHelpLine() {
+  if (!helpLinePending || (dealing && !document.body.classList.contains("dice-seated"))) return;
+  helpLinePending = false;
+  setTimeout(() => showBubble({ id: "help", bubble: "If you need any help, just tap me." }, 8000), 600);
 }
+
+/* Stuck: when it's your move, the page is on screen and in front, and you haven't touched anything for a while,
+   she offers to help (once per move). */
+const STUCK_MS = 30000;
+let lastInput = Date.now(), moveKey = "", moveStart = Date.now(), stuckSaid = "";
+["pointerdown", "keydown"].forEach((t) => addEventListener(t, () => { lastInput = Date.now(); }, true));
+setInterval(() => {
+  const claim = G.claimPendingFor(state, 0) && !state.claim.options[0].none;
+  const key = myTurn() || claim ? `${state.handNo}:${state.wall.length}:${state.phase}:${state.players[0].hand.length}` : "";
+  if (key !== moveKey) { moveKey = key; moveStart = Date.now(); }
+  if (!key || key === stuckSaid || dealing || AUTO || handDown || pane.open || !$("settings").hidden || !$("bubble").hidden) return;
+  if (document.visibilityState !== "visible" || !document.hasFocus()) return;
+  if (Date.now() - Math.max(lastInput, moveStart) < STUCK_MS) return;
+  stuckSaid = key;
+  showBubble({ id: "help", bubble: "Not sure what to do? Tap me and I'll show you what I'd do." }, 15000);
+}, 1000);
 
 /* ---------------- your moves ---------------- */
 
@@ -964,7 +940,6 @@ function flyDiscards(boxRects) {
 // Settings menu: each row is a switch bound to a saved preference
 function renderSettings() {
   $("sortBtn").setAttribute("aria-checked", String(prefs.autoSort));
-  $("extraHelpBtn").setAttribute("aria-checked", String(learnOn()));
   $("scoresBtn").setAttribute("aria-checked", String(prefs.showScores));
   $("flowersBtn").setAttribute("aria-checked", String(!prefs.noFlowers));  // on = playing with flowers
   $("dealerBtn").setAttribute("aria-checked", String(!!prefs.rollDealer));
@@ -1383,10 +1358,12 @@ function showBubble(n, ms = 6000) {
   b.textContent = n.bubble;
   b.dataset.id = n.id;
   delete b.dataset.key;
+  // her own lines (not a note): she stays her resting size, so the bubble sits down on her, not on her grown size
+  b.classList.toggle("rest", ["guide", "offer", "help", "dice"].includes(n.id));
   b.hidden = false;
   b.style.animation = "none"; void b.offsetWidth; b.style.animation = "";
   clearTimeout(bubbleTimer);
-  bubbleTimer = setTimeout(() => { hideBubble(); guideStep(); learnStep(); }, ms);   // (a guide line waiting on this tip comes next)
+  bubbleTimer = setTimeout(() => { hideBubble(); guideStep(); }, ms);   // (a guide line waiting on this tip comes next)
 }
 function hideBubble() { $("bubble").hidden = true; }
 
@@ -1400,13 +1377,12 @@ function openNote(id) {
   $("paneBody").scrollTop = 0;  // always open at the top
 }
 function openList() {
-  if (learnOn() && learn) learn.said.add("tap");   // (she needn't say to tap her once you have)
   pane = { ...pane, open: true, view: "list", id: null };
   hideBubble();
   render();
   $("paneBody").scrollTop = 0;  // always open at the top
 }
-function closePane() { pane.open = false; pane.held = false; render(); learnStep(); }
+function closePane() { pane.open = false; pane.held = false; render(); }
 
 /* A call's set in the green box: one row, your own tiles a little see-through, the name of the tile taken under it. */
 function setTilesHtml(set, k) {
@@ -1471,8 +1447,6 @@ function renderPane() {
   const pickCard = h?.pick ? `<div class="compare single"><div class="compare-card best"><span class="lbl">${h.pick.label}</span>${pickTiles}</div></div>` : "";
   const action = h?.win ? `<button type="button" class="btn red" data-pane-mahjong>Mahjong</button>` : `<button type="button" class="btn" data-close>Got it</button>`;
   const suggestion = h ? `<h3>${h.title}</h3>${pickCard}${h.html}${foot(h.pick?.k ?? null)}<div class="pane-actions">${action}</div>` : "";
-  // the dice step: what's happening, and the walkthrough (your tiles are still face down)
-  if (diceBar) { body.innerHTML = `<p class="empty">First, everyone rolls the dice to see who goes first. When the tiles turn over, I'll help with every move.</p>`; return; }
   // not your move: one quiet line so the panel isn't empty
   body.innerHTML = h ? suggestion : `<p class="empty">It's not your turn yet. I'll speak up if I spot something.</p>${foot()}`;
 }
@@ -1485,6 +1459,7 @@ async function runTour(midGame = false) {
   const m = await loadTour();
   const how = await m.walkthrough({ midGame });
   if (how === "done" && !prefs.extraHelp) { prefs.extraHelp = true; savePrefs(); }
+  if (how !== "back") { helpLinePending = true; sayHelpLine(); }
   if (midGame) render();
   return how;
 }
@@ -1667,6 +1642,8 @@ $("bar").addEventListener("click", (e) => {
 
 $("coach").addEventListener("click", () => {
   if (pane.open) return closePane();
+  // the dice step: nothing to advise yet (your tiles are face down), so a word in her bubble instead of her sheet
+  if (diceBar) return showBubble({ id: "dice", bubble: "First, everyone rolls the dice to see who goes first. Then I'll help with every move." }, 6000);
   pane.held = $("coach").classList.contains("has-note");   // she had advice: she stays large while you read it
   const fresh = notes.filter((n) => !n.read);
   if (fresh.length) return openNote(fresh[fresh.length - 1].id);  // the coach has something new to say: that first
@@ -1674,9 +1651,9 @@ $("coach").addEventListener("click", () => {
   if (myTurn() || G.claimPendingFor(state, 0)) pane.hint = Coach.hint(state);
   openList();
 });
-$("bubble").addEventListener("click", () => { if ($("bubble").dataset.id === "guide") return hideBubble();
+$("bubble").addEventListener("click", () => { if (["guide", "dice"].includes($("bubble").dataset.id)) return hideBubble();
   if ($("bubble").dataset.id === "offer") { clearTimeout(bubbleTimer); hideBubble(); return runTour(true); }
-  if ($("bubble").dataset.id === "learn") { clearTimeout(bubbleTimer); if (myTurn() || G.claimPendingFor(state, 0)) pane.hint = Coach.hint(state); return openList(); }
+  if ($("bubble").dataset.id === "help") { clearTimeout(bubbleTimer); if (myTurn() || G.claimPendingFor(state, 0)) pane.hint = Coach.hint(state); return openList(); }
   pane.held = $("coach").classList.contains("has-note"); openNote(+$("bubble").dataset.id); });
 $("paneClose").addEventListener("click", closePane);
 // phones: swipe either sheet down to close it
@@ -1736,12 +1713,7 @@ $("devBubbleBtn").addEventListener("click", () => {
   toggleSettings(false);
   showBubble({ id: "dev-sample", bubble: "Keep the 5 Bamboo: it fits two of your runs." });
 });
-// Learning: Extra help on or off (her bubbles' lessons and picks, and the lines in her sheet); the walkthrough over the table
-$("extraHelpBtn").addEventListener("click", () => {
-  prefs.extraHelp = !learnOn(); savePrefs();
-  if (!prefs.extraHelp && $("bubble").dataset.id === "learn") hideBubble();
-  render(); learnStep();
-});
+// Learning: the walkthrough, over the table
 $("settingsBtn").addEventListener("pointerdown", () => loadTour());
 $("tourBtn").addEventListener("click", () => { toggleSettings(false); runTour(true); });
 $("sortBtn").addEventListener("click", () => {
@@ -1969,7 +1941,7 @@ const diceAsk = (say, btn = null) => {
   diceBar = say === null ? null : { say, btn, out, held: out ? prev.held : null, enter: !!(prev?.out && !out && say) };
   document.body.classList.toggle("dice-asking", !!diceBar);
   render();
-  if (btn && diceSeats === "before") offerTourNow();
+  if (btn && diceSeats === "before") { offerTourNow(); sayHelpLine(); }
   if (diceBar?.enter) setTimeout(() => { if (diceBar) diceBar.enter = false; }, 0);   // (it rises in once, not on every render)
   if (!btn) return Promise.resolve();
   return new Promise((resolve) => {
