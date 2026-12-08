@@ -213,7 +213,7 @@ function show(n) {
   setTask("");
   pond.innerHTML = "";
   next.textContent = step.next || "Continue";
-  next.classList.remove("nux-wait");
+  (next.classList.remove("nux-wait"), next.disabled = false);
   next.onclick = () => (last ? finish() : go(n + 1));
   $q(".nux-board").onclick = null;
   // the outlines and tiles stay from the step before, gliding to where this step has them
@@ -233,9 +233,9 @@ function show(n) {
 
   // her second line, then the outlines slide apart into their sets and pair (Continue once both are in)
   if (step.then) {
-    next.classList.add("nux-wait");
+    (next.classList.add("nux-wait"), next.disabled = true);
     setTimeout(() => { if (here()) { say(step.then); progress(beatAt(n) + 1); } }, 2100);
-    setTimeout(() => here() && next.classList.remove("nux-wait"), 3300);
+    setTimeout(() => here() && (next.classList.remove("nux-wait"), next.disabled = false), 3300);
   }
   if (step.sortTo) setTimeout(() => here() && relay(step, step.sortTo), step.then ? 2500 : 1200);
 
@@ -243,7 +243,7 @@ function show(n) {
   // tap a tile of a group to pick the whole group, which lifts, then moves up into the next empty outline; a wrong
   // one shakes and she gives a hint. Each part done, she says the next; the last one done, Continue.
   if (step.parts) {
-    next.classList.add("nux-wait");
+    (next.classList.add("nux-wait"), next.disabled = true);
     const placed = [...step.slots];
     let p = 0, found = new Set();
     const part = () => step.parts[p];
@@ -288,7 +288,7 @@ function show(n) {
       if (p < step.parts.length) { setTimeout(() => { if (here()) { say(part().say); setTask(part().task); progress(beatAt(n) + p); nudge(); } }, 1000); return; }
       clearTimeout(idle);
       $q(".nux-board").onclick = null;
-      setTimeout(() => here() && next.classList.remove("nux-wait"), 900);
+      setTimeout(() => here() && (next.classList.remove("nux-wait"), next.disabled = false), 900);
     };
   }
 
@@ -312,7 +312,7 @@ function show(n) {
         };
         return;
       }
-      next.classList.add("nux-wait");
+      (next.classList.add("nux-wait"), next.disabled = true);
       setTask(step.task);
       $q(".nux-board").onclick = (e) => {
         const x = e.target.closest(".nux-t");
@@ -329,7 +329,7 @@ function show(n) {
         relay(drawn, step.groups);
         next.textContent = "Continue";
         next.onclick = () => (last ? finish() : go(n + 1));
-        next.classList.remove("nux-wait");
+        (next.classList.remove("nux-wait"), next.disabled = false);
       };
     };
   }

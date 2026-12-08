@@ -1454,8 +1454,8 @@ html body .pane-body h3 { font-family: "Instrument Serif", Georgia, serif; font-
 button.tile.nuxt { cursor: pointer; }
 .nux-t.picked .tile { translate: 0 -10px; box-shadow: inset 0 0 0 2px #2f7d57, var(--sides), var(--drop); }
 .nux-foot { display: flex; justify-content: center; }
-.nux-next { min-width: 200px; background: #d7251c; transition: opacity .3s ease; }
-.nux-next.nux-wait { opacity: 0; pointer-events: none; }
+.nux-next { min-width: 200px; background: #d7251c; transition: opacity .3s ease, background .3s ease, color .3s ease; }
+.nux .nux-next.nux-wait, .nux:not(.in-pane) .nux-next.nux-wait { background: #e4e1da; color: #a8a49b; cursor: default; pointer-events: none; }   /* (always there; greyed out until she's ready, or the step is done) */
 .nux.nux-end .nux-play { display: none; }
 @media (max-width: 600px) {
   .nux-main { gap: 24px; justify-content: flex-start; padding-top: 4vh; }

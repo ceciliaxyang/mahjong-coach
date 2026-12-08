@@ -1474,7 +1474,7 @@ function renderPane() {
 /* The walkthrough (js/learn.js). Finishing it turns Extra help on. `midGame`: from her sheet, back to the game after. */
 // (loaded ahead, when it may be wanted, so a tap opens it at once: Safari's Back only counts history steps a tap made)
 let tourModule = null;
-const loadTour = () => (tourModule ||= import("./learn.js?v=21"));
+const loadTour = () => (tourModule ||= import("./learn.js?v=22"));
 // `inPane`: inside her panel (her first-visit offer; ?start=offer-page: its own screen, as from Settings)
 async function runTour(midGame = false, inPane = false) {
   offerOpen = false;
@@ -1491,6 +1491,8 @@ async function runTour(midGame = false, inPane = false) {
     rigPractice();
     diceSkip(); return how;
   }
+  // (from Settings, mid-game: finishing still goes to the practice hand, in a new game whose dice it skips)
+  if (how === "done") { practiceNext = true; newGame(); return how; }
   if (how !== "back") { helpLinePending = true; sayHelpLine(); }
   if (midGame) render();
   return how;
@@ -2009,6 +2011,7 @@ const setDealer = (dealer) => {
 // "" keeps the box with no words; null gives it back to the game)
 // Roll the dice: the words and button fade out as the dice come in (their room kept, so nothing moves), and the
 // result then rises in, with Start game
+let practiceNext = false;   // (the next new game is the practice hand: see runTour)
 let diceSkip = null;   // (set while Roll the dice waits: skips the dice, see runTour)
 /* Practice mode (the hand after the walkthrough): only a tile she'd throw can be picked, and after your first
    discard she says what the others do. It lasts until that hand is over. */
@@ -2108,6 +2111,11 @@ const diceAsk = (say, btn = null) => {
     };
     $("bar").addEventListener("click", on);
     diceOff = () => $("bar").removeEventListener("click", on);
+    if (practiceNext && diceSkip) {   // (the walkthrough, finished from Settings: this new game is the practice hand)
+      practiceNext = false;
+      helpLinePending = "In every round, you need to discard a tile you don't want. If you need help picking a tile, tap me.";
+      rigPractice(); diceSkip();
+    }
   });
 };
 // (New game right after the roll) the result fades out where it is, its room kept, so the first step can rise back in
