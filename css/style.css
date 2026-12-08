@@ -1405,7 +1405,7 @@ html body .pane-body h3 { font-family: "Instrument Serif", Georgia, serif; font-
   overflow: hidden; padding: 8px 10px 16px; margin: -8px -10px -16px;
   -webkit-mask-image: linear-gradient(transparent, #000 calc(var(--focus) - 12px)); mask-image: linear-gradient(transparent, #000 calc(var(--focus) - 12px)); }
 .nux-msgs::before { content: ""; flex: none; height: calc(var(--focus) - 8px); }
-@media (min-width: 601px) { .nux:not(.in-pane) .nux-msgs::before { height: var(--msgs-h); } }   /* (room above, so a short first line can still sit level with her) */
+@media all { .nux:not(.in-pane) .nux-msgs::before { height: var(--msgs-h); } }   /* (room above, so a short first line can still sit level with her) */
 .nux-msgs::after { content: ""; flex: none; height: var(--msgs-h); }
 .nux-bubble { transition: opacity .4s ease; }
 .nux-bubble:not(:last-of-type) { opacity: .45; }
@@ -1487,10 +1487,10 @@ button.tile.nuxt { cursor: pointer; }
 .nux.in-pane .nux-next { width: 100%; }
 .nux-title, .nux-foot .nux-dots { display: none; }
 
-/* computers (Figma 2679:98193, "Let's learn the basics"): a page of its own. Its title and the close button at the
-   top; the tiles in the middle; the coach in the bottom right corner with her lines stacked to her left, the newest
-   level with her; the progress bar and Continue along the bottom */
-@media (min-width: 601px) {
+/* (Figma 2679:98193, "Let's learn the basics", on computers and phones alike): a page of its own. Its title and the
+   close button at the top; the tiles in the middle; the coach in the bottom right corner with her lines stacked to her
+   left, the newest level with her; the progress bar and Continue along the bottom */
+@media all {
   .nux:not(.in-pane) { --play-b: 284px; background: #f4f2ec; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; }
   .nux:not(.in-pane) .nux-top { position: absolute; top: 0; left: 0; right: 0; max-width: none; margin: 0; min-height: 88px; box-sizing: border-box;
     padding: 24px 48px 12px; align-items: flex-start; }
@@ -1526,6 +1526,31 @@ button.tile.nuxt { cursor: pointer; }
   .nux:not(.in-pane) .nux-buttons { height: 96px; display: flex; align-items: center; justify-content: flex-end; padding: 0 40px; }
   .nux:not(.in-pane) .nux-next { min-width: 112px; width: auto; height: auto; padding: 14px 48px; border-radius: 12px; background: #222; color: #fff;
     font-size: 16px; line-height: 20px; font-weight: 500; }
+}
+/* phones: the same page, smaller. A 26px title; the tiles across the whole width, in one row (outlines and hand);
+   her lines beside her above Continue, just her newest one or two */
+@media (max-width: 600px) {
+  .nux:not(.in-pane) { --foot-h: calc(84px + env(safe-area-inset-bottom)); --play-b: calc(var(--foot-h) + 16px + var(--msgs-h) + 12px); --msgs-h: clamp(72px, calc(100vh - 620px), 150px); }
+  .nux:not(.in-pane) .nux-top { min-height: 64px; padding: calc(18px + env(safe-area-inset-top)) 16px 8px 20px; align-items: center; }
+  .nux:not(.in-pane) .nux-title { margin: 0; font-size: 26px; line-height: 30px; letter-spacing: -.78px; }
+  .nux:not(.in-pane) .nux-x { width: 36px; height: 36px; }
+  .nux:not(.in-pane) .nux-main { inset: calc(64px + env(safe-area-inset-top)) 0 var(--play-b); }
+  .nux:not(.in-pane) .nux-say { --focus: 40px; right: 16px; bottom: calc(var(--foot-h) + 16px - var(--play-b)); gap: 8px; }
+  .nux:not(.in-pane) .nux-coach .coach-tile { --w: 52px; }
+  .nux:not(.in-pane) .nux-msgs { width: calc(100vw - 16px - 52px - 8px - 16px); }
+  .nux:not(.in-pane) .nux-bubble { max-width: 100%; font-size: 15px; line-height: 20px; }
+  .nux:not(.in-pane) .nux-play { --gap: 2px; --nux-w: min(30px, calc((100vw - 24px - 4 * 8px - 14 * 2px) / 14)); --nux-hw: min(calc(var(--nux-w) * 1.12), calc((100vw - 24px - 13 * 3px) / 14)); }
+  .nux:not(.in-pane) .nux-board { gap: 16px; }
+  .nux:not(.in-pane) .nux-board.slotted .nux-row { column-gap: 8px; }
+  .nux:not(.in-pane) .nux-skip { display: none; }
+  .nux:not(.in-pane) .nux-x { display: grid; }
+  .nux:not(.in-pane) .nux-board.slotted .nux-row:first-child { margin-bottom: 32px; }
+  .nux:not(.in-pane) .nux-hand .nux-g { --gap: 3px; }
+  .nux:not(.in-pane) .nux-g.set, .nux:not(.in-pane) .nux-g.pair { padding-top: 20px; }
+  .nux:not(.in-pane) .nux-g::before, .nux:not(.in-pane) .nux-task, .nux:not(.in-pane) .nux-err { font-size: 12px; line-height: 14px; min-height: 14px; }
+  .nux:not(.in-pane) .nux-task, .nux:not(.in-pane) .nux-err { font-size: 14px; line-height: 18px; padding: 0 20px; text-align: center; }
+  .nux:not(.in-pane) .nux-buttons { height: 80px; padding: 0 16px env(safe-area-inset-bottom); box-sizing: content-box; }
+  .nux:not(.in-pane) .nux-next { flex: 1; padding: 14px 24px; }
 }
 
 /* her own lines (not a note: guide, first-visit offer, help): she isn't grown, so the bubble sits on her resting size */

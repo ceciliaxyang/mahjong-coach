@@ -1480,7 +1480,7 @@ async function runTour(midGame = false, inPane = false) {
   offerOpen = false;
   if (!prefs.learnTaken) { prefs.learnTaken = true; savePrefs(); }   // (opened once: her first-visit offer stops)
   const m = await loadTour();
-  inPane &&= matchMedia("(max-width: 600px)").matches;   // (computers: a full-screen modal over the table instead)
+  inPane = false;   // (phones too now: the walkthrough is a page of its own, Figma 2679:98193)
   if (inPane) { pane = { ...pane, open: true, view: "tour", id: null, hint: null }; hideBubble(); render(); }
   const how = await m.walkthrough({ midGame, mount: inPane ? $("paneBody") : null });
   if (inPane && pane.view === "tour") { pane.view = "list"; closePane(); }
