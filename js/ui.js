@@ -766,7 +766,7 @@ window.addEventListener("resize", () => fitLayout());
 window.addEventListener("scroll", () => markPlateOverTiles(), { passive: true });
 
 function render() {
-  if (practice && state.handNo !== practice.hand) practice = null;   // (it stays through the win, until a new game starts)
+  if (practice && state.handNo !== practice.hand) endPractice();   // (it stays through the win, until a new game starts)
   $("practiceTag").hidden = !practice;
   document.body.classList.toggle("in-practice", !!practice);   // (she stays at the table when the practice hand is won)
   if (state.phase === "over" && state.result && state.result !== heldResult) {
@@ -1964,7 +1964,7 @@ async function dismissPane() {
 }
 
 async function startNextHand() {
-  practice = null;
+  endPractice();
   if (dealing) return;
   dealing = true;
   await dismissPane();
@@ -2013,6 +2013,13 @@ let diceSkip = null;   // (set while Roll the dice waits: skips the dice, see ru
 /* Practice mode (the hand after the walkthrough): only a tile she'd throw can be picked, and after your first
    discard she says what the others do. It lasts until that hand is over. */
 let practice = null;   // { hand, told, step }
+// (out of practice: her practice line goes too, and she's back to her usual self for the real game)
+function endPractice() {
+  if (!practice) return;
+  practice = null;
+  document.body.classList.remove("in-practice");
+  if ($("bubble").dataset.id === "practice") { clearTimeout(bubbleTimer); hideBubble(); }
+}
 // The practice hand: yours (the 14th is the tile you take as East), and what the others throw, in turn. You throw
 // the lone tiles; Player 2 throws a Red dragon (you peng it), Player 3 a 9 Bamboo (you chow it with your 7 and 8),
 // and once you're one tile away, Players 1 and 2 throw tiles you can't use, then Player 3 throws the 4 Circles that wins it.
@@ -2067,6 +2074,7 @@ function practiceCall() {
 // (her practice lines stay up until the next one; a quick aside, like "I wouldn't pick that one", gives way to the
 // line it interrupted)
 function practiceSay(text, aside = false) {
+  if (!practice) return;   // (a line still on its way when practice ended)
   clearTimeout(bubbleTimer);
   if (!aside && practice) practice.line = text;
   showBubble({ id: "practice", bubble: text }, aside ? 4000 : 1e9);
@@ -2154,7 +2162,7 @@ function diceHooks() {
 
 /* A new game plays the shuffle-and-deal transition first (see deal-anim.js); the bots wait until it's done. */
 async function newGame() {
-  practice = null;   // (practice mode ends here: Start new game)
+  endPractice();   // (practice mode ends here: Start new game)
   // after the dice are rolled (New game shows then): back to "Roll the dice", the same tiles, no new deal
   if (dealing) { cancelDice(); return; }
   dealing = true;
