@@ -1643,7 +1643,8 @@ $("bar").addEventListener("click", (e) => {
 $("coach").addEventListener("click", () => {
   if (pane.open) return closePane();
   // the dice step: nothing to advise yet (your tiles are face down), so her panel offers the walkthrough
-  if (diceBar) { hideBubble(); return runTour(true, START !== "offer-page"); }
+  // (or while her "I can teach you" offer is showing: tapping her takes it, like tapping the bubble)
+  if (diceBar || (!$("bubble").hidden && $("bubble").dataset.id === "offer")) { clearTimeout(bubbleTimer); hideBubble(); return runTour(true, START !== "offer-page"); }
   pane.held = $("coach").classList.contains("has-note");   // she had advice: she stays large while you read it
   const fresh = notes.filter((n) => !n.read);
   if (fresh.length) return openNote(fresh[fresh.length - 1].id);  // the coach has something new to say: that first
