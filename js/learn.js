@@ -8,77 +8,68 @@ import { coachTileHtml } from "./coach-art.js?v=2";   // (the same URL as ui.js 
 const C = (n) => n - 1, O = (n) => 8 + n, B = (n) => 17 + n;
 const EAST = 27, NORTH = 30, RED = 31;
 
-/* The steps. `tiles`: the row, in order; `groups`: how it's laid out (lists of indexes into `tiles`, with "set",
-   "pair", "part" or "rest"); `need`: the indexes to tap; `after`: the layout once they're found. */
+/* The steps (the storyboard: claude.ai/artifact/LPHUU6Dyc8E7YKTcJjq6yC). `tiles`: the row, in order (null: an empty
+   outline); `groups`: how it's laid out (lists of indexes into `tiles`, with "set", "pair", "part" or "rest");
+   `sortTo`: the layout it slides into a moment after it shows; `find`: the groups to tap (a tap on any tile of one
+   picks the whole group); `after`: the layout once they're all found; `draw`: the tile a Draw button brings in, then
+   `throwAway` (the tile to throw away) or `win` (it completes the near-set, and Mahjong! wins). */
+const HAND = [C(5), C(6), C(7), O(1), O(2), O(3), B(2), B(3), B(4), EAST, EAST, EAST, RED, RED];
+const RUNS = [{ type: "set", is: [0, 1, 2] }, { type: "set", is: [3, 4, 5] }, { type: "set", is: [6, 7, 8] }];
+const LATER = [C(1), C(2), C(3), O(5), O(5), O(5), B(2), B(3), B(4), B(7), B(8), RED, RED];
+const LATER_GROUPS = [{ type: "set", is: [0, 1, 2] }, { type: "set", is: [3, 4, 5] }, { type: "set", is: [6, 7, 8] }, { type: "part", is: [9, 10] }, { type: "pair", is: [11, 12] }];
+const BLANK = Array(14).fill(null);
 const STEPS = [
   {
-    say: "Hi! I'm your coach. Never played mahjong? I'll show you the basics in a minute, then we'll play a real game together.",
-    tiles: [C(5), O(5), B(5), EAST, RED],
-    next: "Let's start",
+    say: "In mahjong, you win by being the first to make a winning hand with 14 tiles.",
+    tiles: BLANK,
   },
   {
-    say: "Mahjong has three suits, each numbered 1 to 9: Characters, Circles and Bamboo. There are also winds and dragons, which have no numbers.",
-    tiles: [C(4), O(4), B(4), EAST, RED],
-    captions: ["Characters", "Circles", "Bamboo", "Wind", "Dragon"],
-    task: "Tap the Bamboo.",
-    need: [2],
-    hint: "Bamboo tiles have green and blue sticks.",
-    done: "That's 4 Bamboo. You'll learn the rest as you play.",
+    say: "A winning hand is four sets and a pair.",
+    tiles: BLANK,
+    sortTo: [{ type: "set", is: [0, 1, 2] }, { type: "set", is: [3, 4, 5] }, { type: "set", is: [6, 7, 8] }, { type: "set", is: [9, 10, 11] }, { type: "pair", is: [12, 13] }],
   },
   {
-    say: "You win by making sets. One kind of set is three in a row in one suit, like 3-4-5.",
-    tiles: [O(3), B(8), O(4), EAST, O(5)],
-    task: "Tap the three tiles that make a run.",
-    need: [0, 2, 4],
+    say: "The first way to make a set is a run, when you have three numbers in a row in the same suit. Pick from the hand below to make sets. Tip: Winds and dragons have no numbers, so they can't make a run.",
+    tiles: HAND,
+    task: "Tap the three runs.",
+    find: RUNS,
     hint: "A run is three numbers in a row, all in the same suit.",
-    done: "That's a run, called a chow. The green line marks a finished set.",
-    after: [{ type: "set", is: [0, 2, 4] }, { type: "rest", is: [1, 3] }],
+    after: [...RUNS, { type: "rest", is: [9, 10, 11, 12, 13] }],
   },
   {
-    say: "The other kind of set is three of the same tile.",
-    tiles: [C(7), B(2), C(7), O(9), C(7)],
-    task: "Tap the three that match.",
-    need: [0, 2, 4],
+    say: "The other way to make a set is 3 of a kind, and any tile can do that. Pick the 3 of a kind to make your last set.",
+    tiles: HAND,
+    groups: [...RUNS, { type: "rest", is: [9, 10, 11, 12, 13] }],
+    task: "Tap the three of a kind.",
+    find: [{ type: "set", is: [9, 10, 11] }],
     hint: "Look for three tiles that are exactly the same.",
-    done: "That's a pung: three of a kind. It's a set too.",
-    after: [{ type: "set", is: [0, 2, 4] }, { type: "rest", is: [1, 3] }],
+    after: [...RUNS, { type: "set", is: [9, 10, 11] }, { type: "rest", is: [12, 13] }],
   },
   {
-    say: "You also need one pair: two of the same tile.",
-    tiles: [RED, B(6), O(1), RED],
-    task: "Find the pair.",
-    need: [0, 3],
+    say: "A pair is two of the same tile. A winning hand needs just one. Pick the pair.",
+    tiles: HAND,
+    groups: [...RUNS, { type: "set", is: [9, 10, 11] }, { type: "rest", is: [12, 13] }],
+    task: "Tap the pair.",
+    find: [{ type: "pair", is: [12, 13] }],
     hint: "Two tiles that are exactly the same.",
-    done: "That's your pair. The gold line marks it.",
-    after: [{ type: "pair", is: [0, 3] }, { type: "rest", is: [1, 2] }],
+    after: [...RUNS, { type: "set", is: [9, 10, 11] }, { type: "pair", is: [12, 13] }],
   },
   {
-    say: "So a winning hand is four sets and a pair: 14 tiles. On your turn you draw a tile, then throw one away, until your hand is complete.",
-    tiles: [O(5), C(2), B(4), RED, C(1), O(5), B(3), C(3), RED, B(2), O(5), B(9), B(7), B(8)],
-    sortTo: [{ type: "set", is: [4, 1, 7] }, { type: "set", is: [0, 5, 10] }, { type: "set", is: [9, 6, 2] }, { type: "set", is: [12, 13, 11] }, { type: "pair", is: [3, 8] }],
+    say: "Now you know what you're building. On your turn, draw a tile from the wall, then throw one away. Round and round the table, until someone's hand is complete.",
+    tiles: LATER,
+    groups: LATER_GROUPS,
+    draw: NORTH,
+    throwAway: true,
+    task: "Throw one away.",
+    hint: "That one's part of a set. Throw away the tile that doesn't fit.",
   },
   {
-    say: "Now it's your turn. You've drawn a tile, so you have 14, and you need to throw one away.",
-    tiles: [C(1), C(2), C(3), O(5), O(5), O(5), B(2), B(3), B(4), B(7), B(8), RED, RED, NORTH],
-    groups: [{ type: "set", is: [0, 1, 2] }, { type: "set", is: [3, 4, 5] }, { type: "set", is: [6, 7, 8] }, { type: "part", is: [9, 10] }, { type: "pair", is: [11, 12] }, { type: "rest", is: [13] }],
-    task: "Throw away the tile that doesn't help.",
-    need: [13],
-    hint: "That one's part of a set. Look for the tile on its own.",
-    done: "Good. The North wind didn't go with anything. The dotted line is a set that's one tile short: a 6 or 9 Bamboo would finish it.",
-    discard: true,
-  },
-  {
-    say: "Player 3 throws away the 9 Bamboo. That finishes your hand! You can take another player's tile to win.",
-    claim: B(9),
-    tiles: [C(1), C(2), C(3), O(5), O(5), O(5), B(2), B(3), B(4), B(7), B(8), RED, RED],
-    groups: [{ type: "set", is: [0, 1, 2] }, { type: "set", is: [3, 4, 5] }, { type: "set", is: [6, 7, 8] }, { type: "part", is: [9, 10] }, { type: "pair", is: [11, 12] }],
-    task: "Tap Mahjong to win.",
-    next: "Mahjong!",
-    done: "Mahjong! Four sets and a pair. That's the whole idea.",
-  },
-  {
-    say: "Ready for a real game? I'll be in the corner. When I spot a better move, I'll tell you, and you can tap me any time.",
-    tiles: [],
+    say: "Your hand is one tile short. Draw from the wall. It's the one you need!",
+    tiles: LATER,
+    groups: LATER_GROUPS,
+    draw: B(9),
+    win: true,
+    done: "Mahjong! Four sets and a pair.",
     next: "Play my first game",
   },
 ];
@@ -154,7 +145,8 @@ function say(text) {
 /* The row of tiles: flat, or in groups with a line under each (finished set green, pair gold, near-set dotted). */
 function board(step, groups, picked = new Set()) {
   const el = $q(".nux-board");
-  const tile = (i) => `<span class="nux-t${picked.has(i) ? " picked" : ""}" data-i="${i}">${tileHtml(step.tiles[i], { size: "nuxt", button: !!step.need, title: true })}${step.captions ? `<small>${step.captions[i]}</small>` : ""}</span>`;
+  const tile = (i) => `<span class="nux-t${picked.has(i) ? " picked" : ""}" data-i="${i}">${step.tiles[i] == null ? `<i class="nux-slot"></i>`
+    : tileHtml(step.tiles[i], { size: "nuxt", button: !!(step.find || step.throwAway), title: true })}</span>`;
   el.style.setProperty("--n", step.tiles.length);
   el.innerHTML = groups
     ? groups.map((g) => `<span class="nux-g ${g.type}">${g.is.map(tile).join("")}</span>`).join("")
@@ -175,78 +167,86 @@ function relay(step, groups, picked) {
 function show(n) {
   if (!host) return;
   const step = STEPS[n];
-  host.querySelectorAll(".nux-dots i").forEach((d, i) => d.classList.toggle("on", i <= n));
-  host.classList.toggle("nux-end", !step.tiles.length);
-  say(!midGame ? step.say
-    : n === 0 ? "Here are the basics, one at a time. The table will wait for you."
-    : n + 1 === STEPS.length ? "That's the basics. Back to the table: I'll be in the corner, and you can tap me any time." : step.say);
-  const task = $q(".nux-task"), next = $q(".nux-next"), pond = $q(".nux-pond");
-  task.textContent = step.task || "";
-  task.classList.remove("ok", "nope");
-  pond.innerHTML = "";
   const last = n + 1 === STEPS.length;
-  next.textContent = last && midGame ? "Back to the table" : step.next || "Continue";
+  host.querySelectorAll(".nux-dots i").forEach((d, i) => d.classList.toggle("on", i <= n));
+  say(midGame && n === 0 ? "Here are the basics, one at a time. The table will wait for you." : step.say);
+  const task = $q(".nux-task"), next = $q(".nux-next"), pond = $q(".nux-pond");
+  const setTask = (t, nope = false) => { task.textContent = t || ""; task.classList.toggle("nope", nope); };
+  setTask(step.find ? step.task : "");
+  pond.innerHTML = "";
+  next.textContent = "Continue";
   next.classList.remove("nux-wait");
-  next.onclick = () => (n + 1 < STEPS.length ? go(n + 1) : finish());
+  next.onclick = () => (last ? finish() : go(n + 1));
+  $q(".nux-board").onclick = null;
   board(step, step.groups);
   host.querySelectorAll(".nux-t").forEach((t, i) => t.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
     { duration: 300, delay: 120 + i * 30, easing: "ease-out", fill: "backwards" }));
+  const wrong = (t) => {
+    t.animate([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], { duration: 320 });
+    setTask(step.hint, true);
+  };
 
-  // the hand sorts itself into its sets and pair, a moment after it's dealt
-  if (step.sortTo) setTimeout(() => host && relay(step, step.sortTo), 1500);
+  // the outlines slide apart into their sets and pair, a moment after they show
+  if (step.sortTo) setTimeout(() => host && relay(step, step.sortTo), 1200);
 
-  // tap the right tiles: a wrong one shakes and the coach gives a hint; once they're all found, they come together
-  if (step.need) {
+  // tap a tile of a group to pick the whole group; a wrong one shakes and she gives a hint; once all are found, they settle
+  if (step.find) {
     next.classList.add("nux-wait");
-    const picked = new Set();
+    const picked = new Set(), found = new Set();
     $q(".nux-board").onclick = (e) => {
       const t = e.target.closest(".nux-t");
-      if (!t || next.classList.contains("nux-wait") === false) return;
-      const i = +t.dataset.i;
-      if (!step.need.includes(i)) {
-        t.animate([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], { duration: 320 });
-        task.textContent = step.hint;
-        task.classList.add("nope");
-        return;
-      }
-      picked.add(i);
-      t.classList.add("picked");
-      if (picked.size < step.need.length) return;
-      task.textContent = "";
-      task.classList.remove("nope");
-      setTimeout(() => {
-        if (!host) return;
-        if (step.discard) {
-          // the tile goes to the middle of the table, and the hand closes up
-          const from = t.getBoundingClientRect();
-          pond.innerHTML = `<span class="nux-t" data-i="${i}">${tileHtml(step.tiles[i], { size: "nuxt" })}</span>`;
-          const to = pond.firstChild.getBoundingClientRect();
-          pond.firstChild.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: "none" }], { duration: 480, easing: "cubic-bezier(.3, 0, .2, 1)" });
-          relay(step, step.groups.filter((g) => !g.is.includes(i)));
-        } else if (step.after) relay(step, step.after, new Set());
-        say(step.done);
-        next.classList.remove("nux-wait");
-      }, 250);
+      if (!t) return;
+      const i = +t.dataset.i, g = step.find.findIndex((x) => x.is.includes(i));
+      if (g < 0) return wrong(t);
+      if (found.has(g)) return;
+      found.add(g);
+      step.find[g].is.forEach((j) => { picked.add(j); host.querySelector(`.nux-t[data-i="${j}"]`)?.classList.add("picked"); });
+      setTask(found.size < step.find.length ? step.task : "");
+      if (found.size < step.find.length) return;
+      $q(".nux-board").onclick = null;
+      setTimeout(() => { if (host) { relay(step, step.after, new Set()); next.classList.remove("nux-wait"); } }, 450);
     };
   }
 
-  // someone else's tile: it lands in the middle, and Mahjong takes it into the near-set
-  if (step.claim !== undefined) {
-    pond.innerHTML = `<span class="nux-t" data-i="claim">${tileHtml(step.claim, { size: "nuxt" })}</span>`;
-    pond.firstChild.animate([{ opacity: 0, transform: "translateY(-60px) rotate(-8deg)" }, { opacity: 1, transform: "none" }], { duration: 520, delay: 300, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "backwards" });
+  // a turn: Draw brings a tile in from the wall, then you throw one away (or, with the tile you need, win)
+  if (step.draw !== undefined) {
+    next.textContent = "Draw a tile";
     next.onclick = () => {
-      const k = step.tiles.length, won = { ...step, tiles: [...step.tiles, step.claim] };
-      const from = pond.firstChild.getBoundingClientRect();
-      pond.innerHTML = "";
-      board(won, step.groups.map((g) => (g.type === "part" ? { type: "set", is: [...g.is, k] } : g)));
-      const t = host.querySelector(`.nux-t[data-i="${k}"]`), to = t.getBoundingClientRect();
-      t.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: "none" }], { duration: 480, easing: "cubic-bezier(.3, 0, .2, 1)" });
-      // a little wave across the winning hand
-      host.querySelectorAll(".nux-t").forEach((x, j) => x.firstChild.animate([{ transform: "none" }, { transform: "translateY(-8px)" }, { transform: "none" }], { duration: 420, delay: 500 + j * 40, easing: "ease-in-out" }));
-      say(step.done);
-      task.textContent = "";
-      next.textContent = "Continue";
-      next.onclick = () => show(n + 1);
+      const k = step.tiles.length, drawn = { ...step, tiles: [...step.tiles, step.draw] };
+      const groups = step.win ? step.groups.map((g) => (g.type === "part" ? { type: "set", is: [...g.is, k] } : g))
+        : [...step.groups, { type: "drawn", is: [k] }];   // (the new tile, a little apart)
+      relay(drawn, groups);
+      const t = host.querySelector(`.nux-t[data-i="${k}"]`);
+      t.animate([{ opacity: 0, transform: "translateY(-48px)" }, { opacity: 1, transform: "none" }], { duration: 460, easing: "cubic-bezier(.3, 0, .2, 1)" });
+      if (step.win) {
+        next.textContent = "Mahjong!";
+        next.onclick = () => {
+          host.querySelectorAll(".nux-t").forEach((x, j) => x.firstChild.animate([{ transform: "none" }, { transform: "translateY(-8px)" }, { transform: "none" }], { duration: 420, delay: j * 40, easing: "ease-in-out" }));
+          say(midGame ? "That's the basics. Back to the table: I'll be in the corner, and you can tap me any time." : step.done);
+          next.textContent = midGame ? "Back to the table" : step.next;
+          next.onclick = () => finish();
+        };
+        return;
+      }
+      next.classList.add("nux-wait");
+      setTask(step.task);
+      $q(".nux-board").onclick = (e) => {
+        const x = e.target.closest(".nux-t");
+        if (!x) return;
+        const i = +x.dataset.i;
+        if (i !== k) return wrong(x);
+        $q(".nux-board").onclick = null;
+        setTask("");
+        // the tile goes to the middle of the table, and the hand closes up
+        const from = x.getBoundingClientRect();
+        pond.innerHTML = `<span class="nux-t">${tileHtml(step.draw, { size: "nuxt" })}</span>`;
+        const to = pond.firstChild.getBoundingClientRect();
+        pond.firstChild.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: "none" }], { duration: 480, easing: "cubic-bezier(.3, 0, .2, 1)" });
+        relay(drawn, step.groups);
+        next.textContent = "Continue";
+        next.onclick = () => (last ? finish() : go(n + 1));
+        next.classList.remove("nux-wait");
+      };
     };
   }
 }

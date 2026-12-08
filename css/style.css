@@ -1401,6 +1401,7 @@ html body .pane-body h3 { font-family: "Instrument Serif", Georgia, serif; font-
 .nux-g.part::after { height: 0; border-top: 3px dotted #9a958c; border-radius: 0; }
 .nux-g.rest { opacity: .45; transition: opacity .4s ease; }
 .nux-t { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.nux-slot { display: block; width: var(--nux-w); height: calc(var(--nux-w) * var(--tile-r)); border: 1.5px dashed #9a958c; border-radius: calc(var(--nux-w) * .16); }   /* (an empty place in the hand) */
 .nux-t small { font-size: 12px; line-height: 14px; color: #6c6c6c; }
 .nux-t .tile { transition: translate .2s ease; }
 button.tile.nuxt { cursor: pointer; }
