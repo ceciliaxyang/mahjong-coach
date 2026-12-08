@@ -63,6 +63,7 @@ body {
 }
 /* the page itself doesn't rubber-band when you drag past its edge */
 html, body { overscroll-behavior: none; }
+html, body { overflow-anchor: none; }   /* the practice banner arriving pushes the table down, not the page scroll */
 img, svg { -webkit-user-drag: none; }
 button { font: inherit; color: inherit; }
 p { text-wrap: pretty; }
@@ -1534,24 +1535,22 @@ body.dealing.dice-seated .coach { pointer-events: auto; }
 body.dealing.dice-seated .bubble { opacity: 1; pointer-events: auto; }
 
 
-/* Practice mode (the hand after the walkthrough): a banner across the whole top of the window, in the coach's green,
-   above the table (all three other players move down under it); a soft light sweeps across it now and then, so it's
-   clear this hand is practice */
-.practice-tag { position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 10px; overflow: hidden;
-  padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: #114e38; color: #fff; white-space: nowrap;
-  font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; line-height: 20px;
-  animation: practice-in .45s cubic-bezier(.3, 0, .2, 1) both; }
-.practice-tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #7fe0a8; animation: practice-dot 1.3s ease-in-out infinite alternate; }
-.practice-tag::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, .14) 50%, transparent 65%); background-size: 250% 100%;
-  animation: practice-sweep 4.5s ease-in-out 1s infinite; }
+/* Practice mode (the hand after the walkthrough), from Figma 2679:99480: a red wash from the top of the window fading into
+   the table, with "Practice mode" and a small Exit pill centered in it; the banner pushes all three other players down */
+.practice-tag { position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 21px;
+  padding: calc(23px + env(safe-area-inset-top)) 16px 16px; color: #fff; white-space: nowrap;
+  font-size: 14px; font-weight: 500; letter-spacing: -.028px; line-height: 18px;
+  animation: practice-in .45s ease both; }
+.practice-tag > span { display: inline-flex; align-items: center; gap: 4px; }
+.practice-tag > span::before { content: ""; width: 6px; height: 6px; margin: 3px; border-radius: 50%; background: #fff;
+  animation: practice-dot 1.3s ease-in-out infinite alternate; }
+body.in-practice { background: linear-gradient(#d8241e, rgba(222, 60, 52, .55) 38%, rgba(232, 140, 130, .18) 70%, rgba(244, 242, 236, 0)) top / 100% 240px no-repeat, var(--page); }
 .practice-tag[hidden] { display: none; }
-/* its way out: a white button in the banner (ends practice and starts a real game) */
-.practice-exit { position: relative; z-index: 1; margin-left: 6px; padding: 4px 12px; border: 0; border-radius: 999px; background: #fff; color: #114e38;
-  font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; cursor: pointer; transition: background .2s ease; }
-.practice-exit:hover { background: #e6f2ec; }
+/* its way out: a translucent white pill (ends practice and starts a real game) */
+.practice-exit { min-width: 64px; padding: 8px 16px; border: 0; border-radius: 100px; background: rgba(255, 255, 255, .7); color: #222;
+  font: inherit; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0; cursor: pointer; transition: background .2s ease; }
+.practice-exit:hover { background: #fff; }
 .practice-exit:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-@keyframes practice-in { from { transform: translateY(-100%); } }
-@keyframes practice-sweep { 0% { background-position: 150% 0; } 60%, 100% { background-position: -100% 0; } }
+@keyframes practice-in { from { opacity: 0; } }
 @keyframes practice-dot { from { opacity: .45; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .practice-tag, .practice-tag::before, .practice-tag::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .practice-tag, .practice-tag > span::before { animation: none; } }
