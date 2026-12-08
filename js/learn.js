@@ -32,27 +32,25 @@ const STEPS = [
     say: "The first way to make a set is a run, when you have three numbers in a row in the same suit. Pick from the hand below to make sets. Tip: Winds and dragons have no numbers, so they can't make a run.",
     tiles: HAND,
     task: "Tap the three runs.",
+    slots: [],
     find: RUNS,
     hint: "A run is three numbers in a row, all in the same suit.",
-    after: [...RUNS, { type: "rest", is: [9, 10, 11, 12, 13] }],
   },
   {
     say: "The other way to make a set is 3 of a kind, and any tile can do that. Pick the 3 of a kind to make your last set.",
     tiles: HAND,
-    groups: [...RUNS, { type: "rest", is: [9, 10, 11, 12, 13] }],
+    slots: RUNS.map((g) => g.is),
     task: "Tap the three of a kind.",
     find: [{ type: "set", is: [9, 10, 11] }],
     hint: "Look for three tiles that are exactly the same.",
-    after: [...RUNS, { type: "set", is: [9, 10, 11] }, { type: "rest", is: [12, 13] }],
   },
   {
     say: "A pair is two of the same tile. A winning hand needs just one. Pick the pair.",
     tiles: HAND,
-    groups: [...RUNS, { type: "set", is: [9, 10, 11] }, { type: "rest", is: [12, 13] }],
+    slots: [...RUNS.map((g) => g.is), [9, 10, 11]],
     task: "Tap the pair.",
     find: [{ type: "pair", is: [12, 13] }],
     hint: "Two tiles that are exactly the same.",
-    after: [...RUNS, { type: "set", is: [9, 10, 11] }, { type: "pair", is: [12, 13] }],
   },
   {
     say: "Now you know what you're building. On your turn, draw a tile from the wall, then throw one away. Round and round the table, until someone's hand is complete.",
@@ -90,7 +88,8 @@ export function walkthrough(opts = {}) {
     host.setAttribute("role", "dialog");
     host.setAttribute("aria-label", "Learn to play");
     host.innerHTML = `<div class="nux-top"><div class="nux-dots">${STEPS.map(() => "<i></i>").join("")}</div>
-        <button type="button" class="nux-skip">Skip</button></div>
+        <button type="button" class="nux-skip">Skip</button>
+        <button type="button" class="icon-btn nux-x" aria-label="Close"><svg width="14" height="14" viewBox="0 0 18 18" fill="none"><path d="M1.5 1.5L16.5 16.5M16.5 1.5L1.5 16.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
       <div class="nux-main">
         <div class="nux-say"><span class="nux-coach">${coachTileHtml()}</span><p class="nux-bubble" aria-live="polite"></p></div>
         <div class="nux-play"><p class="nux-task"></p><div class="nux-pond"></div><div class="nux-board"></div></div>
@@ -100,7 +99,7 @@ export function walkthrough(opts = {}) {
     host.classList.toggle("in-pane", !!opts.mount);
     (opts.mount || document.body).append(host);
     host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
-    host.querySelector(".nux-skip").addEventListener("click", () => finish("skip"));
+    host.querySelectorAll(".nux-skip, .nux-x").forEach((b) => b.addEventListener("click", () => finish("skip")));
     addEventListener("popstate", onPop);
     go(0);
   });
@@ -153,11 +152,26 @@ function board(step, groups, picked = new Set()) {
     : `<span class="nux-g">${step.tiles.map((_, i) => tile(i)).join("")}</span>`;
 }
 
+/* The hand with the winning hand's outlines above it (four sets and a pair): `placed`, the tiles already moved into
+   each outline in turn; the rest stay in the hand below. */
+function slotBoard(step, placed, picked = new Set()) {
+  const el = $q(".nux-board"), used = new Set(placed.flat());
+  const tile = (i) => `<span class="nux-t${picked.has(i) ? " picked" : ""}" data-i="${i}">${tileHtml(step.tiles[i], { size: "nuxt", button: true, title: true })}</span>`;
+  const blank = `<span class="nux-t"><i class="nux-slot"></i></span>`;
+  el.style.setProperty("--n", step.tiles.length);
+  el.classList.add("slotted");
+  el.innerHTML = `<div class="nux-row">${[3, 3, 3, 3, 2].map((k, g) => (placed[g]
+    ? `<span class="nux-g ${k === 2 ? "pair" : "set"}">${placed[g].map(tile).join("")}</span>`
+    : `<span class="nux-g">${blank.repeat(k)}</span>`)).join("")}</div>
+    <div class="nux-row nux-hand"><span class="nux-g">${step.tiles.map((_, i) => i).filter((i) => !used.has(i)).map(tile).join("")}</span></div>`;
+}
+
 /* Re-lays the board, the tiles gliding from where they were to where they go. */
-function relay(step, groups, picked) {
-  const before = new Map([...host.querySelectorAll(".nux-t")].map((t) => [t.dataset.i, t.getBoundingClientRect()]));
-  board(step, groups, picked);
-  host.querySelectorAll(".nux-t").forEach((t) => {
+function relay(step, groups, picked) { flip(() => board(step, groups, picked)); }
+function flip(render) {
+  const before = new Map([...host.querySelectorAll(".nux-t[data-i]")].map((t) => [t.dataset.i, t.getBoundingClientRect()]));
+  render();
+  host.querySelectorAll(".nux-t[data-i]").forEach((t) => {
     const a = before.get(t.dataset.i), b = t.getBoundingClientRect();
     if (!a) return;
     t.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)" });
@@ -178,7 +192,8 @@ function show(n) {
   next.classList.remove("nux-wait");
   next.onclick = () => (last ? finish() : go(n + 1));
   $q(".nux-board").onclick = null;
-  board(step, step.groups);
+  $q(".nux-board").classList.remove("slotted");
+  if (step.slots) slotBoard(step, step.slots); else board(step, step.groups);
   host.querySelectorAll(".nux-t").forEach((t, i) => t.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
     { duration: 300, delay: 120 + i * 30, easing: "ease-out", fill: "backwards" }));
   const wrong = (t) => {
@@ -192,7 +207,7 @@ function show(n) {
   // tap a tile of a group to pick the whole group; a wrong one shakes and she gives a hint; once all are found, they settle
   if (step.find) {
     next.classList.add("nux-wait");
-    const picked = new Set(), found = new Set();
+    const picked = new Set(), found = new Set(), placed = [...step.slots];
     $q(".nux-board").onclick = (e) => {
       const t = e.target.closest(".nux-t");
       if (!t) return;
@@ -202,9 +217,13 @@ function show(n) {
       found.add(g);
       step.find[g].is.forEach((j) => { picked.add(j); host.querySelector(`.nux-t[data-i="${j}"]`)?.classList.add("picked"); });
       setTask(found.size < step.find.length ? step.task : "");
+      // the set (or pair) lifts, then moves up into the next empty outline
+      placed.push(step.find[g].is);
+      const now = [...placed];
+      setTimeout(() => host && flip(() => slotBoard(step, now)), 450);
       if (found.size < step.find.length) return;
       $q(".nux-board").onclick = null;
-      setTimeout(() => { if (host) { relay(step, step.after, new Set()); next.classList.remove("nux-wait"); } }, 450);
+      setTimeout(() => host && next.classList.remove("nux-wait"), 900);
     };
   }
 

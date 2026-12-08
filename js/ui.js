@@ -1453,10 +1453,11 @@ function renderPane() {
 /* The walkthrough (js/learn.js). Finishing it turns Extra help on. `midGame`: from her sheet, back to the game after. */
 // (loaded ahead, when it may be wanted, so a tap opens it at once: Safari's Back only counts history steps a tap made)
 let tourModule = null;
-const loadTour = () => (tourModule ||= import("./learn.js?v=6"));
+const loadTour = () => (tourModule ||= import("./learn.js?v=7"));
 // `inPane`: inside her panel (her first-visit offer; ?start=offer-page: its own screen, as from Settings)
 async function runTour(midGame = false, inPane = false) {
   const m = await loadTour();
+  inPane &&= matchMedia("(max-width: 600px)").matches;   // (computers: a full-screen modal over the table instead)
   if (inPane) { pane = { ...pane, open: true, view: "tour", id: null, hint: null }; hideBubble(); render(); }
   const how = await m.walkthrough({ midGame, mount: inPane ? $("paneBody") : null });
   if (inPane && pane.view === "tour") { pane.view = "list"; closePane(); }
