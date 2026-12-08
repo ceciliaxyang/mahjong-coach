@@ -2,66 +2,69 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mahjong Coach · portrait prototype</title>
-<!-- A prototype to play with: the real game (index.html, loaded fresh each time) with the portrait phone layout from
-     Figma 2690:107614: a short sheet holding only the compass and your hand, and the latest move on the table.
-     The game itself is unchanged; this page swaps the phone layout's rules for lab/portrait.css. -->
+<!-- A prototype to play with: the real game (index.html, loaded fresh each time) with a portrait phone layout from
+     Figma 2690:108612: New game and Settings along the top, the compass and the latest move on the table, and your hand
+     with the move's buttons along the bottom, no sheet. The game itself is unchanged; lab/portrait.css replaces the
+     phone layout's rules, and the script below places a few pieces. -->
 <script>
 (async () => {
   const head = `<script>
-    document.documentElement.classList.add("pm");
-    // the game lays itself out as on a computer (the move stays on the table) but with the phone's compass
+    document.documentElement.classList.add("pm", "pm2");
+    // the table (ui.js) lays itself out as on a computer (the move stays on the table) but with the phone's compass;
+    // everything else (the start screen, the deal) still sees a phone
     const mm = matchMedia.bind(window), stub = (m, q) => ({ matches: m, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
-    window.matchMedia = (q) => /max-width: 600px/.test(q) && !/orientation/.test(q) ? stub(false, q) : /orientation: landscape/.test(q) ? stub(true, q) : mm(q);
-    // two layouts to try (?layout=2, or the switch at the top; remembered)
-    const pick = new URLSearchParams(location.search).get("layout") || localStorage.getItem("mc-portrait-layout") || "1";
-    const setLayout = (n) => {
-      localStorage.setItem("mc-portrait-layout", n);
-      document.documentElement.classList.remove("pm1", "pm2"); document.documentElement.classList.add("pm" + n);
-      document.querySelectorAll(".pm-switch button").forEach((b) => b.classList.toggle("on", b.dataset.n === n));
-      place();
+    window.matchMedia = (q) => {
+      // (the caller: the first game script on the stack, in Chrome's and Safari's stack formats alike)
+      const caller = (new Error().stack || "").split("\\n").find((l) => /\\/js\\/[\\w-]+\\.js/.test(l)) || "";
+      if (!/\\/js\\/ui\\.js/.test(caller)) return mm(q);
+      return /max-width: 600px/.test(q) && !/orientation/.test(q) ? stub(false, q) : /orientation: landscape/.test(q) ? stub(true, q) : mm(q);
     };
-    // Layout 1: the compass and your hand in the sheet. Layout 2: your hand in the sheet, the compass on the table above the move.
+    // no "First time playing?" offer here: the game reads the walkthrough as already taken (only on this page: the
+    // setting isn't saved back, so the preview game still offers it)
+    const PREFS = /^mahjong-coach:(test-)?prefs$/, get = Storage.prototype.getItem, set = Storage.prototype.setItem;
+    Storage.prototype.getItem = function (k) {
+      const v = get.call(this, k);
+      if (!PREFS.test(k)) return v;
+      let o = {}; try { o = JSON.parse(v) || {}; } catch {}
+      if (!o.learnTaken) Object.assign(o, { learnTaken: true, pmLearn: true });
+      return JSON.stringify(o);
+    };
+    Storage.prototype.setItem = function (k, v) {
+      if (PREFS.test(k)) { try { const o = JSON.parse(v); if (o.pmLearn) { delete o.learnTaken; delete o.pmLearn; } v = JSON.stringify(o); } catch {} }
+      return set.call(this, k, v);
+    };
     function place() {
       const sheet = document.getElementById("sheet"), plate = document.getElementById("mePlate"), me = document.getElementById("me"),
         felt = document.querySelector(".felt"), bar = document.getElementById("bar");
       if (!sheet || !me || !felt || !bar) return;
-      const two = document.documentElement.classList.contains("pm2");
-      if (plate) { if (two && plate.parentElement !== felt) felt.insertBefore(plate, bar); if (!two && plate.parentElement !== sheet) sheet.insertBefore(plate, me.parentElement === sheet ? me : null); }
+      // the compass on the table above the move; your hand along the bottom
+      if (plate && plate.parentElement !== felt) felt.insertBefore(plate, bar);
       if (me.parentElement !== sheet) sheet.append(me);
-      // Layout 2: your tiles as big as fits one row, 8px from each edge (at most 44px)
-      if (two) {
-        const most = Math.max(2, document.querySelectorAll("#hand .tile").length);
-        const w = Math.min(44, Math.floor(((innerWidth - 16 - (most - 1) * 2) / most) * 10) / 10);
-        document.documentElement.style.setProperty("--hand-w", w + "px");
-        // The compass's spot: the group (compass 102 + 29 + two lines 44 + 16 + tile in play 84 = 275) centred on the side
-        // columns, or a little lower if that leaves no room for one row of full-size discards above it (24px tiles, 46 tall,
-        // + 12). Worked out once per screen size, so called sets lengthening a column never move it.
-        const size = innerWidth + "x" + innerHeight, L = document.querySelectorAll(".seat-left .tile");
-        if (window.__cmpSize !== size && L.length) {
-          const mid = (L[0].getBoundingClientRect().top + L[L.length - 1].getBoundingClientRect().bottom) / 2;
-          window.__cmpTop = Math.max(58, Math.round(mid - 275 / 2 - felt.getBoundingClientRect().top));
-          window.__cmpSize = size;
-          document.documentElement.style.setProperty("--cmp-top", window.__cmpTop + "px");
-        }
-        // the discards: as big as fits above the compass (24px down to 12px)
-        const pool = document.getElementById("discards"), key = pool.children.length + "/" + window.__cmpTop + "/" + size;
-        if (window.__cmpTop != null && pool.dataset.fit !== key) {
-          pool.dataset.fit = key;
-          const limit = felt.getBoundingClientRect().top + window.__cmpTop - 8;
-          pool.style.transition = "none";
-          for (let dw = 24; dw >= 12; dw--) { pool.style.setProperty("--dw", dw + "px"); if (pool.getBoundingClientRect().bottom <= limit) break; }
-        }
-      } else document.documentElement.style.removeProperty("--hand-w");
+      // your tiles as big as fits one row, 8px from each edge (at most 44px)
+      const most = Math.max(2, document.querySelectorAll("#hand .tile").length);
+      const w = Math.min(44, Math.floor(((innerWidth - 16 - (most - 1) * 2) / most) * 10) / 10);
+      document.documentElement.style.setProperty("--hand-w", w + "px");
+      // The compass's spot: the group (compass 102 + 29 + two lines 44 + 16 + tile in play 84 = 275) centred on the side
+      // columns, or a little lower if that leaves no room for one row of full-size discards above it (24px tiles, 46 tall,
+      // + 12). Worked out once per screen size, so called sets lengthening a column never move it.
+      const size = innerWidth + "x" + innerHeight, L = document.querySelectorAll(".seat-left .tile");
+      if (window.__cmpSize !== size && L.length) {
+        const mid = (L[0].getBoundingClientRect().top + L[L.length - 1].getBoundingClientRect().bottom) / 2;
+        window.__cmpTop = Math.max(58, Math.round(mid - 275 / 2 - felt.getBoundingClientRect().top));
+        window.__cmpSize = size;
+        document.documentElement.style.setProperty("--cmp-top", window.__cmpTop + "px");
+      }
+      // the discards: as big as fits above the compass (24px down to 12px)
+      const pool = document.getElementById("discards"), key = pool.children.length + "/" + window.__cmpTop + "/" + size;
+      if (window.__cmpTop != null && pool.dataset.fit !== key) {
+        pool.dataset.fit = key;
+        const limit = felt.getBoundingClientRect().top + window.__cmpTop - 8;
+        pool.style.transition = "none";
+        for (let dw = 24; dw >= 12; dw--) { pool.style.setProperty("--dw", dw + "px"); if (pool.getBoundingClientRect().bottom <= limit) break; }
+      }
       document.documentElement.style.setProperty("--sheet-h", sheet.offsetHeight + "px");
     }
-    document.documentElement.classList.add("pm" + pick);
     setInterval(place, 150);
-    addEventListener("DOMContentLoaded", () => {
-      const sw = document.createElement("div"); sw.className = "pm-switch";
-      sw.innerHTML = '<button type="button" data-n="1">Layout 1</button><button type="button" data-n="2">Layout 2</button>';
-      sw.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setLayout(b.dataset.n); });
-      document.body.append(sw); setLayout(pick);
-    });
   <\/script><link rel="stylesheet" href="lab/portrait.css?t=${Date.now()}">`;  // always the newest layout rules, even when this page comes from the cache
   const html = (await (await fetch("index.html", { cache: "no-store" })).text()).replace("<head>", "<head>" + head);
   document.open(); document.write(html); document.close();
