@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mahjong Coach · portrait prototype</title>
+<!-- A prototype to play with: the real game (index.html, loaded fresh each time) with the portrait phone layout from
+     Figma 2690:107614: a short sheet holding only the compass and your hand, and the latest move on the table.
+     The game itself is unchanged; this page swaps the phone layout's rules for lab/portrait.css. -->
+<script>
+(async () => {
+  const head = `<script>
+    document.documentElement.classList.add("pm");
+    // the game lays itself out as on a computer (the move stays on the table) but with the phone's compass
+    const mm = matchMedia.bind(window), stub = (m, q) => ({ matches: m, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+    window.matchMedia = (q) => /max-width: 600px/.test(q) && !/orientation/.test(q) ? stub(false, q) : /orientation: landscape/.test(q) ? stub(true, q) : mm(q);
+    // two layouts to try (?layout=2, or the switch at the top; remembered)
+    const pick = new URLSearchParams(location.search).get("layout") || localStorage.getItem("mc-portrait-layout") || "1";
+    const setLayout = (n) => {
+      localStorage.setItem("mc-portrait-layout", n);
+      document.documentElement.classList.remove("pm1", "pm2"); document.documentElement.classList.add("pm" + n);
+      document.querySelectorAll(".pm-switch button").forEach((b) => b.classList.toggle("on", b.dataset.n === n));
+      place();
+    };
+    // Layout 1: the compass and your hand in the sheet. Layout 2: your hand in the sheet, the compass on the table above the move.
+    function place() {
+      const sheet = document.getElementById("sheet"), plate = document.getElementById("mePlate"), me = document.getElementById("me"),
+        felt = document.querySelector(".felt"), bar = document.getElementById("bar");
+      if (!sheet || !me || !felt || !bar) return;
+      const two = document.documentElement.classList.contains("pm2");
+      if (plate) { if (two && plate.parentElement !== felt) felt.insertBefore(plate, bar); if (!two && plate.parentElement !== sheet) sheet.insertBefore(plate, me.parentElement === sheet ? me : null); }
+      if (me.parentElement !== sheet) sheet.append(me);
+      document.documentElement.style.setProperty("--sheet-h", sheet.offsetHeight + "px");
+    }
+    document.documentElement.classList.add("pm" + pick);
+    setInterval(place, 150);
+    addEventListener("DOMContentLoaded", () => {
+      const sw = document.createElement("div"); sw.className = "pm-switch";
+      sw.innerHTML = '<button type="button" data-n="1">Layout 1</button><button type="button" data-n="2">Layout 2</button>';
+      sw.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setLayout(b.dataset.n); });
+      document.body.append(sw); setLayout(pick);
+    });
+  <\/script><link rel="stylesheet" href="lab/portrait.css?v=4">`;
+  const html = (await (await fetch("index.html", { cache: "no-store" })).text()).replace("<head>", "<head>" + head);
+  document.open(); document.write(html); document.close();
+})();
+</script>

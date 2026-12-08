@@ -1,0 +1,72 @@
+/* Portrait phone prototype (portrait.html, Figma 2690:107614): a short sheet with only the compass and your hand;
+   the latest move (prompt, tile in play, button) sits on the table, stacked, in the space between the side players. */
+html.pm { --opp-top: 24px; --opp-side: 28px; --hand-w: 24px; --tgap: 2px; }
+html.pm .page { padding: calc(env(safe-area-inset-top) + 23px) 14px 0; min-height: 100vh; box-sizing: border-box; }
+html.pm, html.pm body { overflow: hidden; overscroll-behavior: none; }
+
+/* opponents: the top row across the whole width, the side columns 19px below it */
+html.pm .table { column-gap: 8px; --top-w: var(--opp-top); --side-w: var(--opp-side);
+  height: calc(100vh - var(--sheet-h, 223px) - 17px - 40px - 12px - env(safe-area-inset-top) - 23px); align-items: stretch; }
+html.pm .table .seat-top { margin-left: calc(-1 * (var(--opp-side) * 1.5 + 8px)); margin-right: calc(-1 * (var(--opp-side) * 1.5 + 8px)); }
+html.pm .seat-left, html.pm .seat-right { margin-top: calc(var(--opp-top) * 1.5 + 19px); align-self: start; }
+html.pm .seat .who { display: none; }
+html.pm .seat-top .line { flex-wrap: nowrap; justify-content: center; }
+html.pm .center { gap: 19px; display: flex; flex-direction: column; min-height: 0; }
+
+/* middle: the discards at the top, the latest move centred in the space under them (no white box) */
+html.pm .felt { flex: 1; gap: 16px; margin: 0; padding: 0 4px; display: flex; flex-direction: column; min-height: 0; }
+html.pm .discards { --dw: 24px; }
+html.pm .felt .bar, html.pm .felt .bar.compact { flex: 1; background: none; box-shadow: none; border: 0; padding: 0; min-height: 0; height: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 44px; position: static; }
+html.pm .bar .act-left { flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+html.pm .bar .say { font-size: 18px; line-height: 22px; text-align: center; max-width: 220px; }
+html.pm .bar .say-more { display: block; }
+html.pm .bar.compact .inplay { position: static; transform: none; }
+html.pm .bar .inplay { height: auto; }
+html.pm .bar .inplay .tile { --w: 54px; }
+html.pm .bar .btn { height: 40px; padding: 0 18px; font-size: 14px; }
+
+/* the sheet: just the grabber, the compass and your hand */
+html.pm .sheet { min-height: 0 !important; justify-content: flex-start; gap: 8px; padding: 36px 0 calc(14px + env(safe-area-inset-bottom)); }
+html.pm .sheet.collapsed { transform: none; }
+html.pm .sheet-grab { pointer-events: none; }
+html.pm .sheet-div { display: none; }
+html.pm .sheet > .me-plate { order: 0; margin: 0; align-self: center; }
+html.pm .sheet > .me { order: 1; margin: 0; }
+html.pm .me .me-plate:empty { display: none; }
+html.pm #hand { gap: 1.8px; flex-wrap: nowrap; justify-content: center; }
+html.pm #hand .tile.lg { --w: var(--hand-w) !important; }
+html.pm .me .exposed .tile { --w: 20px !important; }
+
+/* the switch between the two layouts (top centre) */
+.pm-switch { position: fixed; z-index: 95; top: calc(env(safe-area-inset-top) + 2px); left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 2px;
+  border-radius: 14px; background: rgba(223, 220, 214, .75); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  font: 600 11px/16px -apple-system, Inter, system-ui, sans-serif; }
+.pm-switch button { border: 0; background: none; color: #555; padding: 4px 9px; border-radius: 12px; font: inherit; cursor: pointer; }
+.pm-switch button.on { background: #fff; color: #111; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+html.pm.pm1 .page { padding-top: calc(env(safe-area-inset-top) + 36px); }
+html.pm.pm1 .table { height: calc(100vh - var(--sheet-h, 223px) - 17px - 40px - 12px - env(safe-area-inset-top) - 36px); }
+
+/* Layout 2 (Figma 2690:108612): New game and Settings along the top, the compass on the table above the move,
+   and a sheet with just your hand and the move's buttons (full width) */
+html.pm.pm2 .page { padding-top: calc(env(safe-area-inset-top) + 85px); }
+html.pm.pm2 .table { height: calc(100vh - var(--sheet-h, 179px) - 12px - env(safe-area-inset-top) - 85px); }
+html.pm.pm2 .seat-left, html.pm.pm2 .seat-right { margin-top: calc(var(--opp-top) * 1.5 + 19px); }
+html.pm.pm2 .fab { top: calc(env(safe-area-inset-top) + 22px) !important; bottom: auto !important; left: 20px !important; right: 20px !important;
+  display: flex; align-items: center; gap: 8px; transition: none; }
+html.pm.pm2 .fab #newBtn { order: 0; }
+html.pm.pm2 .fab > :not(#newBtn):not(.settings-wrap) { order: 1; margin-left: auto; }  /* Undo sits next to Settings, clear of the layout switch */
+html.pm.pm2 .fab .settings-wrap { order: 2; }
+html.pm.pm2 .fab:not(:has(> :not(#newBtn):not(.settings-wrap):not([hidden]))) .settings-wrap { margin-left: auto; }
+html.pm.pm2 .felt { gap: 29px; }
+html.pm.pm2 .felt > .me-plate { order: 0; margin: auto 0 0; align-self: center; }
+html.pm.pm2 .felt .bar, html.pm.pm2 .felt .bar.compact { flex: 0 0 auto; margin-bottom: auto; gap: 0; }
+html.pm.pm2 .discards { order: -1; }
+/* the move's buttons sit at the bottom of the sheet, full width (they stay in the move's box, just drawn down here) */
+html.pm.pm2 .bar .act-right { position: fixed; z-index: 21; left: 19px; right: 19px; bottom: calc(env(safe-area-inset-bottom) + 20px); display: flex; gap: 8px; }
+html.pm.pm2 .bar .act-right .btn { flex: 1; height: 40px; }
+html.pm.pm2 .sheet { padding: 36px 0 calc(env(safe-area-inset-bottom) + 20px + 40px + 22px); }
+html.pm.pm2 .coach { bottom: calc(var(--sheet-h, 179px) + 69px) !important; right: 26px !important; }
+html.pm.pm2 .bubble { bottom: calc(var(--sheet-h, 179px) + 140px) !important; }
+/* the table (and so the move's buttons drawn down in the sheet) in front of the sheet; the table itself ends above it */
+html.pm.pm2 .table { z-index: 22; }
