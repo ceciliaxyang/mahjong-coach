@@ -14,7 +14,7 @@ const RED = "#c8141c";   // Porcelain white palette: classic Hong Kong inks on w
 const GREEN = "#00803d";
 const BLUE = "#0b3fa8";
 const INK = "#111111";
-const DEEP_GREEN = "#005a2b";  // shading on the one-bamboo's stalk joints and the sparrow's tail
+const DEEP_GREEN = "#005a2b";  // the sparrow's tail on the one-bamboo
 const FACE = "#ffffff";
 // Kaiti (brush style): Apple's Kaiti TC/SC first, then the Kai fonts Windows and Android ship, then any serif.
 // Tile characters, in order of preference: LXGW WenKai TC (a Kai-style web font, so it's the same in every
@@ -59,11 +59,19 @@ function stick(x, y, h, color) {
     `<line x1="${x}" y1="${y - h / 2 + 3}" x2="${x}" y2="${y + h / 2 - 3}" stroke="${FACE}" stroke-width="1" opacity=".55"/>`;
 }
 
+/* A tall stick for the one-bamboo: the same look as stick(), with a band at each joint. */
+function stalk(x, top, bottom, joints, color) {
+  const w = 7, band = (y) => `<rect x="${x - w / 2 - 1}" y="${y - 1.2}" width="${w + 2}" height="2.4" rx="1.2" fill="${color}"/>`;
+  return `<rect x="${x - w / 2}" y="${top}" width="${w}" height="${bottom - top}" rx="3.5" fill="${color}"/>` +
+    band(top + 1.2) + joints.map(band).join("") + band(bottom - 1.2) +
+    `<line x1="${x}" y1="${top + 3}" x2="${x}" y2="${bottom - 3}" stroke="${FACE}" stroke-width="1" opacity=".55"/>`;
+}
+
 const BAMBOO = {
   1: () => // the one-bamboo's bird: a sparrow (雀, as in 麻雀) perched on a twig beside a single jointed stalk
     // stalk, its joints and two leaves
-    `<path d="M12 79 L 12 6" stroke="${GREEN}" stroke-width="4.2" stroke-linecap="round"/>` +
-    [22, 44, 66].map((y) => `<path d="M8.8 ${y} h6.4" stroke="${DEEP_GREEN}" stroke-width="1.6" stroke-linecap="round"/>`).join("") +
+    // (drawn like the sticks on 2 to 9 Bamboo: a rounded stalk with wider bands at its ends and joints, and a pale line down the middle)
+    stalk(12, 6, 79, [22, 44, 66], GREEN) +
     `<path d="M12 22 Q 3 17 -2 20 Q 5 24 12 22 Z M12 44 Q 5 50 2 58 Q 9 52 12 44 Z" fill="${GREEN}"/>` +
     // the twig it perches on
     `<path d="M12 59.5 Q 34 58 56 62" stroke="${GREEN}" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
