@@ -75,3 +75,5 @@ html.pm.pm2 .sheet { background: none !important; box-shadow: none !important; b
 html.pm.pm2 .sheet::before { display: none; }
 html.pm.pm2 .sheet-grab { display: none; }
 html.pm.pm2 .sheet { padding-top: 12px; }
+/* Layout 2: every opponent's tiles one size, the biggest at which the top player's 13 fit across the screen */
+html.pm.pm2 { --opp-side: var(--opp-top); }
