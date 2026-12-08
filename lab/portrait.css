@@ -115,3 +115,7 @@ html.pm.pm2.pm-top #newBtn .pm-plus { display: block; }
 html.pm.pm2.pm-top .fab > :not(#newBtn):not(.settings-wrap) { margin-left: 0; }
 html.pm.pm2.pm-top .fab .settings-wrap { margin-left: auto; }
 html.pm.pm2.pm-top .fab { top: calc(env(safe-area-inset-top) + 52px) !important; }   /* (the ring is 80 tall from 32: its middle at 72) */
+
+/* Compass at the top: the player across's 13 tiles run exactly from the left column's outer edge to the right column's,
+   so the three players make one rectangle (the table is the screen less 14px each side; 12 gaps of 2px) */
+html.pm.pm2.pm-top .seat-top .backs .tile { --w: calc((100vw - 28px - 24px) / 13) !important; }
