@@ -5,7 +5,7 @@ import * as St from "./strategy.js";
 import * as Coach from "./coach.js?v=4";   // (bump ?v= when coach.js changes)
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js?v=2";   // (deal-anim.js imports the same URL: one copy, one chosen coach)
-import { dealAnimation, introDeal, cancelDice } from "./deal-anim.js?v=29";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
+import { dealAnimation, introDeal, cancelDice } from "./deal-anim.js?v=30";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
 import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
@@ -1461,6 +1461,11 @@ async function runTour(midGame = false, inPane = false) {
   if (inPane) { pane = { ...pane, open: true, view: "tour", id: null, hint: null }; hideBubble(); render(); }
   const how = await m.walkthrough({ midGame, mount: inPane ? $("paneBody") : null });
   if (inPane && pane.view === "tour") { pane.view = "list"; closePane(); }
+  // finished: back at the table with no dice to roll: your hand face up, and your turn to throw a tile away
+  if (how === "done" && diceSkip) {
+    helpLinePending = true;   // (said once the hand is face up; the box already says it's your turn)
+    diceSkip(); return how;
+  }
   if (how !== "back") { helpLinePending = true; sayHelpLine(); }
   if (midGame) render();
   return how;
@@ -1940,6 +1945,7 @@ const setDealer = (dealer) => {
 // "" keeps the box with no words; null gives it back to the game)
 // Roll the dice: the words and button fade out as the dice come in (their room kept, so nothing moves), and the
 // result then rises in, with Start game
+let diceSkip = null;   // (set while Roll the dice waits: skips the dice, see runTour)
 const diceAsk = (say, btn = null) => {
   const prev = diceBar;
   const out = !!(prev?.out && prev.say === say && !btn);
@@ -1950,8 +1956,11 @@ const diceAsk = (say, btn = null) => {
   if (diceBar?.enter) setTimeout(() => { if (diceBar) diceBar.enter = false; }, 0);   // (it rises in once, not on every render)
   if (!btn) return Promise.resolve();
   return new Promise((resolve) => {
+    // (the walkthrough, finished: no dice, straight to your hand and your turn)
+    diceSkip = btn === "Roll the dice" ? () => { diceSkip = null; $("bar").removeEventListener("click", on); resolve("skip"); } : null;
     const on = (e) => {
       if (!e.target.closest("[data-dice-roll]")) return;
+      diceSkip = null;
       $("bar").removeEventListener("click", on);
       if (diceSeats !== "before" || !diceBar) return resolve();
       diceBar.out = true; diceBar.held = diceBar.btn;

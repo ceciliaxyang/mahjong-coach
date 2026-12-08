@@ -919,7 +919,12 @@ async function diceRoll(layer, hooks) {
   const diceReady = reduced ? Promise.resolve(null) : import("./dice3d.js?v=3").then((m) => m.createDice(layer, spot)).catch(() => null);
   let dice = null;
   for (;;) {
-    await ask(LINE, "Roll the dice");
+    // (after the walkthrough, ui.js skips the dice: you're East, your hand turns over and it's your turn to throw)
+    if (await ask(LINE, "Roll the dice") === "skip") {
+      if (hooks.setDealer) hooks.setDealer(0);
+      diceReady.then((d) => d?.dispose());
+      break;
+    }
     body.classList.add("dice-rolled");   // (the game has begun: New game shows)
     dice = await diceReady;
     ask(LINE);   // (the button goes once it's pressed)
