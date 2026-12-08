@@ -1642,8 +1642,8 @@ $("bar").addEventListener("click", (e) => {
 
 $("coach").addEventListener("click", () => {
   if (pane.open) return closePane();
-  // the dice step: nothing to advise yet (your tiles are face down), so a word in her bubble instead of her sheet
-  if (diceBar) return showBubble({ id: "dice", bubble: "First, everyone rolls the dice to see who goes first. Then I'll help with every move." }, 6000);
+  // the dice step: nothing to advise yet (your tiles are face down), so her panel offers the walkthrough
+  if (diceBar) { hideBubble(); return runTour(true, START !== "offer-page"); }
   pane.held = $("coach").classList.contains("has-note");   // she had advice: she stays large while you read it
   const fresh = notes.filter((n) => !n.read);
   if (fresh.length) return openNote(fresh[fresh.length - 1].id);  // the coach has something new to say: that first
