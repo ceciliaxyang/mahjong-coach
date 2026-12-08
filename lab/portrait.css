@@ -105,3 +105,13 @@ html.pm.pm2.pm-top .page { padding-top: calc(env(safe-area-inset-top) + 146px); 
 html.pm.pm2.pm-top .felt > .me-plate { position: fixed; top: calc(env(safe-area-inset-top) + 32px); --pm-s: 1; z-index: 30; }
 /* (at the top it stays through New game's shuffle and deal too) */
 html.pm.pm2.pm-top body.dealing:not(.landing) .me-plate { opacity: 1; }
+
+/* compass at the top (option D): three matching circles on the compass's centre line: New game (+) and Undo on the left,
+   Settings on the right */
+#newBtn .pm-plus { display: none; }
+html.pm.pm2.pm-top #newBtn { width: 40px; padding: 0; display: inline-grid; place-items: center; }
+html.pm.pm2.pm-top #newBtn .pm-label { display: none; }
+html.pm.pm2.pm-top #newBtn .pm-plus { display: block; }
+html.pm.pm2.pm-top .fab > :not(#newBtn):not(.settings-wrap) { margin-left: 0; }
+html.pm.pm2.pm-top .fab .settings-wrap { margin-left: auto; }
+html.pm.pm2.pm-top .fab { top: calc(env(safe-area-inset-top) + 52px) !important; }   /* (the ring is 80 tall from 32: its middle at 72) */
