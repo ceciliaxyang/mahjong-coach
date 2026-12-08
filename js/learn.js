@@ -183,7 +183,7 @@ function show(n) {
   const step = STEPS[n];
   const last = n + 1 === STEPS.length;
   host.querySelectorAll(".nux-dots i").forEach((d, i) => d.classList.toggle("on", i <= n));
-  say(midGame && n === 0 ? "Here are the basics, one at a time. The table will wait for you." : step.say);
+  say(step.say);
   const task = $q(".nux-task"), next = $q(".nux-next"), pond = $q(".nux-pond");
   const setTask = (t, nope = false) => { task.textContent = t || ""; task.classList.toggle("nope", nope); };
   setTask(step.find ? step.task : "");
