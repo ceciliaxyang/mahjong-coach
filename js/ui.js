@@ -221,8 +221,9 @@ function guideStep() {
 let helpLinePending = false;
 function sayHelpLine() {
   if (!helpLinePending || (dealing && !document.body.classList.contains("dice-seated"))) return;
+  const line = typeof helpLinePending === "string" ? helpLinePending : "If you need any help, just tap me.";
   helpLinePending = false;
-  setTimeout(() => showBubble({ id: "help", bubble: "If you need any help, just tap me." }, 8000), 600);
+  setTimeout(() => showBubble({ id: "help", bubble: line }, line.length > 40 ? 14000 : 8000), 600);
 }
 
 /* Stuck: when it's your move, the page is on screen and in front, and you haven't touched anything for a while,
@@ -1463,7 +1464,8 @@ async function runTour(midGame = false, inPane = false) {
   if (inPane && pane.view === "tour") { pane.view = "list"; closePane(); }
   // finished: back at the table with no dice to roll: your hand face up, and your turn to throw a tile away
   if (how === "done" && diceSkip) {
-    helpLinePending = true;   // (said once the hand is face up; the box already says it's your turn)
+    // (said once the hand is face up)
+    helpLinePending = "In every round, you need to discard a tile you don't want. If you need help picking a tile, tap me.";
     diceSkip(); return how;
   }
   if (how !== "back") { helpLinePending = true; sayHelpLine(); }
