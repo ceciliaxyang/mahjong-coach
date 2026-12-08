@@ -29,46 +29,36 @@ const STEPS = [
     sortTo: [{ type: "set", is: [0, 1, 2] }, { type: "set", is: [3, 4, 5] }, { type: "set", is: [6, 7, 8] }, { type: "set", is: [9, 10, 11] }, { type: "pair", is: [12, 13] }],
   },
   {
-    say: "The first way to make a set is a run, when you have three numbers in a row in the same suit. Pick from the hand below to make sets. Tip: Winds and dragons have no numbers, so they can't make a run.",
+    // one step in three parts: her next line comes as soon as the last part is done
     tiles: HAND,
-    task: "Tap the three runs.",
     slots: [],
-    find: RUNS,
-    hint: "A run is three numbers in a row, all in the same suit.",
+    parts: [
+      {
+        say: "The first way to make a set is a run, when you have three numbers in a row in the same suit. Pick from the hand below to make sets. Tip: Winds and dragons have no numbers, so they can't make a run.",
+        task: "Tap the three runs.",
+        find: RUNS,
+        hint: "A run is three numbers in a row, all in the same suit.",
+      },
+      {
+        say: "The other way to make a set is 3 of a kind, and any tile can do that. Pick the 3 of a kind to make your last set.",
+        task: "Tap the three of a kind.",
+        find: [{ type: "set", is: [9, 10, 11] }],
+        hint: "Look for three tiles that are exactly the same.",
+      },
+      {
+        say: "A pair is two of the same tile. A winning hand needs just one. Pick the pair.",
+        task: "Tap the pair.",
+        find: [{ type: "pair", is: [12, 13] }],
+        hint: "Two tiles that are exactly the same.",
+      },
+    ],
   },
   {
-    say: "The other way to make a set is 3 of a kind, and any tile can do that. Pick the 3 of a kind to make your last set.",
+    // the walkthrough ends here; the practice hand at the real table comes next (storyboard Part 3, not built yet)
+    say: "Let's practice at the table.",
     tiles: HAND,
-    slots: RUNS.map((g) => g.is),
-    task: "Tap the three of a kind.",
-    find: [{ type: "set", is: [9, 10, 11] }],
-    hint: "Look for three tiles that are exactly the same.",
-  },
-  {
-    say: "A pair is two of the same tile. A winning hand needs just one. Pick the pair.",
-    tiles: HAND,
-    slots: [...RUNS.map((g) => g.is), [9, 10, 11]],
-    task: "Tap the pair.",
-    find: [{ type: "pair", is: [12, 13] }],
-    hint: "Two tiles that are exactly the same.",
-  },
-  {
-    say: "Now you know what you're building. On your turn, draw a tile from the wall, then throw one away. Round and round the table, until someone's hand is complete.",
-    tiles: LATER,
-    groups: LATER_GROUPS,
-    draw: NORTH,
-    throwAway: true,
-    task: "Throw one away.",
-    hint: "That one's part of a set. Throw away the tile that doesn't fit.",
-  },
-  {
-    say: "Your hand is one tile short. Draw from the wall. It's the one you need!",
-    tiles: LATER,
-    groups: LATER_GROUPS,
-    draw: B(9),
-    win: true,
-    done: "Mahjong! Four sets and a pair.",
-    next: "Play my first game",
+    slots: [...RUNS.map((g) => g.is), [9, 10, 11], [12, 13]],
+    next: "Let's play",
   },
 ];
 
@@ -183,12 +173,12 @@ function show(n) {
   const step = STEPS[n];
   const last = n + 1 === STEPS.length;
   host.querySelectorAll(".nux-dots i").forEach((d, i) => d.classList.toggle("on", i <= n));
-  say(step.say);
+  say(step.say ?? step.parts[0].say);
   const task = $q(".nux-task"), next = $q(".nux-next"), pond = $q(".nux-pond");
   const setTask = (t, nope = false) => { task.textContent = t || ""; task.classList.toggle("nope", nope); };
-  setTask(step.find ? step.task : "");
+  setTask("");
   pond.innerHTML = "";
-  next.textContent = "Continue";
+  next.textContent = step.next || "Continue";
   next.classList.remove("nux-wait");
   next.onclick = () => (last ? finish() : go(n + 1));
   $q(".nux-board").onclick = null;
@@ -196,32 +186,40 @@ function show(n) {
   if (step.slots) slotBoard(step, step.slots); else board(step, step.groups);
   host.querySelectorAll(".nux-t").forEach((t, i) => t.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
     { duration: 300, delay: 120 + i * 30, easing: "ease-out", fill: "backwards" }));
-  const wrong = (t) => {
+  const wrong = (t, hint = step.hint) => {
     t.animate([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], { duration: 320 });
-    setTask(step.hint, true);
+    setTask(hint, true);
   };
 
   // the outlines slide apart into their sets and pair, a moment after they show
   if (step.sortTo) setTimeout(() => host && relay(step, step.sortTo), 1200);
 
   // tap a tile of a group to pick the whole group; a wrong one shakes and she gives a hint; once all are found, they settle
-  if (step.find) {
+  // tap a tile of a group to pick the whole group, which lifts, then moves up into the next empty outline; a wrong
+  // one shakes and she gives a hint. Each part done, she says the next; the last one done, Continue.
+  if (step.parts) {
     next.classList.add("nux-wait");
-    const picked = new Set(), found = new Set(), placed = [...step.slots];
+    const placed = [...step.slots];
+    let p = 0, found = new Set();
+    const part = () => step.parts[p];
+    setTask(part().task);
     $q(".nux-board").onclick = (e) => {
       const t = e.target.closest(".nux-t");
-      if (!t) return;
-      const i = +t.dataset.i, g = step.find.findIndex((x) => x.is.includes(i));
-      if (g < 0) return wrong(t);
+      if (!t || p >= step.parts.length) return;
+      const i = +t.dataset.i, g = part().find.findIndex((x) => x.is.includes(i));
+      if (g < 0) return wrong(t, part().hint);
       if (found.has(g)) return;
       found.add(g);
-      step.find[g].is.forEach((j) => { picked.add(j); host.querySelector(`.nux-t[data-i="${j}"]`)?.classList.add("picked"); });
-      setTask(found.size < step.find.length ? step.task : "");
-      // the set (or pair) lifts, then moves up into the next empty outline
-      placed.push(step.find[g].is);
+      part().find[g].is.forEach((j) => host.querySelector(`.nux-t[data-i="${j}"]`)?.classList.add("picked"));
+      setTask(part().task);
+      placed.push(part().find[g].is);
       const now = [...placed];
       setTimeout(() => host && flip(() => slotBoard(step, now)), 450);
-      if (found.size < step.find.length) return;
+      if (found.size < part().find.length) return;
+      found = new Set();
+      p++;
+      setTask("");
+      if (p < step.parts.length) { setTimeout(() => { if (host) { say(part().say); setTask(part().task); } }, 1000); return; }
       $q(".nux-board").onclick = null;
       setTimeout(() => host && next.classList.remove("nux-wait"), 900);
     };
