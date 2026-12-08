@@ -514,11 +514,10 @@ function growPool(peek) {
   pool.style.setProperty("--dw", `${Math.floor(best)}px`);
 }
 
-/* Phones, sheet dragged down: the whole table grows into the room it gave up. The side players' tiles take the
-   biggest size (up to 1.6x) whose columns still end above the floating buttons; the player opposite gets the biggest
-   size at which their hidden tiles fit in one row across the whole table (their row reaches over the tops of the
-   side columns, which start just below it), with their flowers and called sets on a row below; the discards fit in
-   what's left (growPool). The sizes are
+/* Phones, sheet dragged down: the whole table grows into the room it gave up. All three opponents' tiles grow to
+   one size, the biggest (up to 1.6x) at which the side columns still end above the floating buttons and the player
+   opposite's hidden tiles fit in one row across the whole table (their row reaches over the tops of the side columns,
+   which start just below it), with their flowers and called sets on a row below; the discards fit in what's left (growPool). The sizes are
    worked out with the end layout in place, then set from where they were, so they grow in step with the sheet. */
 let tableByHand = false;  // true while a drag (or its settle) sets the table's sizes itself, frame by frame
 function growTable(peek, apply = true) {
@@ -535,25 +534,24 @@ function growTable(peek, apply = true) {
   table.classList.add("measuring", "roomy");  // no transitions while trying sizes
   const n = table.querySelectorAll(".seat-top .backs .tile").length || 13;
   const tableGap = parseFloat(getComputedStyle(table).columnGap) || 8;
-  // The player opposite's row runs the full width, over the tops of the side columns, which start just below it.
-  // Two passes: the side size sets how far their row reaches, and their row's height sets where the sides start.
-  let side = base, top = base;
-  for (let pass = 0; pass < 2; pass++) {
+  // One size for all three opponents: the biggest (up to 1.6x) at which the player opposite's hidden tiles fit in one row
+  // across the whole table (over the tops of the side columns, which start just below it) and the side columns still end
+  // above the buttons.
+  const tryW = (w) => {
+    table.style.setProperty("--side-w", `${w}px`);
+    table.style.setProperty("--top-w", `${w}px`);
     const pull = leftSeat.getBoundingClientRect().width + tableGap;
     table.style.setProperty("--pull", `${pull}px`);
-    top = Math.max(base, Math.min(Math.round(side * 1.1), Math.floor((center.clientWidth + 2 * pull - (n - 1) * gap) / n)));
-    table.style.setProperty("--top-w", `${top}px`);
     const backs = table.querySelector(".seat-top .backs");
     const drop = backs ? backs.getBoundingClientRect().bottom - table.getBoundingClientRect().top + 10 : 0;
     table.style.setProperty("--drop", `${drop}px`);
-    side = base;
-    for (let w = Math.floor(base * 1.6); w > base; w--) {
-      table.style.setProperty("--side-w", `${w}px`);
-      const tiles = [...table.querySelectorAll(".seat-left .tile, .seat-right .tile")];
-      if (!tiles.length || Math.max(...tiles.map((t) => t.getBoundingClientRect().bottom)) + scrollY <= limit) { side = w; break; }
-    }
-    table.style.setProperty("--side-w", `${side}px`);
-  }
+    if (n * w + (n - 1) * gap > center.clientWidth + 2 * pull) return false;
+    const tiles = [...table.querySelectorAll(".seat-left .tile, .seat-right .tile")];
+    return !tiles.length || Math.max(...tiles.map((t) => t.getBoundingClientRect().bottom)) + scrollY <= limit;
+  };
+  let w = Math.floor(base * 1.6);
+  while (w > base && !tryW(w)) w--;
+  if (w <= base) tryW(base);
   growPool(peek);
   const end = VARS.map((v) => table.style.getPropertyValue(v)).concat(pool.style.getPropertyValue("--dw"));
   // back to where they were (nothing set = the normal layout), then on to the new sizes, animated with the sheet
