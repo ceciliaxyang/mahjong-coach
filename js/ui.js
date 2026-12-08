@@ -44,7 +44,7 @@ Coach.setVoice(prefs.coach);  // ...and in her bubbles
 RULES.special = prefs.specialHands;
 setLang(prefs.lang);
 // never been here (or ?start=offer): at the table's first step (the dice, if there are dice) the coach offers to teach you
-let offerTour = START === "offer" || START === "offer-page" || (START === null && !savedPrefs.learnOffered && !load());   // (not "no settings saved": the start screen saves them at once, so a reload before Start would lose her offer)
+let offerTour = START === "offer" || START === "offer-page" || (START === null && !savedPrefs.learnTaken && !load());   // (she keeps offering, each new start with no saved game, until you open the walkthrough)
 const firstVisit = !load() || START !== null;  // no saved game: start with the face-down pile and a "Start new game" button (?start=…: every time, on the test save)
 let state = (START === null && load()) || G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });   // (?start=…: always a fresh game)
 state.points = prefs.showScores;  // Scores on = playing with points (a win needs points); off = any complete hand wins
@@ -1475,6 +1475,7 @@ const loadTour = () => (tourModule ||= import("./learn.js?v=16"));
 // `inPane`: inside her panel (her first-visit offer; ?start=offer-page: its own screen, as from Settings)
 async function runTour(midGame = false, inPane = false) {
   offerOpen = false;
+  if (!prefs.learnTaken) { prefs.learnTaken = true; savePrefs(); }   // (opened once: her first-visit offer stops)
   const m = await loadTour();
   inPane &&= matchMedia("(max-width: 600px)").matches;   // (computers: a full-screen modal over the table instead)
   if (inPane) { pane = { ...pane, open: true, view: "tour", id: null, hint: null }; hideBubble(); render(); }
@@ -1498,7 +1499,6 @@ function offerTourNow() {
   if (!offerTour) return;
   offerTour = false;
   offerOpen = true;
-  prefs.learnOffered = true; savePrefs();
   loadTour();
   // (it stays up while the dice wait: rolling them, or taking the walkthrough, puts it away)
   setTimeout(() => { if (offerOpen) showBubble({ id: "offer", bubble: "First time playing? I can teach you." }, 1e9); }, 500);
