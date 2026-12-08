@@ -38,7 +38,7 @@
       sw.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setLayout(b.dataset.n); });
       document.body.append(sw); setLayout(pick);
     });
-  <\/script><link rel="stylesheet" href="lab/portrait.css?v=4">`;
+  <\/script><link rel="stylesheet" href="lab/portrait.css?v=5">`;
   const html = (await (await fetch("index.html", { cache: "no-store" })).text()).replace("<head>", "<head>" + head);
   document.open(); document.write(html); document.close();
 })();
