@@ -127,7 +127,7 @@ function delay() {
   if (!AUTO && canAutoWin()) return 450;  // a moment to see the tile arrive, then the win
   if (ph === "draw") return state.current === 0 ? 280 : 260;
   if (AUTO && ph !== "over") return 120;
-  if (ph === "act") return state.current === 0 ? null : 720;
+  if (ph === "act") return state.current === 0 ? null : practice ? 1400 : 720;
   if (ph === "claim") return G.claimPendingFor(state, 0) ? null : 1000;
   if (AUTO && ph === "over") return 600;
   return null;
@@ -143,7 +143,7 @@ function schedule() {
 
 function botsRespond() {
   for (const q of Object.keys(state.claim.options)) {
-    if (+q !== 0 && !state.claim.responses[q]) G.respond(state, +q, St.botClaim(state, +q, state.claim.options[q], prefs.difficulty));
+    if (+q !== 0 && !state.claim.responses[q]) G.respond(state, +q, practice ? { type: "pass" } : St.botClaim(state, +q, state.claim.options[q], prefs.difficulty));
   }
 }
 
@@ -168,6 +168,16 @@ function tick() {
   if (AUTO && ph === "over") { (state.noFlowers = prefs.noFlowers, G.nextHand(state)); return update(); }
   if (canAutoWin()) return autoWin();
   if (ph === "draw") G.drawTurn(state);
+  else if (ph === "act" && state.current !== 0 && practice) {
+    // (practice: each throws the tile the script gives them, never winning or calling)
+    const p = state.current, t = PRACTICE_THROWS[practice.step];
+    if (t?.p === p) practice.step++;
+    const a = St.botAct(state, p, G.actOptions(state, p), prefs.difficulty);
+    G.discard(state, p, t?.p === p ? practiceGive(p, t.k) : a.type === "discard" ? a.id : state.players[p].hand.at(-1));
+    if (t?.p === p && t.call) setTimeout(() => practiceSay(t.call[0] === t.k
+      ? `You have two of these. Tap them to take it and make a ${term("peng")}: three of a kind.`
+      : `${state.players[3].name} sits right before you, so you can take their tile for a run. Tap your 7 and 8 Bamboo.`, 20000), 400);
+  }
   else if (ph === "act" && state.current !== 0) {
     const p = state.current;
     const a = St.botAct(state, p, G.actOptions(state, p), prefs.difficulty);
@@ -255,6 +265,8 @@ function act(action) {
   if (action.type === "discard") {
     G.discard(state, 0, action.id);
     moves.push({ type: "discard", ok: !n, away: Coach.distance(state) });
+    if (practice && !practice.told) { practice.told = true; setTimeout(() => practiceSay("Now the others do the same: draw a tile, then discard one."), 500); }
+    else if (practice && practice.step === PRACTICE_THROWS.length - 1) setTimeout(() => practiceSay("You're one tile away from winning! Now you just wait for that magic tile to show up.", 12000), 500);
   }
   else if (action.type === "tsumo") G.tsumo(state, 0);
   else if (action.type === "kong") G.declareKong(state, 0, action.k, action.kongType);
@@ -281,6 +293,7 @@ function resolveClaims() {
 
 function claim(resp) {
   if (!G.claimPendingFor(state, 0)) return;
+  if (resp.type === "pass" && practiceCall()) return practiceSay("Let's take this one.", 4000);
   const before = clone(state);
   remember(before, resp.type !== "win");
   const n = Coach.reviewClaim(before, resp);
@@ -369,7 +382,7 @@ function runExample(k) {
 }
 
 function addNote(n, before) {
-  if (!n) return;
+  if (!n || practice) return;   // (practice: her own lines instead)
   n.snapshot = before;
   n.read = false;
   notes.push(n);
@@ -750,6 +763,8 @@ window.addEventListener("resize", () => fitLayout());
 window.addEventListener("scroll", () => markPlateOverTiles(), { passive: true });
 
 function render() {
+  if (practice && (state.handNo !== practice.hand || state.phase === "over")) practice = null;
+  $("practiceTag").hidden = !practice;
   if (state.phase === "over" && state.result && state.result !== heldResult) {
     heldResult = state.result;
     // the coach sums up the hand, once the win (and its confetti) or the result has had its moment
@@ -1358,7 +1373,7 @@ function showBubble(n, ms = 6000) {
   b.dataset.id = n.id;
   delete b.dataset.key;
   // her own lines (not a note): she stays her resting size, so the bubble sits down on her, not on her grown size
-  b.classList.toggle("rest", ["guide", "offer", "help", "dice"].includes(n.id));
+  b.classList.toggle("rest", ["guide", "offer", "help", "dice", "practice"].includes(n.id));
   b.hidden = false;
   b.style.animation = "none"; void b.offsetWidth; b.style.animation = "";
   clearTimeout(bubbleTimer);
@@ -1466,6 +1481,7 @@ async function runTour(midGame = false, inPane = false) {
   if (how === "done" && diceSkip) {
     // (said once the hand is face up)
     helpLinePending = "In every round, you need to discard a tile you don't want. If you need help picking a tile, tap me.";
+    rigPractice();
     diceSkip(); return how;
   }
   if (how !== "back") { helpLinePending = true; sayHelpLine(); }
@@ -1549,12 +1565,28 @@ function resultHtml() {
 
 /* ---------------- events ---------------- */
 
+// (practice mode) a tile she wouldn't throw: it shakes and she says so
+function practiceNo(id, el) {
+  if (!practice || id === selected || extra.includes(id)) return false;
+  const pick = Coach.hint(state)?.pick;
+  if (!pick || (pick.ks?.length ? pick.ks : [pick.k]).includes(kindOf(id))) return false;
+  haptic();
+  el.animate([{ translate: "0" }, { translate: "-5px 0" }, { translate: "5px 0" }, { translate: "-3px 0" }, { translate: "0" }], { duration: 320 });
+  practiceSay("I wouldn't pick that one.", 4000);
+  return true;
+}
+
 $("hand").addEventListener("click", (e) => {
   const b = e.target.closest(".tile");
   if (dragJustEnded) return;
   if (b && G.claimPendingFor(state, 0) && !state.lastDiscard.robbing) {
     if (state.claim.options[0].win) return;  // the discard wins it for you: the only move is Mahjong
     const id = +b.dataset.id;
+    const want = practiceCall();
+    if (want && !callPick.includes(id) && !want.includes(kindOf(id))) {
+      b.animate([{ translate: "0" }, { translate: "-5px 0" }, { translate: "5px 0" }, { translate: "-3px 0" }, { translate: "0" }], { duration: 320 });
+      return practiceSay("I wouldn't pick that one.", 4000);
+    }
     const adding = !callPick.includes(id) && callPick.length < 3, from = b.getBoundingClientRect();
     callPick = callPick.includes(id) ? callPick.filter((x) => x !== id) : callPick.length < 3 ? [...callPick, id] : callPick;
     nudge = null;
@@ -1567,6 +1599,7 @@ $("hand").addEventListener("click", (e) => {
   const wins = G.actOptions(state, 0).tsumo;
   if (wins && wins.legal) return;  // a winning hand: the only move is Mahjong
   const id = +b.dataset.id;
+  if (practiceNo(id, b)) return;
   if (id === selected || extra.includes(id)) putBack(id);
   // more of the tile you've lifted go up with it, but only when you hold all four (a kong you can declare)
   else if (selected !== null && kindOf(id) === kindOf(selected) && G.actOptions(state, 0).kongs.some((x) => x.type === "concealed" && x.k === kindOf(id))) extra.push(id);
@@ -1948,6 +1981,60 @@ const setDealer = (dealer) => {
 // Roll the dice: the words and button fade out as the dice come in (their room kept, so nothing moves), and the
 // result then rises in, with Start game
 let diceSkip = null;   // (set while Roll the dice waits: skips the dice, see runTour)
+/* Practice mode (the hand after the walkthrough): only a tile she'd throw can be picked, and after your first
+   discard she says what the others do. It lasts until that hand is over. */
+let practice = null;   // { hand, told, step }
+// The practice hand: yours (the 14th is the tile you take as East), and what the others throw, in turn. You throw
+// the lone tiles; Player 2 throws a Red dragon (you peng it), Player 3 a 9 Bamboo (you chow it with your 7 and 8),
+// and once you're one tile away, Player 1 throws the 4 Circles that wins it.
+const PRACTICE_HAND = [0, 1, 2, 10, 11, 13, 13, 24, 25, 31, 31, 30, 29, 8];
+const PRACTICE_THROWS = [{ p: 1, k: 28 }, { p: 2, k: 31, call: [31, 31] }, { p: 1, k: 27 }, { p: 2, k: 33 },
+  { p: 3, k: 26, call: [24, 25] }, { p: 1, k: 12 }];
+// (a tile of kind k for player p to throw: from their hand, or swapped in from the wall or another player's)
+function practiceGive(p, k) {
+  const pl = state.players[p];
+  const own = pl.hand.find((id) => kindOf(id) === k);
+  if (own !== undefined) return own;
+  const out = pl.hand.find((id) => !PRACTICE_HAND.includes(kindOf(id)) && !PRACTICE_THROWS.some((t) => t.k === kindOf(id))) ?? pl.hand[0];
+  for (const arr of [state.wall, ...state.players.filter((x, q) => q !== p && q !== 0).map((x) => x.hand)]) {
+    const i = arr.findIndex((id) => kindOf(id) === k);
+    if (i < 0) continue;
+    const id = arr[i];
+    arr[i] = out; pl.hand[pl.hand.indexOf(out)] = id;
+    return id;
+  }
+  return null;
+}
+// (before the dice are skipped: your 13, then the 14th on top of the wall, which you take as East)
+function rigPractice() {
+  const me = state.players[0];
+  const rest = [...me.hand];
+  const keep = PRACTICE_HAND.slice(0, 13).map((k) => { const i = rest.findIndex((id) => kindOf(id) === k); return { k, id: i < 0 ? null : rest.splice(i, 1)[0] }; });
+  for (const t of keep) {
+    if (t.id !== null) continue;
+    const out = rest.pop();
+    for (const arr of [state.wall, state.players[1].hand, state.players[2].hand, state.players[3].hand]) {
+      const i = arr.findIndex((id) => kindOf(id) === t.k);
+      if (i < 0) continue;
+      t.id = arr[i]; arr[i] = out;
+      break;
+    }
+  }
+  me.hand = keep.map((t) => t.id);
+  const k = PRACTICE_HAND[13], w = state.wall.findIndex((id) => kindOf(id) === k);
+  if (w >= 0) [state.wall[0], state.wall[w]] = [state.wall[w], state.wall[0]];
+  else for (const pl of state.players.slice(1)) {
+    const i = pl.hand.findIndex((id) => kindOf(id) === k);
+    if (i >= 0) { [pl.hand[i], state.wall[0]] = [state.wall[0], pl.hand[i]]; break; }
+  }
+  practice = { hand: state.handNo, told: false, step: 0 };
+}
+// (the call she wants you to make on the tile just thrown: the kinds to lift from your hand)
+function practiceCall() {
+  const t = practice && G.claimPendingFor(state, 0) && PRACTICE_THROWS[practice.step - 1];
+  return t?.call && kindOf(state.lastDiscard.id) === t.k ? t.call : null;
+}
+function practiceSay(text, ms = 9000) { clearTimeout(bubbleTimer); showBubble({ id: "practice", bubble: text }, ms); }
 const diceAsk = (say, btn = null) => {
   const prev = diceBar;
   const out = !!(prev?.out && prev.say === say && !btn);

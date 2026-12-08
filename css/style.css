@@ -1453,3 +1453,8 @@ button.tile.nuxt { cursor: pointer; }
 body.dealing.dice-seated .coach { pointer-events: auto; }
 body.dealing.dice-seated .bubble { opacity: 1; pointer-events: auto; }
 
+
+/* Practice mode (the hand after the walkthrough): a small label in the middle of the table */
+.practice-tag { align-self: center; margin: 0 0 10px; padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--ink, #111) 6%, transparent);
+  font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5b605a; }
+.practice-tag[hidden] { display: none; }
