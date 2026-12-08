@@ -1354,6 +1354,10 @@ body.dealing:not(.dice-rolled) #newBtn { display: none; }
 html body .bar .say, html body .sheet .bar .say { font-family: "Instrument Serif", Georgia, serif; font-size: 24px; line-height: 28px; font-weight: 400; letter-spacing: -0.2px; }
 html body .bar .say b, html body .sheet .bar .say b { font-weight: 400; }
 @media (max-width: 600px) { html body .bar .say, html body .sheet .bar .say { font-size: 18px; line-height: 22px; } }
+/* The coach's sheet titles in Instrument Serif too: a size up from the sans they replace (the serif runs small), one weight */
+html body .pane-body h3 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 32px; line-height: 34px; letter-spacing: -0.4px; }
+@media (max-width: 600px) { html body .pane-body h3 { font-size: 28px; line-height: 30px; } }
+@media (max-height: 500px) { html body .pane-body h3 { font-size: 24px; line-height: 26px; } }   /* short windows: it shrinks too */
 
 /* Phones, the end of a hand: a scrim over the table, under the Coach, her bubble, the buttons (New game, Settings) and
    the bottom sheet with Start new game, so she and her summary stand out. It fades in with the end of the hand and
