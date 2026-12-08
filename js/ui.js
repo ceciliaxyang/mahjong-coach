@@ -1435,7 +1435,7 @@ function renderPane() {
   }
   // One level only: the panel shows either the tip the coach just raised (the note view above) or, when you
   // ask, "Here's what I'd do". Notes aren't kept in a list.
-  const yourMove = myTurn() || G.claimPendingFor(state, 0);
+  const yourMove = !diceBar && (myTurn() || G.claimPendingFor(state, 0));   // (the dice: your tiles are still face down)
   const h = pane.hint || (yourMove ? Coach.hint(state) : null);
   // one tile, or every equally good tile side by side, each with its name under it
   const ks = h?.pick ? (h.pick.ks || (h.pick.k !== undefined ? [h.pick.k] : [])) : [];
@@ -1447,7 +1447,7 @@ function renderPane() {
   const action = h?.win ? `<button type="button" class="btn red" data-pane-mahjong>Mahjong</button>` : `<button type="button" class="btn" data-close>Got it</button>`;
   const suggestion = h ? `<h3>${h.title}</h3>${pickCard}${h.html}${foot(h.pick?.k ?? null)}<div class="pane-actions">${action}</div>` : "";
   // not your move: one quiet line so the panel isn't empty
-  body.innerHTML = h ? suggestion : `<p class="empty">It's not your turn yet. I'll speak up if I spot something.</p>${foot()}`;
+  body.innerHTML = h ? suggestion : `<p class="empty">${diceBar ? "Roll the dice first. Once the game starts, I'm here for every move." : "It's not your turn yet. I'll speak up if I spot something."}</p>${diceBar ? "" : foot()}`;
 }
 
 /* The walkthrough (js/learn.js). Finishing it turns Extra help on. `midGame`: from her sheet, back to the game after. */
@@ -1456,6 +1456,7 @@ let tourModule = null;
 const loadTour = () => (tourModule ||= import("./learn.js?v=7"));
 // `inPane`: inside her panel (her first-visit offer; ?start=offer-page: its own screen, as from Settings)
 async function runTour(midGame = false, inPane = false) {
+  offerOpen = false;
   const m = await loadTour();
   inPane &&= matchMedia("(max-width: 600px)").matches;   // (computers: a full-screen modal over the table instead)
   if (inPane) { pane = { ...pane, open: true, view: "tour", id: null, hint: null }; hideBubble(); render(); }
@@ -1467,9 +1468,11 @@ async function runTour(midGame = false, inPane = false) {
 }
 
 /* (first visit) Her offer, in her bubble at the table's first step: tapping it opens the walkthrough over the table. */
+let offerOpen = false;   // her offer is standing (shown, and the walkthrough not taken yet)
 function offerTourNow() {
   if (!offerTour) return;
   offerTour = false;
+  offerOpen = true;
   prefs.learnOffered = true; savePrefs();
   loadTour();
   setTimeout(() => showBubble({ id: "offer", bubble: "First time playing? I can teach you." }, 20000), 500);
@@ -1644,19 +1647,19 @@ $("bar").addEventListener("click", (e) => {
 
 $("coach").addEventListener("click", () => {
   if (pane.open) return closePane();
-  // the dice step: nothing to advise yet (your tiles are face down), so her panel offers the walkthrough
-  // (or while her "I can teach you" offer is showing: tapping her takes it, like tapping the bubble)
-  if (diceBar || (!$("bubble").hidden && $("bubble").dataset.id === "offer")) { clearTimeout(bubbleTimer); hideBubble(); return runTour(true, START !== "offer-page"); }
+  // while her "I can teach you" offer stands (its bubble, or the dice step it came with): tapping her takes it;
+  // once the walkthrough has run, she opens her usual panel
+  if ((diceBar && offerOpen) || (!$("bubble").hidden && $("bubble").dataset.id === "offer")) { clearTimeout(bubbleTimer); hideBubble(); return runTour(true, START !== "offer-page"); }
   pane.held = $("coach").classList.contains("has-note");   // she had advice: she stays large while you read it
   const fresh = notes.filter((n) => !n.read);
   if (fresh.length) return openNote(fresh[fresh.length - 1].id);  // the coach has something new to say: that first
   // otherwise, on your move, "Coach me" means you want help: answer straight away, as "What would you do?" does
-  if (myTurn() || G.claimPendingFor(state, 0)) pane.hint = Coach.hint(state);
+  if (!diceBar && (myTurn() || G.claimPendingFor(state, 0))) pane.hint = Coach.hint(state);   // (not during the dice: your tiles are still face down)
   openList();
 });
 $("bubble").addEventListener("click", () => { if (["guide", "dice"].includes($("bubble").dataset.id)) return hideBubble();
   if ($("bubble").dataset.id === "offer") { clearTimeout(bubbleTimer); hideBubble(); return runTour(true, START !== "offer-page"); }
-  if ($("bubble").dataset.id === "help") { clearTimeout(bubbleTimer); if (myTurn() || G.claimPendingFor(state, 0)) pane.hint = Coach.hint(state); return openList(); }
+  if ($("bubble").dataset.id === "help") { clearTimeout(bubbleTimer); if (!diceBar && (myTurn() || G.claimPendingFor(state, 0))) pane.hint = Coach.hint(state); return openList(); }
   pane.held = $("coach").classList.contains("has-note"); openNote(+$("bubble").dataset.id); });
 $("paneClose").addEventListener("click", closePane);
 // phones: swipe either sheet down to close it
