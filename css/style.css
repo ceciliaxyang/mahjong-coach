@@ -1447,7 +1447,7 @@ button.tile.nuxt { cursor: pointer; }
 .nux.in-pane .nux-next { width: 100%; }
 
 /* her own lines (not a note: guide, first-visit offer, help): she isn't grown, so the bubble sits on her resting size */
-.bubble.rest { --bubble-lift: calc(6px + (var(--coach-tw) * (1.5 + var(--depth)) + 1px) - 10px); translate: calc(-1 * var(--coach-nudge) - 6px) var(--ride, 0px); }
+.bubble.rest { --bubble-lift: calc(6px + (var(--coach-tw) * (1.5 + var(--depth)) + 1px) + 16px);   /* (clear of her tilted tile) */ translate: calc(-1 * var(--coach-nudge) - 6px) var(--ride, 0px); }
 
 /* the dice step: the coach in her corner can be tapped, and her bubble (her first-visit offer) shows */
 body.dealing.dice-seated .coach { pointer-events: auto; }
