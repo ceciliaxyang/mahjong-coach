@@ -134,8 +134,9 @@ function say(text) {
 /* The row of tiles: flat, or in groups with a line under each (finished set green, pair gold, near-set dotted). */
 function board(step, groups, picked = new Set()) {
   const el = $q(".nux-board");
-  const tile = (i) => `<span class="nux-t${picked.has(i) ? " picked" : ""}" data-i="${i}">${step.tiles[i] == null ? `<i class="nux-slot"></i>`
-    : tileHtml(step.tiles[i], { size: "nuxt", button: !!(step.find || step.throwAway), title: true })}</span>`;
+  // (an outline is keyed by its place, data-s, so it stays put from step to step; a tile by its index, data-i)
+  const tile = (i) => step.tiles[i] == null ? `<span class="nux-t" data-s="${i}"><i class="nux-slot"></i></span>`
+    : `<span class="nux-t${picked.has(i) ? " picked" : ""}" data-i="${i}">${tileHtml(step.tiles[i], { size: "nuxt", button: !!(step.find || step.throwAway), title: true })}</span>`;
   el.style.setProperty("--n", step.tiles.length);
   el.innerHTML = groups
     ? groups.map((g) => `<span class="nux-g ${g.type}">${g.is.map(tile).join("")}</span>`).join("")
@@ -147,23 +148,27 @@ function board(step, groups, picked = new Set()) {
 function slotBoard(step, placed, picked = new Set()) {
   const el = $q(".nux-board"), used = new Set(placed.flat());
   const tile = (i) => `<span class="nux-t${picked.has(i) ? " picked" : ""}" data-i="${i}">${tileHtml(step.tiles[i], { size: "nuxt", button: true, title: true })}</span>`;
-  const blank = `<span class="nux-t"><i class="nux-slot"></i></span>`;
+  const blank = (s) => `<span class="nux-t" data-s="${s}"><i class="nux-slot"></i></span>`;
   el.style.setProperty("--n", step.tiles.length);
   el.classList.add("slotted");
   el.innerHTML = `<div class="nux-row">${[3, 3, 3, 3, 2].map((k, g) => (placed[g]
     ? `<span class="nux-g ${k === 2 ? "pair" : "set"}">${placed[g].map(tile).join("")}</span>`
-    : `<span class="nux-g">${blank.repeat(k)}</span>`)).join("")}</div>
+    : `<span class="nux-g">${Array.from({ length: k }, (_, j) => blank(g * 3 + j)).join("")}</span>`)).join("")}</div>
     <div class="nux-row nux-hand"><span class="nux-g">${step.tiles.map((_, i) => i).filter((i) => !used.has(i)).map(tile).join("")}</span></div>`;
 }
 
 /* Re-lays the board, the tiles gliding from where they were to where they go. */
 function relay(step, groups, picked) { flip(() => board(step, groups, picked)); }
+// (tiles and outlines on both sides glide; new ones fade in, one after another)
+const key = (t) => (t.dataset.i != null ? `i${t.dataset.i}` : `s${t.dataset.s}`);
 function flip(render) {
-  const before = new Map([...host.querySelectorAll(".nux-t[data-i]")].map((t) => [t.dataset.i, t.getBoundingClientRect()]));
+  const before = new Map([...host.querySelectorAll(".nux-t[data-i], .nux-t[data-s]")].map((t) => [key(t), t.getBoundingClientRect()]));
   render();
-  host.querySelectorAll(".nux-t[data-i]").forEach((t) => {
-    const a = before.get(t.dataset.i), b = t.getBoundingClientRect();
-    if (!a) return;
+  let k = 0;
+  host.querySelectorAll(".nux-t[data-i], .nux-t[data-s]").forEach((t) => {
+    const a = before.get(key(t)), b = t.getBoundingClientRect();
+    if (!a) return t.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
+      { duration: 300, delay: 120 + k++ * 30, easing: "ease-out", fill: "backwards" });
     t.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)" });
   });
 }
@@ -182,10 +187,11 @@ function show(n) {
   next.classList.remove("nux-wait");
   next.onclick = () => (last ? finish() : go(n + 1));
   $q(".nux-board").onclick = null;
-  $q(".nux-board").classList.remove("slotted");
-  if (step.slots) slotBoard(step, step.slots); else board(step, step.groups);
-  host.querySelectorAll(".nux-t").forEach((t, i) => t.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
-    { duration: 300, delay: 120 + i * 30, easing: "ease-out", fill: "backwards" }));
+  // the outlines and tiles stay from the step before, gliding to where this step has them
+  flip(() => {
+    $q(".nux-board").classList.remove("slotted");
+    if (step.slots) slotBoard(step, step.slots); else board(step, step.groups);
+  });
   const wrong = (t, hint = step.hint) => {
     t.animate([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], { duration: 320 });
     setTask(hint, true);
