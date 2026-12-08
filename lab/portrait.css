@@ -77,7 +77,9 @@ html.pm.pm2 .felt > .me-plate { position: absolute; top: var(--cmp-top, 60px); l
 html.pm.pm2 .felt > .bar, html.pm.pm2 .felt > .bar.compact { position: absolute; left: 0; right: 0; top: calc(var(--cmp-top, 60px) + 102px + 29px);
   justify-content: flex-start; gap: 0; margin: 0; }
 /* the coach just above the right end of your hand */
-html.pm.pm2 body:not(.landing) .coach { bottom: calc(var(--sheet-h, 179px) - 8px) !important; right: 10px !important; }
-html.pm.pm2 body:not(.landing) .bubble { bottom: calc(var(--sheet-h, 179px) + 50px) !important; }
+html.pm.pm2 body:not(.landing) .coach { bottom: calc(var(--coach-b, var(--sheet-h, 179px)) - 8px) !important; right: 10px !important; }
+html.pm.pm2 body:not(.landing) .bubble { bottom: calc(var(--coach-b, var(--sheet-h, 179px)) + 50px) !important; }
 /* the dice step's instructions in the same spot as every other step's (the phone layout pads them down 75px) */
 html.pm.pm2 body #bar.dice-bar, html.pm.pm2 body #bar.dice-bar.dice-first { padding: 0; }
+/* the bottom button, greyed while there's nothing to press */
+html.pm.pm2 .bar .act-right .btn.pm-cta-off { background: rgba(223, 220, 214, .6); color: color-mix(in srgb, var(--text) 38%, transparent); opacity: 1; cursor: default; transform: none; }
