@@ -102,6 +102,12 @@
       sw.innerHTML = '<button type="button" data-v="table">Compass: table</button><button type="button" data-v="top">top</button>';
       sw.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setCompass(b.dataset.v); });
       document.body.append(sw); setCompass(pick);
+      // (compass at the top: New game as a + circle, matching Undo and Settings; the words stay for the other layout)
+      const nb = document.getElementById("newBtn");
+      if (nb && !nb.querySelector(".pm-plus")) {
+        nb.setAttribute("aria-label", nb.textContent.trim());
+        nb.innerHTML = '<span class="pm-label">' + nb.innerHTML + '</span><svg class="pm-plus" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+      }
       const bar = document.getElementById("bar");
       if (bar) new MutationObserver(fillCta).observe(bar, { childList: true });
       const hand = document.getElementById("hand");
