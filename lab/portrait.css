@@ -70,3 +70,8 @@ html.pm.pm2 .coach { bottom: calc(var(--sheet-h, 179px) + 69px) !important; righ
 html.pm.pm2 .bubble { bottom: calc(var(--sheet-h, 179px) + 140px) !important; }
 /* the table (and so the move's buttons drawn down in the sheet) in front of the sheet; the table itself ends above it */
 html.pm.pm2 .table { z-index: 22; }
+/* Layout 2 has no sheet: your hand and the move's buttons sit straight on the table, no white panel or grabber */
+html.pm.pm2 .sheet { background: none !important; box-shadow: none !important; border-radius: 0; }
+html.pm.pm2 .sheet::before { display: none; }
+html.pm.pm2 .sheet-grab { display: none; }
+html.pm.pm2 .sheet { padding-top: 12px; }
