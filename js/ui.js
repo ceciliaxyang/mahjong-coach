@@ -245,7 +245,7 @@ setInterval(() => {
   const claim = G.claimPendingFor(state, 0) && !state.claim.options[0].none;
   const key = myTurn() || claim ? `${state.handNo}:${state.wall.length}:${state.phase}:${state.players[0].hand.length}` : "";
   if (key !== moveKey) { moveKey = key; moveStart = Date.now(); }
-  if (!key || key === stuckSaid || dealing || AUTO || handDown || pane.open || !$("settings").hidden || !$("bubble").hidden) return;
+  if (!key || key === stuckSaid || dealing || AUTO || practice || handDown || pane.open || !$("settings").hidden || !$("bubble").hidden) return;
   if (document.visibilityState !== "visible" || !document.hasFocus()) return;
   if (Date.now() - Math.max(lastInput, moveStart) < STUCK_MS) return;
   stuckSaid = key;
@@ -1468,7 +1468,7 @@ function renderPane() {
 /* The walkthrough (js/learn.js). Finishing it turns Extra help on. `midGame`: from her sheet, back to the game after. */
 // (loaded ahead, when it may be wanted, so a tap opens it at once: Safari's Back only counts history steps a tap made)
 let tourModule = null;
-const loadTour = () => (tourModule ||= import("./learn.js?v=11"));
+const loadTour = () => (tourModule ||= import("./learn.js?v=12"));
 // `inPane`: inside her panel (her first-visit offer; ?start=offer-page: its own screen, as from Settings)
 async function runTour(midGame = false, inPane = false) {
   offerOpen = false;

@@ -81,7 +81,7 @@ export function walkthrough(opts = {}) {
         <button type="button" class="nux-skip">Skip</button>
         <button type="button" class="icon-btn nux-x" aria-label="Close"><svg width="14" height="14" viewBox="0 0 18 18" fill="none"><path d="M1.5 1.5L16.5 16.5M16.5 1.5L1.5 16.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
       <div class="nux-main">
-        <div class="nux-say"><span class="nux-coach">${coachTileHtml()}</span><p class="nux-bubble" aria-live="polite"></p></div>
+        <div class="nux-say"><span class="nux-coach">${coachTileHtml()}</span><div class="nux-msgs" aria-live="polite"></div></div>
         <div class="nux-play"><p class="nux-task"></p><div class="nux-pond"></div><div class="nux-board"></div></div>
       </div>
       <div class="nux-foot"><button type="button" class="btn nux-next"></button></div>`;
@@ -125,10 +125,19 @@ function finish(how = "done") {
 
 const $q = (s) => host.querySelector(s);
 
-function say(text) {
-  const b = $q(".nux-bubble");
+/* Her lines, stacked like messages: a step starts with a fresh one (`fresh`); within a step each new line goes
+   under the ones before, which scroll up out of view once the space is full (its height is fixed, so the tiles
+   below never move). */
+function say(text, fresh = false) {
+  const box = $q(".nux-msgs");
+  if (fresh) box.textContent = "";
+  const b = document.createElement("p");
+  b.className = "nux-bubble";
   b.textContent = text;
+  box.append(b);
   b.animate([{ opacity: 0, transform: "scale(.92) translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.3, 1.4, .5, 1)" });
+  box.scrollTo({ top: box.scrollHeight, behavior: fresh ? "auto" : "smooth" });
+  box.classList.toggle("more", box.scrollHeight > box.clientHeight + 1);
 }
 
 /* The row of tiles: flat, or in groups with a line under each (finished set green, pair gold, near-set dotted). */
@@ -173,12 +182,14 @@ function flip(render) {
   });
 }
 
+let showing = 0;   // (bumped on each step shown: a delayed move from a step you've left is dropped)
 function show(n) {
   if (!host) return;
+  const id = ++showing, here = () => host && showing === id;
   const step = STEPS[n];
   const last = n + 1 === STEPS.length;
   host.querySelectorAll(".nux-dots i").forEach((d, i) => d.classList.toggle("on", i <= n));
-  say(step.say ?? step.parts[0].say);
+  say(step.say ?? step.parts[0].say, true);
   const task = $q(".nux-task"), next = $q(".nux-next"), pond = $q(".nux-pond");
   const setTask = (t, nope = false) => { task.textContent = t || ""; task.classList.toggle("nope", nope); };
   setTask("");
@@ -198,7 +209,7 @@ function show(n) {
   };
 
   // the outlines slide apart into their sets and pair, a moment after they show
-  if (step.sortTo) setTimeout(() => host && relay(step, step.sortTo), 1200);
+  if (step.sortTo) setTimeout(() => here() && relay(step, step.sortTo), 1200);
 
   // tap a tile of a group to pick the whole group; a wrong one shakes and she gives a hint; once all are found, they settle
   // tap a tile of a group to pick the whole group, which lifts, then moves up into the next empty outline; a wrong
@@ -220,14 +231,14 @@ function show(n) {
       setTask(part().task);
       placed.push(part().find[g].is);
       const now = [...placed];
-      setTimeout(() => host && flip(() => slotBoard(step, now)), 450);
+      setTimeout(() => here() && flip(() => slotBoard(step, now)), 450);
       if (found.size < part().find.length) return;
       found = new Set();
       p++;
       setTask("");
-      if (p < step.parts.length) { setTimeout(() => { if (host) { say(part().say); setTask(part().task); } }, 1000); return; }
+      if (p < step.parts.length) { setTimeout(() => { if (here()) { say(part().say); setTask(part().task); } }, 1000); return; }
       $q(".nux-board").onclick = null;
-      setTimeout(() => host && next.classList.remove("nux-wait"), 900);
+      setTimeout(() => here() && next.classList.remove("nux-wait"), 900);
     };
   }
 
