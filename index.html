@@ -41,7 +41,7 @@
   "rapier": "./js/lib/rapier.es.js"
 } }
 </script>
-<link rel="stylesheet" href="css/style.css?v=105">
+<link rel="stylesheet" href="css/style.css?v=106">
 </head>
 <body>
 <script>
@@ -65,7 +65,7 @@
       <div class="center">
         <section class="seat seat-top" data-p="2"></section>
         <div class="felt">
-          <p class="practice-tag" id="practiceTag" hidden>Practice mode</p>
+          <div class="practice-tag" id="practiceTag" hidden><span>Practice mode</span><button type="button" class="practice-exit" aria-label="Exit practice mode and start a new game"><svg width="10" height="10" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2 2L16 16M16 2L2 16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
           <div class="discards" id="discards" aria-label="Discards"></div>
           <hr class="felt-div">
           <div class="bar" id="bar"></div>
@@ -189,6 +189,6 @@
     <div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div>
   </div>
 
-  <script type="module" src="js/ui.js?v=74"></script>   <!-- (bump with each ui.js change, so phones get it at once) -->
+  <script type="module" src="js/ui.js?v=75"></script>   <!-- (bump with each ui.js change, so phones get it at once) -->
 </body>
 </html>

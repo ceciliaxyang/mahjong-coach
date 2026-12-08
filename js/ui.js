@@ -763,7 +763,7 @@ window.addEventListener("resize", () => fitLayout());
 window.addEventListener("scroll", () => markPlateOverTiles(), { passive: true });
 
 function render() {
-  if (practice && (state.handNo !== practice.hand || state.phase === "over")) practice = null;
+  if (practice && state.handNo !== practice.hand) practice = null;   // (it stays through the win, until a new game starts)
   $("practiceTag").hidden = !practice;
   if (state.phase === "over" && state.result && state.result !== heldResult) {
     heldResult = state.result;
@@ -1576,6 +1576,9 @@ function practiceNo(id, el) {
   return true;
 }
 
+// (the X on the Practice mode label: out of practice, into a real game)
+document.querySelector(".practice-exit").addEventListener("click", () => newGame());
+
 $("hand").addEventListener("click", (e) => {
   const b = e.target.closest(".tile");
   if (dragJustEnded) return;
@@ -1942,6 +1945,7 @@ async function dismissPane() {
 }
 
 async function startNextHand() {
+  practice = null;
   if (dealing) return;
   dealing = true;
   await dismissPane();
@@ -2111,6 +2115,7 @@ function diceHooks() {
 
 /* A new game plays the shuffle-and-deal transition first (see deal-anim.js); the bots wait until it's done. */
 async function newGame() {
+  practice = null;   // (practice mode ends here: Start new game)
   // after the dice are rolled (New game shows then): back to "Roll the dice", the same tiles, no new deal
   if (dealing) { cancelDice(); return; }
   dealing = true;
