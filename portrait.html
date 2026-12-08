@@ -33,6 +33,24 @@
         const most = Math.max(2, document.querySelectorAll("#hand .tile").length);
         const w = Math.min(44, Math.floor(((innerWidth - 16 - (most - 1) * 2) / most) * 10) / 10);
         document.documentElement.style.setProperty("--hand-w", w + "px");
+        // The compass's spot: the group (compass 102 + 29 + two lines 44 + 16 + tile in play 84 = 275) centred on the side
+        // columns, or a little lower if that leaves no room for one row of full-size discards above it (24px tiles, 46 tall,
+        // + 12). Worked out once per screen size, so called sets lengthening a column never move it.
+        const size = innerWidth + "x" + innerHeight, L = document.querySelectorAll(".seat-left .tile");
+        if (window.__cmpSize !== size && L.length) {
+          const mid = (L[0].getBoundingClientRect().top + L[L.length - 1].getBoundingClientRect().bottom) / 2;
+          window.__cmpTop = Math.max(58, Math.round(mid - 275 / 2 - felt.getBoundingClientRect().top));
+          window.__cmpSize = size;
+          document.documentElement.style.setProperty("--cmp-top", window.__cmpTop + "px");
+        }
+        // the discards: as big as fits above the compass (24px down to 12px)
+        const pool = document.getElementById("discards"), key = pool.children.length + "/" + window.__cmpTop + "/" + size;
+        if (window.__cmpTop != null && pool.dataset.fit !== key) {
+          pool.dataset.fit = key;
+          const limit = felt.getBoundingClientRect().top + window.__cmpTop - 8;
+          pool.style.transition = "none";
+          for (let dw = 24; dw >= 12; dw--) { pool.style.setProperty("--dw", dw + "px"); if (pool.getBoundingClientRect().bottom <= limit) break; }
+        }
       } else document.documentElement.style.removeProperty("--hand-w");
       document.documentElement.style.setProperty("--sheet-h", sheet.offsetHeight + "px");
     }

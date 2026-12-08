@@ -58,16 +58,10 @@ html.pm.pm2 .fab #newBtn { order: 0; }
 html.pm.pm2 .fab > :not(#newBtn):not(.settings-wrap) { order: 1; margin-left: auto; }  /* Undo sits next to Settings, clear of the layout switch */
 html.pm.pm2 .fab .settings-wrap { order: 2; }
 html.pm.pm2 .fab:not(:has(> :not(#newBtn):not(.settings-wrap):not([hidden]))) .settings-wrap { margin-left: auto; }
-html.pm.pm2 .felt { gap: 29px; }
-html.pm.pm2 .felt > .me-plate { order: 0; margin: auto 0 0; align-self: center; }
-html.pm.pm2 .felt .bar, html.pm.pm2 .felt .bar.compact { flex: 0 0 auto; margin-bottom: auto; gap: 0; }
-html.pm.pm2 .discards { order: -1; }
 /* the move's buttons sit at the bottom of the sheet, full width (they stay in the move's box, just drawn down here) */
 html.pm.pm2 .bar .act-right { position: fixed; z-index: 21; left: 19px; right: 19px; bottom: calc(env(safe-area-inset-bottom) + 20px); display: flex; gap: 8px; }
 html.pm.pm2 .bar .act-right .btn { flex: 1; height: 40px; }
 html.pm.pm2 .sheet { padding: 36px 0 calc(env(safe-area-inset-bottom) + 20px + 40px + 22px); }
-html.pm.pm2 .coach { bottom: calc(var(--sheet-h, 179px) + 69px) !important; right: 26px !important; }
-html.pm.pm2 .bubble { bottom: calc(var(--sheet-h, 179px) + 140px) !important; }
 /* the table (and so the move's buttons drawn down in the sheet) in front of the sheet; the table itself ends above it */
 html.pm.pm2 .table { z-index: 22; }
 /* Layout 2 has no sheet: your hand and the move's buttons sit straight on the table, no white panel or grabber */
@@ -77,17 +71,19 @@ html.pm.pm2 .sheet-grab { display: none; }
 html.pm.pm2 .sheet { padding-top: 12px; }
 /* Layout 2: every opponent's tiles one size, the biggest at which the top player's 13 fit across the screen */
 html.pm.pm2 { --opp-side: var(--opp-top); }
-/* Layout 2: the compass and the move centred on the side players' columns. The table ends where those columns end,
-   so the middle spans exactly their height; the discards take the top and an equal empty row at the bottom keeps the
-   compass and the move in the middle (until the discards need more than their half). */
 html.pm.pm2 .table { height: auto; }
-html.pm.pm2 .felt { display: grid; grid-template-rows: 1fr auto auto 1fr; gap: 29px; }
-html.pm.pm2 .felt > .discards { grid-row: 1; align-self: start; }
-html.pm.pm2 .felt > .me-plate { grid-row: 2; margin: 0; justify-self: center; }
-html.pm.pm2 .felt > .bar, html.pm.pm2 .felt > .bar.compact { grid-row: 3; margin: 0; }
 html.pm.pm2 .felt > .felt-div { display: none; }
-html.pm.pm2 .felt { gap: 0; }
-html.pm.pm2 .felt > .bar, html.pm.pm2 .felt > .bar.compact { margin-top: 29px; }
-/* the middle starts 9px below the columns' first tile and runs 10px past their last (its edge): even it up */
-html.pm.pm2 .felt { padding-bottom: 19px; }
 html.pm.pm2 #hand { gap: 2px; }
+
+/* Layout 2: the compass and the instructions stay put. The compass sits where the whole group (compass, two lines
+   of instructions, the tile in play) is centred on the side players' columns (--cmp-top, worked out in portrait.html);
+   the instructions start a fixed 29px under it and the tile in play under them, so a shorter line, no tile in play or
+   more discards never move them. The discards shrink to stay above the compass. */
+html.pm.pm2 .felt { position: relative; display: block; }
+html.pm.pm2 .felt > .felt-div { display: none; }
+html.pm.pm2 .felt > .me-plate { position: absolute; top: var(--cmp-top, 60px); left: 50%; transform: translateX(-50%); margin: 0; }
+html.pm.pm2 .felt > .bar, html.pm.pm2 .felt > .bar.compact { position: absolute; left: 0; right: 0; top: calc(var(--cmp-top, 60px) + 102px + 29px);
+  justify-content: flex-start; gap: 0; margin: 0; }
+/* the coach just above the right end of your hand */
+html.pm.pm2 .coach { bottom: calc(var(--sheet-h, 179px) - 8px) !important; right: 10px !important; }
+html.pm.pm2 .bubble { bottom: calc(var(--sheet-h, 179px) + 50px) !important; }
