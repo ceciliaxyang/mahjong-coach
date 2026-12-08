@@ -90,3 +90,4 @@ html.pm.pm2 .felt { gap: 0; }
 html.pm.pm2 .felt > .bar, html.pm.pm2 .felt > .bar.compact { margin-top: 29px; }
 /* the middle starts 9px below the columns' first tile and runs 10px past their last (its edge): even it up */
 html.pm.pm2 .felt { padding-bottom: 19px; }
+html.pm.pm2 #hand { gap: 2px; }
