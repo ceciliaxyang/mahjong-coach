@@ -28,6 +28,12 @@
       const two = document.documentElement.classList.contains("pm2");
       if (plate) { if (two && plate.parentElement !== felt) felt.insertBefore(plate, bar); if (!two && plate.parentElement !== sheet) sheet.insertBefore(plate, me.parentElement === sheet ? me : null); }
       if (me.parentElement !== sheet) sheet.append(me);
+      // Layout 2: your tiles as big as fits one row, 8px from each edge (at most 44px)
+      if (two) {
+        const most = Math.max(2, document.querySelectorAll("#hand .tile").length);
+        const w = Math.min(44, Math.floor(((innerWidth - 16 - (most - 1) * 2) / most) * 10) / 10);
+        document.documentElement.style.setProperty("--hand-w", w + "px");
+      } else document.documentElement.style.removeProperty("--hand-w");
       document.documentElement.style.setProperty("--sheet-h", sheet.offsetHeight + "px");
     }
     document.documentElement.classList.add("pm" + pick);
