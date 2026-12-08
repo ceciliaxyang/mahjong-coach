@@ -267,7 +267,7 @@ function act(action) {
     G.discard(state, 0, action.id);
     moves.push({ type: "discard", ok: !n, away: Coach.distance(state) });
     if (practice && !practice.told) { practice.told = true; setTimeout(() => practiceSay("Now the others do the same: draw a tile, then discard one."), 500); }
-    else if (practice && practice.step === PRACTICE_THROWS.length - 1) setTimeout(() => practiceSay("You're one tile away from winning! Your 2 and 3 Circles need a 1 or a 4 Circles. Now wait for one to show up."), 500);
+    else if (practice && practice.step === PRACTICE_WAIT) setTimeout(() => practiceSay("You're one tile away from winning! Your 2 and 3 Circles need a 1 or a 4 Circles. Now wait for one to show up."), 500);
     else if (practice) { practice.line = null; clearTimeout(bubbleTimer); hideBubble(); }
   }
   else if (action.type === "tsumo") G.tsumo(state, 0);
@@ -768,8 +768,11 @@ window.addEventListener("scroll", () => markPlateOverTiles(), { passive: true })
 function render() {
   if (practice && state.handNo !== practice.hand) practice = null;   // (it stays through the win, until a new game starts)
   $("practiceTag").hidden = !practice;
+  document.body.classList.toggle("in-practice", !!practice);   // (she stays at the table when the practice hand is won)
   if (state.phase === "over" && state.result && state.result !== heldResult) {
     heldResult = state.result;
+    // (practice: she stays, and closes it with her own line, not the one-tile-away one)
+    if (practice && !AUTO) setTimeout(() => practice && practiceSay("You did it! That's a whole hand, start to finish. The next game is for real."), 1200);
     // the coach sums up the hand, once the win (and its confetti) or the result has had its moment
     const r = state.result;
     if (!AUTO) setTimeout(() => {
@@ -1471,7 +1474,7 @@ function renderPane() {
 /* The walkthrough (js/learn.js). Finishing it turns Extra help on. `midGame`: from her sheet, back to the game after. */
 // (loaded ahead, when it may be wanted, so a tap opens it at once: Safari's Back only counts history steps a tap made)
 let tourModule = null;
-const loadTour = () => (tourModule ||= import("./learn.js?v=16"));
+const loadTour = () => (tourModule ||= import("./learn.js?v=18"));
 // `inPane`: inside her panel (her first-visit offer; ?start=offer-page: its own screen, as from Settings)
 async function runTour(midGame = false, inPane = false) {
   offerOpen = false;
@@ -2012,10 +2015,11 @@ let diceSkip = null;   // (set while Roll the dice waits: skips the dice, see ru
 let practice = null;   // { hand, told, step }
 // The practice hand: yours (the 14th is the tile you take as East), and what the others throw, in turn. You throw
 // the lone tiles; Player 2 throws a Red dragon (you peng it), Player 3 a 9 Bamboo (you chow it with your 7 and 8),
-// and once you're one tile away, Player 1 throws the 4 Circles that wins it.
+// and once you're one tile away, Players 1 and 2 throw tiles you can't use, then Player 3 throws the 4 Circles that wins it.
 const PRACTICE_HAND = [0, 1, 2, 10, 11, 13, 13, 24, 25, 31, 31, 30, 29, 8];
 const PRACTICE_THROWS = [{ p: 1, k: 28 }, { p: 2, k: 31, call: [31, 31] }, { p: 1, k: 27 }, { p: 2, k: 33 },
-  { p: 3, k: 26, call: [24, 25] }, { p: 1, k: 12 }];
+  { p: 3, k: 26, call: [24, 25] }, { p: 1, k: 28 }, { p: 2, k: 32 }, { p: 3, k: 12 }];
+const PRACTICE_WAIT = PRACTICE_THROWS.findIndex((t) => t.k === 26) + 1;   // (your discard after the chow: you're one tile away)
 // (a tile of kind k for player p to throw: from their hand, or swapped in from the wall or another player's)
 function practiceGive(p, k) {
   const pl = state.players[p];

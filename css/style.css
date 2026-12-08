@@ -674,6 +674,7 @@ body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(calc(-3px 
    it comes back with the next game */
 .coach { transition: opacity .3s ease, visibility 0s; }
 body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .3s ease, visibility 0s .3s; }
+body.hand-over.in-practice:not(.has-summary) .coach { opacity: 1; visibility: visible; pointer-events: auto; }   /* (practice: she sees it through) */
 .coach-badge {
   position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--red); color: #fff;
   font-size: 12px; line-height: 22px; font-weight: 600; box-shadow: 0 0 0 2px #fff;
@@ -1412,10 +1413,12 @@ html body .pane-body h3 { font-family: "Instrument Serif", Georgia, serif; font-
 /* the tiles' area keeps the height of its tallest step (outlines above, hand below), its rows from the top */
 .nux-play { --n: 14; --gap: 4px; --nux-w: clamp(20px, calc((min(100vw, 720px) - 40px - 6 * 10px - var(--n) * var(--gap)) / var(--n)), 60px);
   flex: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 18px; width: 100%;
-  height: calc(22px + 18px + 2 * (var(--nux-w) * var(--tile-r) + 24px) + 28px + 16px); }
+  height: calc(22px + 18px + 2 * (var(--nux-w) * (var(--tile-r) + var(--depth)) + 1px + 24px) + 28px + 16px + 36px); }
 .nux-pond:empty { display: none; }
 .nux-task { min-height: 22px; margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; color: var(--text); text-align: center; }
-.nux-task.nope { font-weight: 400; color: #8a5a00; }
+.nux-err { min-height: 22px; margin: -4px 0 0; font-size: 16px; line-height: 22px; color: #8a5a00; text-align: center; }
+.nux-err.show { animation: nux-err .3s ease both; }
+@keyframes nux-err { from { opacity: 0; transform: translateY(-4px); } }
 .nux-pond { min-height: 0; display: flex; justify-content: center; }
 .nux-pond:not(:empty) { margin-bottom: 8px; }
 /* tiles: as big as fits the row (up to 60px; 14 across on a phone) */
@@ -1432,7 +1435,10 @@ html body .pane-body h3 { font-family: "Instrument Serif", Georgia, serif; font-
 .nux-g.part::after { height: 0; border-top: 3px dotted #9a958c; border-radius: 0; }
 .nux-g.rest { opacity: .45; transition: opacity .4s ease; }
 .nux-t { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.nux-slot { display: block; width: var(--nux-w); height: calc(var(--nux-w) * var(--tile-r)); border: 1.5px dashed #9a958c; border-radius: calc(var(--nux-w) * .16); }   /* (an empty place in the hand) */
+/* an outline is a whole tile's footprint, face and 3D edge; a tile keeps the same room below for its edge, so the
+   Set / Pair labels sit at one height on every step, empty or filled */
+.nux-t .tile.nuxt { margin-bottom: calc(var(--nux-w) * var(--depth) + 1px); }
+.nux-slot { display: block; width: var(--nux-w); height: calc(var(--nux-w) * (var(--tile-r) + var(--depth)) + 1px); border: 1.5px dashed #9a958c; border-radius: calc(var(--nux-w) * .16); }   /* (an empty place in the hand) */
 .nux-t small { font-size: 12px; line-height: 14px; color: #6c6c6c; }
 .nux-t .tile { transition: translate .2s ease; }
 button.tile.nuxt { cursor: pointer; }
@@ -1478,21 +1484,24 @@ body.dealing.dice-seated .coach { pointer-events: auto; }
 body.dealing.dice-seated .bubble { opacity: 1; pointer-events: auto; }
 
 
-/* Practice mode (the hand after the walkthrough): a label at the top of the table, in the coach's green, that
-   breathes gently (a soft ring pulsing out from it) so it's clear this hand is practice */
-.practice-tag { position: relative; align-self: center; display: inline-flex; align-items: center; gap: 8px; margin: 0; white-space: nowrap;
-  padding: 5px 5px 5px 14px; border-radius: 999px; background: #114e38; color: #fff;
-  font-size: 15px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; line-height: 20px;
-  box-shadow: 0 6px 18px rgba(17, 78, 56, .28); animation: practice-in .5s cubic-bezier(.3, 1.4, .5, 1) both, practice-breathe 2.6s ease-in-out .5s infinite; }
+/* Practice mode (the hand after the walkthrough): a banner across the whole top of the window, in the coach's green,
+   above the table (all three other players move down under it); a soft light sweeps across it now and then, so it's
+   clear this hand is practice */
+.practice-tag { position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 10px; overflow: hidden;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: #114e38; color: #fff; white-space: nowrap;
+  font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; line-height: 20px;
+  animation: practice-in .45s cubic-bezier(.3, 0, .2, 1) both; }
 .practice-tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #7fe0a8; animation: practice-dot 1.3s ease-in-out infinite alternate; }
+.practice-tag::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, .14) 50%, transparent 65%); background-size: 250% 100%;
+  animation: practice-sweep 4.5s ease-in-out 1s infinite; }
 .practice-tag[hidden] { display: none; }
-/* its way out: a white button inside the pill (ends practice and starts a real game) */
-.practice-exit { margin-left: 6px; padding: 5px 12px; border: 0; border-radius: 999px; background: #fff; color: #114e38;
+/* its way out: a white button in the banner (ends practice and starts a real game) */
+.practice-exit { position: relative; z-index: 1; margin-left: 6px; padding: 4px 12px; border: 0; border-radius: 999px; background: #fff; color: #114e38;
   font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; cursor: pointer; transition: background .2s ease; }
 .practice-exit:hover { background: #e6f2ec; }
 .practice-exit:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-@keyframes practice-in { from { opacity: 0; transform: translateY(-6px) scale(.9); } }
-@keyframes practice-breathe { 0%, 100% { box-shadow: 0 6px 18px rgba(17, 78, 56, .28), 0 0 0 0 rgba(17, 78, 56, .35); }
-  60% { box-shadow: 0 6px 18px rgba(17, 78, 56, .28), 0 0 0 10px rgba(17, 78, 56, 0); } }
+@keyframes practice-in { from { transform: translateY(-100%); } }
+@keyframes practice-sweep { 0% { background-position: 150% 0; } 60%, 100% { background-position: -100% 0; } }
 @keyframes practice-dot { from { opacity: .45; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .practice-tag, .practice-tag::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .practice-tag, .practice-tag::before, .practice-tag::after { animation: none; } }

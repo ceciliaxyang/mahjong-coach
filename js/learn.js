@@ -62,6 +62,7 @@ const STEPS = [
 ];
 
 let host, resolveAll, midGame = false;
+let lastPlaced = null;   // (the order you made your sets in, so the last step keeps them where you put them)
 let depth = 0;   // the browser history entries it has added (one per step), so Back steps back through it
 
 /* Shows the walkthrough; resolves "done" when it's finished, "skip" when skipped, "back" when the browser's Back
@@ -81,7 +82,7 @@ export function walkthrough(opts = {}) {
         <button type="button" class="icon-btn nux-x" aria-label="Close"><svg width="14" height="14" viewBox="0 0 18 18" fill="none"><path d="M1.5 1.5L16.5 16.5M16.5 1.5L1.5 16.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
       <div class="nux-main">
         <div class="nux-say"><span class="nux-coach">${coachTileHtml()}</span><div class="nux-msgs" aria-live="polite"></div></div>
-        <div class="nux-play"><p class="nux-task"></p><div class="nux-pond"></div><div class="nux-board"></div></div>
+        <div class="nux-play"><p class="nux-task"></p><div class="nux-pond"></div><div class="nux-board"></div><p class="nux-err" aria-live="polite"></p></div>
       </div>
       <div class="nux-foot"><button type="button" class="btn nux-next"></button></div>`;
     // `mount`: inside the coach's panel instead of a screen of its own (her panel shows her, so the coach here goes)
@@ -170,13 +171,13 @@ function slotBoard(step, placed, picked = new Set()) {
 function relay(step, groups, picked) { flip(() => board(step, groups, picked)); }
 // (tiles and outlines on both sides glide; new ones fade in, one after another)
 const key = (t) => (t.dataset.i != null ? `i${t.dataset.i}` : `s${t.dataset.s}`);
-function flip(render) {
+function flip(render, enter = null) {
   const before = new Map([...host.querySelectorAll(".nux-t[data-i], .nux-t[data-s]")].map((t) => [key(t), t.getBoundingClientRect()]));
   render();
   let k = 0;
   host.querySelectorAll(".nux-t[data-i], .nux-t[data-s]").forEach((t) => {
     const a = before.get(key(t)), b = t.getBoundingClientRect();
-    if (!a) return t.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
+    if (!a) return enter ? enter(t, k++) : t.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
       { duration: 300, delay: 120 + k++ * 30, easing: "ease-out", fill: "backwards" });
     t.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)" });
   });
@@ -191,7 +192,12 @@ function show(n) {
   host.querySelectorAll(".nux-dots i").forEach((d, i) => d.classList.toggle("on", i <= n));
   say(step.say ?? step.parts[0].say, true);
   const task = $q(".nux-task"), next = $q(".nux-next"), pond = $q(".nux-pond");
-  const setTask = (t, nope = false) => { task.textContent = t || ""; task.classList.toggle("nope", nope); };
+  // a wrong tap's hint goes under the tiles; the task above them stays
+  const err = $q(".nux-err");
+  const setTask = (t, nope = false) => {
+    if (nope) { err.textContent = t || ""; err.classList.remove("show"); void err.offsetWidth; err.classList.add("show"); return; }
+    task.textContent = t || ""; err.textContent = ""; err.classList.remove("show");
+  };
   setTask("");
   pond.innerHTML = "";
   next.textContent = step.next || "Continue";
@@ -199,10 +205,15 @@ function show(n) {
   next.onclick = () => (last ? finish() : go(n + 1));
   $q(".nux-board").onclick = null;
   // the outlines and tiles stay from the step before, gliding to where this step has them
+  // (the goal's outlines come in one by one, left to right, each dropping into place with a little bounce)
+  const dealIn = step.then && step.sortTo
+    ? (t, k) => t.animate([{ opacity: 0, transform: "translateY(-18px) scale(.8)" }, { opacity: 1, transform: "none" }],
+      { duration: 460, delay: 250 + k * 80, easing: "cubic-bezier(.3, 1.45, .5, 1)", fill: "backwards" })
+    : null;
   flip(() => {
     $q(".nux-board").classList.remove("slotted");
-    if (step.slots) slotBoard(step, step.slots); else board(step, step.groups);
-  });
+    if (step.slots) slotBoard(step, step.slots.length && lastPlaced?.length === step.slots.length ? lastPlaced : step.slots); else board(step, step.groups);
+  }, dealIn);
   const wrong = (t, hint = step.hint) => {
     t.animate([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], { duration: 320 });
     setTask(hint, true);
@@ -211,10 +222,10 @@ function show(n) {
   // her second line, then the outlines slide apart into their sets and pair (Continue once both are in)
   if (step.then) {
     next.classList.add("nux-wait");
-    setTimeout(() => here() && say(step.then), 1800);
-    setTimeout(() => here() && next.classList.remove("nux-wait"), 2800);
+    setTimeout(() => here() && say(step.then), 2100);
+    setTimeout(() => here() && next.classList.remove("nux-wait"), 3300);
   }
-  if (step.sortTo) setTimeout(() => here() && relay(step, step.sortTo), step.then ? 2200 : 1200);
+  if (step.sortTo) setTimeout(() => here() && relay(step, step.sortTo), step.then ? 2500 : 1200);
 
   // tap a tile of a group to pick the whole group; a wrong one shakes and she gives a hint; once all are found, they settle
   // tap a tile of a group to pick the whole group, which lifts, then moves up into the next empty outline; a wrong
@@ -235,6 +246,7 @@ function show(n) {
       part().find[g].is.forEach((j) => host.querySelector(`.nux-t[data-i="${j}"]`)?.classList.add("picked"));
       setTask(part().task);
       placed.push(part().find[g].is);
+      lastPlaced = [...placed];
       const now = [...placed];
       setTimeout(() => here() && flip(() => slotBoard(step, now)), 450);
       if (found.size < part().find.length) return;
