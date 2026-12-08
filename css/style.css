@@ -1062,6 +1062,8 @@ body.dealing.coach-here .coach { opacity: 1; transition: bottom .35s var(--ease)
 /* after the deal: the buttons and labels fade back in, last */
 body.undealing :is(.fab, .coach, .who, #bar > *, .me-plate, .sheet-grab, .dcount, .sheet-div) { transition: opacity .4s ease; }
 body.dealing-hide #table .tile, body.dealing-hide #sheet .tile { visibility: hidden; }
+/* your tiles don't answer taps until the game starts (the deal, the dice) */
+body.dealing #hand, body.dealing #meExposed { pointer-events: none; }
 body.dealing-hide.table-ready #table .tile { visibility: visible; }  /* phones: opponents' tiles are in place before the sheet rises */
 /* the white box steps aside, and on desktop the line between the prompt and your tiles fades out with it */
 body.dealing .bar { background: transparent; box-shadow: none; transition: background .25s ease, box-shadow .25s ease; }
