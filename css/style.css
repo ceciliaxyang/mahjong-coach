@@ -1368,17 +1368,6 @@ html body .pane-body h3 { font-family: "Instrument Serif", Georgia, serif; font-
   body.hand-over::after { opacity: 1; visibility: visible; transition: opacity .4s ease; }
 }
 
-/* ("Learn to play", ?start=learn-inline) in the coach's sheet, a line under each group of your hand: green a finished
-   set, gold your pair, dotted still short of tiles; a small key under them says which is which */
-.foot-shape.lined { row-gap: 18px; padding-bottom: 4px; }
-.foot-shape.lined .fs-tiles { position: relative; }
-.foot-shape.lined .fs-tiles::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: -9px; height: 3px; border-radius: 2px; }
-.foot-shape.lined .set::after, .fs-key .set::before { background: #2f7d57; }
-.foot-shape.lined .pair::after, .fs-key .pair::before { background: #c79a2e; }
-.foot-shape.lined .part::after, .fs-key .part::before { height: 0; border-top: 3px dotted #9a958c; border-radius: 0; background: none; }
-.pane-body .pane-foot .fs-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; line-height: 16px; }
-.fs-key span { display: inline-flex; align-items: center; gap: 6px; }
-.fs-key span::before { content: ""; width: 16px; height: 3px; border-radius: 2px; }
 
 /* ("Learn to play", ?start=learn: js/learn.js) the walkthrough before the first game: its own screen on the page's
    beige, the coach and her bubble at the top, the tiles for this step in the middle, one button at the bottom */

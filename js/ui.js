@@ -215,9 +215,7 @@ function guideStep() {
   else if (myTurn() && guide.turns >= 3 && tell("done", Coach.say("That's all you need to begin. I'll stay close and help when I can.", "That's all you need. Go on, play! I'll tell you if you go wrong."))) guide = null;
 }
 
-/* ("Learn to play", preview only) After the walkthrough the game plays as usual: her sheet underlines your groups
-   (green a set, gold the pair, dotted still short). ?start=learn-inline: the same, without the walkthrough. */
-const learnOn = () => PREVIEW && (prefs.extraHelp ?? START === "learn-inline");   // (prefs.extraHelp: set by finishing the walkthrough)
+/* ("Learn to play", preview only) After the walkthrough the game plays as usual. */
 
 /* After the walkthrough, one line from her: tap her for help (said once the table is showing). */
 let helpLinePending = false;
@@ -1410,17 +1408,13 @@ function renderPane() {
     if (over && (!state.result || (state.result.type !== "draw" && state.result.winner === 0))) return "";
     const groups = Coach.awayShape(state, skip);
     let gap = 0;
-    // (learn) a line under each group: green a finished set, gold the pair, dotted still short of tiles
-    const kind = (g) => (!g.done ? "part" : g.tiles.length === 2 ? "pair" : "set");
-    const lined = learnOn();
-    const shape = groups ? `<div class="foot-shape${lined ? " lined" : ""}" aria-hidden="true">${groups.map((g) => `<span class="fs-tiles${lined ? ` ${kind(g)}` : ""}">${
+    const shape = groups ? `<div class="foot-shape" aria-hidden="true">${groups.map((g) => `<span class="fs-tiles">${
       g.tiles.map((k) => (k === null ? `<span class="tile fs empty"><span>${++gap}</span></span>` : tileHtml(k, { size: "fs", title: false }))).join("")}</span>`).join("")}</div>` : "";
     let line = over ? Coach.awayNote(state).replace(/^You're /, "You ended ") : Coach.awayNote(state);
     // at the end of a hand, if you were closer at some point, say how close (Coach Copy v12)
     const best = over && moves.length ? Math.min(...moves.map((m) => m.away)) : null;
     if (best !== null && best >= 0 && best < Coach.distance(state)) line += ` The closest you got during this game was ${best + 1} tile${best === 0 ? "" : "s"} away.`;
-    const key = lined && groups ? `<p class="fs-key"><span class="set">A set</span><span class="pair">Your pair</span><span class="part">Needs tiles</span></p>` : "";
-    return `<div class="pane-foot"><p>${line}</p>${shape}${key}</div>`;
+    return `<div class="pane-foot"><p>${line}</p>${shape}</div>`;
   };
   if (pane.view === "note") {
     const n = notes.find((x) => x.id === pane.id);
@@ -1465,7 +1459,6 @@ async function runTour(midGame = false, inPane = false) {
   if (inPane) { pane = { ...pane, open: true, view: "tour", id: null, hint: null }; hideBubble(); render(); }
   const how = await m.walkthrough({ midGame, mount: inPane ? $("paneBody") : null });
   if (inPane && pane.view === "tour") { pane.view = "list"; closePane(); }
-  if (how === "done" && !prefs.extraHelp) { prefs.extraHelp = true; savePrefs(); }
   if (how !== "back") { helpLinePending = true; sayHelpLine(); }
   if (midGame) render();
   return how;
