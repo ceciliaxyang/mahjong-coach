@@ -136,9 +136,13 @@ function say(text, fresh = false) {
   b.textContent = text;
   box.append(b);
   b.animate([{ opacity: 0, transform: "scale(.92) translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.3, 1.4, .5, 1)" });
-  // (the newest scrolls up to where the first one sat; the ones before it go up above it)
-  const first = box.querySelector(".nux-bubble");
-  box.scrollTo({ top: b.offsetTop - first.offsetTop, behavior: fresh ? "auto" : "smooth" });
+  // (the newest scrolls to sit level with her tile, its middle on her middle; the ones before it go up above it.
+  // On phones she's above the lines, so the newest goes where the first one sat)
+  const first = box.querySelector(".nux-bubble"), tile = host.querySelector(".nux-coach .coach-tile");
+  const t = tile?.getBoundingClientRect(), r = box.getBoundingClientRect();
+  const beside = t && t.width && t.right <= r.left + 1;
+  const top = beside ? b.offsetTop + b.offsetHeight / 2 - (t.top + t.height / 2 - r.top) : b.offsetTop - first.offsetTop;
+  box.scrollTo({ top, behavior: fresh ? "auto" : "smooth" });
 }
 
 /* The row of tiles: flat, or in groups with a line under each (finished set green, pair gold, near-set dotted). */

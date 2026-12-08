@@ -1401,8 +1401,9 @@ html body .pane-body h3 { font-family: "Instrument Serif", Georgia, serif; font-
    above it, dimmed, fading out at the top (the space after them lets the newest scroll up to its place) */
 .nux-msgs { --msgs-h: 236px; position: relative; flex: 0 1 auto; width: 100%; height: var(--msgs-h); box-sizing: content-box; display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
   overflow: hidden; padding: 8px 10px 16px; margin: -8px -10px -16px;
-  -webkit-mask-image: linear-gradient(transparent, #000 calc(var(--focus) + 4px)); mask-image: linear-gradient(transparent, #000 calc(var(--focus) + 4px)); }
+  -webkit-mask-image: linear-gradient(transparent, #000 calc(var(--focus) - 12px)); mask-image: linear-gradient(transparent, #000 calc(var(--focus) - 12px)); }
 .nux-msgs::before { content: ""; flex: none; height: calc(var(--focus) - 8px); }
+@media (min-width: 601px) { .nux:not(.in-pane) .nux-msgs::before { height: var(--msgs-h); } }   /* (room above, so a short first line can still sit level with her) */
 .nux-msgs::after { content: ""; flex: none; height: var(--msgs-h); }
 .nux-bubble { transition: opacity .4s ease; }
 .nux-bubble:not(:last-of-type) { opacity: .45; }
