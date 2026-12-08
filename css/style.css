@@ -1003,6 +1003,7 @@ body.hand-over.in-practice:not(.has-summary) .coach { opacity: 1; visibility: vi
 /* New-game transition (deal-anim.js): labels and buttons fade, real tiles hide under flying stand-ins */
 /* the pile sits underneath everything (sheet, buttons); tiles only rise above while they fly to their places */
 .deal-layer { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }   /* (only to look at: a layer still up, like the one for your own tiles during the dice, never takes a tap) */
+.deal-layer :is(button, a, [tabindex]) { pointer-events: auto; }   /* (except the start screen's own buttons: Start new game) */
 .deal-layer.flying { z-index: 2; }   /* tiles in the air: under the table, over the start screen */
 .deal-layer .tile { position: absolute; left: 0; top: 0; margin: 0; --w: 40px; transform-origin: center; will-change: transform; }
 /* Loose tiles lie at all angles, but the light is the same for all of them: each tile's angle (--rot, set by
