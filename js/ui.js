@@ -2077,7 +2077,9 @@ function practiceSay(text, aside = false) {
   if (!practice) return;   // (a line still on its way when practice ended)
   clearTimeout(bubbleTimer);
   if (!aside && practice) practice.line = text;
-  showBubble({ id: "practice", bubble: text }, aside ? 4000 : 1e9);
+  // (one timer only: an aside's own hide timer, left running, would later hide the line after it)
+  showBubble({ id: "practice", bubble: text }, 1e9);
+  clearTimeout(bubbleTimer);
   if (aside) bubbleTimer = setTimeout(() => practice?.line ? practiceSay(practice.line) : hideBubble(), 4000);
 }
 let diceOff = null;   // (stops listening for the last button, if it's still waiting: a new ask replaces it)
