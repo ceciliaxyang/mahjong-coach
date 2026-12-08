@@ -32,8 +32,8 @@ const STEPS = [
     slots: [],
     parts: [
       {
-        say: "The first way to make a set is a run, when you have three numbers in a row in the same suit.",
-        task: "Pick from the hand below to make sets.",
+        say: "The first way to make a set is a run. That's when you have three numbers in a row in the same suit.",
+        task: "Pick the three sets from this hand.",
         find: RUNS,
         hint: "A run is three numbers in a row, all in the same suit.",
       },
@@ -61,6 +61,11 @@ const STEPS = [
   },
 ];
 
+// the progress bar has a segment for each beat: the goal's two lines, each part of the sets step, the last step
+const beatsIn = (s) => (s.parts ? s.parts.length : s.then && s.sortTo ? 2 : 1);
+const BEATS = STEPS.reduce((t, s) => t + beatsIn(s), 0);
+const beatAt = (n) => STEPS.slice(0, n).reduce((t, s) => t + beatsIn(s), 0);
+const progress = (k) => host?.querySelectorAll(".nux-dots").forEach((d) => [...d.children].forEach((x, i) => x.classList.toggle("on", i <= k)));
 let host, resolveAll, midGame = false;
 let lastPlaced = null;   // (the order you made your sets in, so the last step keeps them where you put them)
 let depth = 0;   // the browser history entries it has added (one per step), so Back steps back through it
@@ -77,14 +82,15 @@ export function walkthrough(opts = {}) {
     host.className = "nux";
     host.setAttribute("role", "dialog");
     host.setAttribute("aria-label", "Learn to play");
-    host.innerHTML = `<div class="nux-top"><div class="nux-dots">${STEPS.map(() => "<i></i>").join("")}</div>
+    const dots = `<div class="nux-dots">${"<i></i>".repeat(BEATS)}</div>`;
+    host.innerHTML = `<div class="nux-top"><h2 class="nux-title">Let’s learn the basics</h2>${dots}
         <button type="button" class="nux-skip">Skip</button>
         <button type="button" class="icon-btn nux-x" aria-label="Close"><svg width="14" height="14" viewBox="0 0 18 18" fill="none"><path d="M1.5 1.5L16.5 16.5M16.5 1.5L1.5 16.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
       <div class="nux-main">
         <div class="nux-say"><span class="nux-coach">${coachTileHtml()}</span><div class="nux-msgs" aria-live="polite"></div></div>
         <div class="nux-play"><p class="nux-task"></p><div class="nux-pond"></div><div class="nux-board"></div><p class="nux-err" aria-live="polite"></p></div>
       </div>
-      <div class="nux-foot"><button type="button" class="btn nux-next"></button></div>`;
+      <div class="nux-foot">${dots}<div class="nux-buttons"><button type="button" class="btn nux-next"></button></div></div>`;
     // `mount`: inside the coach's panel instead of a screen of its own (her panel shows her, so the coach here goes)
     host.classList.toggle("in-pane", !!opts.mount);
     (opts.mount || document.body).append(host);
@@ -140,7 +146,7 @@ function say(text, fresh = false) {
   // On phones she's above the lines, so the newest goes where the first one sat)
   const first = box.querySelector(".nux-bubble"), tile = host.querySelector(".nux-coach .coach-tile");
   const t = tile?.getBoundingClientRect(), r = box.getBoundingClientRect();
-  const beside = t && t.width && t.right <= r.left + 1;
+  const beside = t && t.width && (t.right <= r.left + 1 || t.left >= r.right - 1);
   const top = beside ? b.offsetTop + b.offsetHeight / 2 - (t.top + t.height / 2 - r.top) : b.offsetTop - first.offsetTop;
   box.scrollTo({ top, behavior: fresh ? "auto" : "smooth" });
 }
@@ -183,7 +189,9 @@ function flip(render, enter = null) {
     const a = before.get(key(t)), b = t.getBoundingClientRect();
     if (!a) return enter ? enter(t, k++) : t.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
       { duration: 300, delay: 120 + k++ * 30, easing: "ease-out", fill: "backwards" });
-    t.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)" });
+    const sc = b.width ? a.width / b.width : 1;
+    t.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${sc})`, transformOrigin: "0 0" },
+      { transform: "none", transformOrigin: "0 0" }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)" });
   });
 }
 
@@ -193,7 +201,7 @@ function show(n) {
   const id = ++showing, here = () => host && showing === id;
   const step = STEPS[n];
   const last = n + 1 === STEPS.length;
-  host.querySelectorAll(".nux-dots i").forEach((d, i) => d.classList.toggle("on", i <= n));
+  progress(beatAt(n));
   say(step.say ?? step.parts[0].say, true);
   const task = $q(".nux-task"), next = $q(".nux-next"), pond = $q(".nux-pond");
   // a wrong tap's hint goes under the tiles; the task above them stays
@@ -226,7 +234,7 @@ function show(n) {
   // her second line, then the outlines slide apart into their sets and pair (Continue once both are in)
   if (step.then) {
     next.classList.add("nux-wait");
-    setTimeout(() => here() && say(step.then), 2100);
+    setTimeout(() => { if (here()) { say(step.then); progress(beatAt(n) + 1); } }, 2100);
     setTimeout(() => here() && next.classList.remove("nux-wait"), 3300);
   }
   if (step.sortTo) setTimeout(() => here() && relay(step, step.sortTo), step.then ? 2500 : 1200);
@@ -277,7 +285,7 @@ function show(n) {
       found = new Set();
       p++;
       setTask("");
-      if (p < step.parts.length) { setTimeout(() => { if (here()) { say(part().say); setTask(part().task); nudge(); } }, 1000); return; }
+      if (p < step.parts.length) { setTimeout(() => { if (here()) { say(part().say); setTask(part().task); progress(beatAt(n) + p); nudge(); } }, 1000); return; }
       clearTimeout(idle);
       $q(".nux-board").onclick = null;
       setTimeout(() => here() && next.classList.remove("nux-wait"), 900);
