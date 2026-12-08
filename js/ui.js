@@ -44,7 +44,7 @@ Coach.setVoice(prefs.coach);  // ...and in her bubbles
 RULES.special = prefs.specialHands;
 setLang(prefs.lang);
 // never been here (or ?start=offer): at the table's first step (the dice, if there are dice) the coach offers to teach you
-let offerTour = START === "offer" || START === "offer-page" || (START === null && !savedPrefs.learnOffered && !load() && !Object.keys(loadPrefs()).length);
+let offerTour = START === "offer" || START === "offer-page" || (START === null && !savedPrefs.learnOffered && !load());   // (not "no settings saved": the start screen saves them at once, so a reload before Start would lose her offer)
 const firstVisit = !load() || START !== null;  // no saved game: start with the face-down pile and a "Start new game" button (?start=…: every time, on the test save)
 let state = (START === null && load()) || G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });   // (?start=…: always a fresh game)
 state.points = prefs.showScores;  // Scores on = playing with points (a win needs points); off = any complete hand wins
