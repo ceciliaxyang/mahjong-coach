@@ -1661,6 +1661,9 @@ $("bar").addEventListener("click", (e) => {
 
 $("coach").addEventListener("click", () => {
   if (pane.open) return closePane();
+  // the dice: nothing to advise yet (your tiles are face down), so she says so in a bubble, like her other lines
+  // (tap her again to close it)
+  if (diceBar) return toggleDiceBubble();
   pane.held = $("coach").classList.contains("has-note");   // she had advice: she stays large while you read it
   const fresh = notes.filter((n) => !n.read);
   if (fresh.length) return openNote(fresh[fresh.length - 1].id);  // the coach has something new to say: that first
@@ -1668,9 +1671,17 @@ $("coach").addEventListener("click", () => {
   if (myTurn() || G.claimPendingFor(state, 0)) pane.hint = Coach.hint(state);
   openList();
 });
-$("bubble").addEventListener("click", () => { if ($("bubble").dataset.id === "guide") return hideBubble();
+$("bubble").addEventListener("click", () => { if (["guide", "dice"].includes($("bubble").dataset.id)) return hideBubble();
   if ($("bubble").dataset.id === "learn") { clearTimeout(bubbleTimer); if (myTurn() || G.claimPendingFor(state, 0)) pane.hint = Coach.hint(state); return openList(); }
   pane.held = $("coach").classList.contains("has-note"); openNote(+$("bubble").dataset.id); });
+function toggleDiceBubble() {
+  const b = $("bubble");
+  if (!b.hidden && b.dataset.id === "dice") { clearTimeout(bubbleTimer); return hideBubble(); }
+  // (before the roll: roll first; once rolled: Start game)
+  const rolled = document.body.classList.contains("dice-rolled");
+  showBubble({ id: "dice", bubble: rolled ? "Tap Start game when you're ready. Once it starts, I'm here for every move."
+    : "Roll the dice first. Once the game starts, I'm here for every move." });
+}
 $("paneClose").addEventListener("click", closePane);
 // phones: swipe either sheet down to close it
 swipeToClose($("pane"), $("paneBody"), closePane);
@@ -1942,9 +1953,15 @@ async function startNextHand() {
    it on from the start screen counts). */
 // (setDealer: the dice start screen rolled for who is East and deals first)
 // (the dice start screen: everyone holds 13 tiles until the dice say who is East, who then takes a 14th from the wall)
-const holdBack = () => { const h = state.players[state.dealer].hand; state.wall.unshift(h.splice(Math.floor(Math.random() * h.length), 1)[0]); };
+let diceGave = null;   // (the tile setDealer last gave East, so rolling again after New game takes it back first)
+const holdBack = () => { diceGave = null; const h = state.players[state.dealer].hand; state.wall.unshift(h.splice(Math.floor(Math.random() * h.length), 1)[0]); };
 const setDealer = (dealer) => {
+  if (diceGave) {   // (a roll again: the last East puts the tile back, so only one player ever holds 14)
+    const h = state.players[diceGave.p].hand, i = h.indexOf(diceGave.id);
+    if (i >= 0) state.wall.unshift(h.splice(i, 1)[0]);
+  }
   Object.assign(state, { dealer, roundStartDealer: dealer, current: dealer });
+  diceGave = { p: dealer, id: state.wall[0] };
   state.players[dealer].hand.push(state.wall.shift());
   G.sortHands(state);
   state.log = [`Hand 1. ${state.players[dealer].name} ${dealer === 0 ? "are" : "is"} East and deals.`];
@@ -1953,7 +1970,9 @@ const setDealer = (dealer) => {
 // "" keeps the box with no words; null gives it back to the game)
 // Roll the dice: the words and button fade out as the dice come in (their room kept, so nothing moves), and the
 // result then rises in, with Start game
+let diceOff = null;   // (stops listening for the last button, if it's still waiting: a new ask replaces it)
 const diceAsk = (say, btn = null) => {
+  diceOff?.(); diceOff = null;
   const prev = diceBar;
   const out = !!(prev?.out && prev.say === say && !btn);
   diceBar = say === null ? null : { say, btn, out, held: out ? prev.held : null, enter: !!(prev?.out && !out && say) };
@@ -1971,6 +1990,7 @@ const diceAsk = (say, btn = null) => {
       setTimeout(resolve, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220);
     };
     $("bar").addEventListener("click", on);
+    diceOff = () => $("bar").removeEventListener("click", on);
   });
 };
 // (New game right after the roll) the result fades out where it is, its room kept, so the first step can rise back in
@@ -1984,7 +2004,9 @@ const diceFadeOut = () => {
 };
 // (your tiles face down until the game starts, then turned over one after another, left to right)
 const handFaceDown = () => { handDown = true; };
-const setDiceSeats = (v) => { diceSeats = v; windsIn = v === "after"; try { render(); } finally { windsIn = false; } };
+const setDiceSeats = (v) => {
+  if (!$("bubble").hidden && $("bubble").dataset.id === "dice") { clearTimeout(bubbleTimer); hideBubble(); }   // (her dice line no longer fits)
+  diceSeats = v; windsIn = v === "after"; try { render(); } finally { windsIn = false; } };
 const flipHand = async () => {
   const tiles = [...$("hand").querySelectorAll(".tile")];
   await Promise.all(tiles.map(async (t, i) => {
