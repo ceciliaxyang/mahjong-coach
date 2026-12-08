@@ -100,8 +100,8 @@ html.pm.pm2 .felt > .me-plate { transform: translateX(-50%) scale(calc(var(--pm-
 .pm-switch button.on { background: #fff; color: #111; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 body.landing .pm-switch { display: none; }
 
-/* compass at the top of the page: centred between New game and Settings, a little smaller; the table moves down for it */
-html.pm.pm2.pm-top .page { padding-top: calc(env(safe-area-inset-top) + 118px); }
-html.pm.pm2.pm-top .felt > .me-plate { position: fixed; top: calc(env(safe-area-inset-top) + 32px); --pm-s: .75; z-index: 30; }
+/* compass at the top of the page: centred between New game and Settings, full size; the table moves down for it */
+html.pm.pm2.pm-top .page { padding-top: calc(env(safe-area-inset-top) + 146px); }
+html.pm.pm2.pm-top .felt > .me-plate { position: fixed; top: calc(env(safe-area-inset-top) + 32px); --pm-s: 1; z-index: 30; }
 /* (at the top it stays through New game's shuffle and deal too) */
 html.pm.pm2.pm-top body.dealing:not(.landing) .me-plate { opacity: 1; }
