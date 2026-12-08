@@ -1714,7 +1714,10 @@ $("bubble").addEventListener("click", () => { if (["guide", "dice"].includes($("
 function toggleDiceBubble() {
   const b = $("bubble");
   if (!b.hidden && b.dataset.id === "dice") { clearTimeout(bubbleTimer); return hideBubble(); }
-  showBubble({ id: "dice", bubble: "Roll the dice first. Once the game starts, I'm here for every move." });
+  // (before the roll: roll first; once rolled: Start game)
+  const rolled = document.body.classList.contains("dice-rolled");
+  showBubble({ id: "dice", bubble: rolled ? "Tap Start game when you're ready. Once it starts, I'm here for every move."
+    : "Roll the dice first. Once the game starts, I'm here for every move." });
 }
 $("paneClose").addEventListener("click", closePane);
 // phones: swipe either sheet down to close it
@@ -2104,7 +2107,9 @@ const diceFadeOut = () => {
 };
 // (your tiles face down until the game starts, then turned over one after another, left to right)
 const handFaceDown = () => { handDown = true; };
-const setDiceSeats = (v) => { diceSeats = v; windsIn = v === "after"; try { render(); } finally { windsIn = false; } };
+const setDiceSeats = (v) => {
+  if (!$("bubble").hidden && $("bubble").dataset.id === "dice") { clearTimeout(bubbleTimer); hideBubble(); }   // (her dice line no longer fits)
+  diceSeats = v; windsIn = v === "after"; try { render(); } finally { windsIn = false; } };
 const flipHand = async () => {
   const tiles = [...$("hand").querySelectorAll(".tile")];
   await Promise.all(tiles.map(async (t, i) => {
