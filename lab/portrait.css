@@ -89,7 +89,7 @@ html.pm.pm2 body.dealing:not(.landing):not(.from-landing) .coach { opacity: 1; p
 
 /* the compass comes in once the dice have said who is East (before the roll it waits, out of sight) */
 html.pm.pm2 .me-plate { transition: opacity .4s ease, transform .55s cubic-bezier(.34, 1.56, .64, 1) !important; }
-html.pm.pm2 .me-plate:has(.pname.held) { opacity: 0 !important; --pm-k: .6; transition: none !important; }
+html.pm.pm2.pm-held .me-plate { opacity: 0 !important; --pm-k: .6; transition: none !important; }
 html.pm.pm2 .felt > .me-plate { transform: translateX(-50%) scale(calc(var(--pm-s, 1) * var(--pm-k, 1))); }
 
 /* the switch between the compass's two places (top centre) */
