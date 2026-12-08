@@ -77,3 +77,16 @@ html.pm.pm2 .sheet-grab { display: none; }
 html.pm.pm2 .sheet { padding-top: 12px; }
 /* Layout 2: every opponent's tiles one size, the biggest at which the top player's 13 fit across the screen */
 html.pm.pm2 { --opp-side: var(--opp-top); }
+/* Layout 2: the compass and the move centred on the side players' columns. The table ends where those columns end,
+   so the middle spans exactly their height; the discards take the top and an equal empty row at the bottom keeps the
+   compass and the move in the middle (until the discards need more than their half). */
+html.pm.pm2 .table { height: auto; }
+html.pm.pm2 .felt { display: grid; grid-template-rows: 1fr auto auto 1fr; gap: 29px; }
+html.pm.pm2 .felt > .discards { grid-row: 1; align-self: start; }
+html.pm.pm2 .felt > .me-plate { grid-row: 2; margin: 0; justify-self: center; }
+html.pm.pm2 .felt > .bar, html.pm.pm2 .felt > .bar.compact { grid-row: 3; margin: 0; }
+html.pm.pm2 .felt > .felt-div { display: none; }
+html.pm.pm2 .felt { gap: 0; }
+html.pm.pm2 .felt > .bar, html.pm.pm2 .felt > .bar.compact { margin-top: 29px; }
+/* the middle starts 9px below the columns' first tile and runs 10px past their last (its edge): even it up */
+html.pm.pm2 .felt { padding-bottom: 19px; }
