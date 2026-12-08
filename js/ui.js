@@ -5,7 +5,7 @@ import * as St from "./strategy.js";
 import * as Coach from "./coach.js?v=4";   // (bump ?v= when coach.js changes)
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js?v=2";   // (deal-anim.js imports the same URL: one copy, one chosen coach)
-import { dealAnimation, introDeal, cancelDice } from "./deal-anim.js?v=28";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
+import { dealAnimation, introDeal, cancelDice } from "./deal-anim.js?v=29";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
 import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
@@ -57,7 +57,6 @@ let summarized = null;     // the result the coach has already summed up
 let selected = null;       // tile id raised in your hand
 let extra = [];            // more of the same tile raised with it, to set down four of a kind as a kong
 let dealing = false;       // the shuffle-and-deal animation is playing: nothing else moves
-let dealRun = null;        // (that animation, so New game during the dice can wait for it to wind up)
 let diceBar = null;        // the dice start screen's words in the white box: { say, btn }
 let diceSeats = null;      // the dice start screen: the circles say You, 1, 2, 3 ("before" the roll; "after": the dealer's is red)
 let handDown = false;      // the dice start screen: your tiles lie face down until the game starts
@@ -2005,8 +2004,8 @@ function diceHooks() {
 
 /* A new game plays the shuffle-and-deal transition first (see deal-anim.js); the bots wait until it's done. */
 async function newGame() {
-  // during the dice (New game shows once they're rolled): end the dice step, then deal afresh
-  if (dealing) { if (!cancelDice()) return; await dealRun; if (dealing) return; }
+  // after the dice are rolled (New game shows then): back to "Roll the dice", the same tiles, no new deal
+  if (dealing) { cancelDice(); return; }
   dealing = true;
   await dismissPane();
   epoch++;  // cancel any bot move still pending from the old game
@@ -2017,7 +2016,7 @@ async function newGame() {
   selected = null; extra = [];
   closePane();
   render();
-  await (dealRun = (in3d()?.deal || dealAnimation)(() => {
+  await (in3d()?.deal || dealAnimation)(() => {
     state = G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });
     notes = [];
     history = [];
@@ -2025,7 +2024,7 @@ async function newGame() {
     resetSheetHeight();
     render();
     save();
-  }, { ...dealHooks(), ...diceHooks() }));   // ("Determine dealer" on: the dice step follows the deal)
+  }, { ...dealHooks(), ...diceHooks() });   // ("Determine dealer" on: the dice step follows the deal)
   dealing = false;
   update();
 }
@@ -2070,7 +2069,7 @@ if (firstVisit && !AUTO) {
   if (PHONE.matches) sh.classList.add("away");
   render();
   requestAnimationFrame(() => requestAnimationFrame(() => { sh.style.transition = ""; }));
-  dealRun = (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), ...diceHooks(), start: START }).then(() => { dealing = false; sheetFloor = 0; document.body.classList.remove("from-landing"); update(); offerTourNow(); });
+  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), ...diceHooks(), start: START }).then(() => { dealing = false; sheetFloor = 0; document.body.classList.remove("from-landing"); update(); offerTourNow(); });
 } else {
   update();
 }

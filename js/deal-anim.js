@@ -894,23 +894,12 @@ function diceSetup(hooks) {
 
 /* The dice: the words and Roll the dice in the white box, your throw, the others' rolls out of sight, who is East, and
    Start game, which turns your tiles over and starts the game. */
-// New game during the dice (ui.js): ends the dice step where it is, so the new deal can start
-let diceStop = null;
-export function cancelDice() { if (!diceStop) return false; diceStop(); return true; }
+// New game during the dice (ui.js), once they're rolled: back to "Roll the dice" (no reshuffle, the same tiles)
+let diceBack = null;
+export function cancelDice() { if (!diceBack) return false; diceBack(); return true; }
 
 async function diceRoll(layer, hooks) {
   const body = document.body;
-  let stopped = false;
-  const stop = new Promise((r) => { diceStop = () => { stopped = true; r(); }; });
-  let dice = null;
-  const end = () => {   // (New game pressed: the dice and the words go, the table is as it was before the dice)
-    diceStop = null;
-    (hooks.diceAsk || (() => {}))(null);
-    hooks.setDiceSeats?.(null);
-    dice?.dispose();
-    layer.remove();
-    body.classList.remove("dealing", "dice-seated", "dice-rolled", "coach-here");
-  };
   // the words and the button are in the white box, as during play (hooks.diceAsk, ui.js); the dice are thrown in it
   // too (above the sheet on phones, and taps go through to the button)
   Object.assign(layer.style, { zIndex: 50, pointerEvents: "none" });
@@ -925,40 +914,44 @@ async function diceRoll(layer, hooks) {
   const ask = hooks.diceAsk || (async () => {});
   // (the white box's prompt rules: a short first sentence, the second on its own line, names and numbers dark)
   const LINE = DICE_LINE;
-  const pressed = ask(LINE, "Roll the dice");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // the dice load while you read (Three.js and the physics); without them your roll just shows its total
   const diceReady = reduced ? Promise.resolve(null) : import("./dice3d.js?v=3").then((m) => m.createDice(layer, spot)).catch(() => null);
-  await Promise.race([pressed, stop]);
-  if (stopped) return end();
-  body.classList.add("dice-rolled");   // (the game has begun: New game shows)
-  dice = await diceReady;
-  if (stopped) return end();
-  ask(LINE);   // (the button goes once it's pressed)
-  const roll3 = () => [0, 0, 0].reduce((t) => t + 1 + Math.floor(Math.random() * 6), 0);
-  const faces = dice ? await dice.throwFrom(0) : null;
-  if (stopped) return end();
-  const mine = faces ? faces.reduce((a, b) => a + b, 0) : roll3();
-  // the others' rolls; a tie for the highest is rolled again between those players
-  const totals = [mine, roll3(), roll3(), roll3()];
-  let inIt = [0, 1, 2, 3], best = totals, tie = false;
+  let dice = null;
   for (;;) {
-    const top = Math.max(...inIt.map((p) => best[p]));
-    const tied = inIt.filter((p) => best[p] === top);
-    if (tied.length === 1) break;
-    tie = true; inIt = tied; best = [0, 1, 2, 3].map(() => roll3());
+    await ask(LINE, "Roll the dice");
+    body.classList.add("dice-rolled");   // (the game has begun: New game shows)
+    dice = await diceReady;
+    ask(LINE);   // (the button goes once it's pressed)
+    const roll3 = () => [0, 0, 0].reduce((t) => t + 1 + Math.floor(Math.random() * 6), 0);
+    const faces = dice ? await dice.throwFrom(0) : null;
+    const mine = faces ? faces.reduce((a, b) => a + b, 0) : roll3();
+    // the others' rolls; a tie for the highest is rolled again between those players
+    const totals = [mine, roll3(), roll3(), roll3()];
+    let inIt = [0, 1, 2, 3], best = totals, tie = false;
+    for (;;) {
+      const top = Math.max(...inIt.map((p) => best[p]));
+      const tied = inIt.filter((p) => best[p] === top);
+      if (tied.length === 1) break;
+      tie = true; inIt = tied; best = [0, 1, 2, 3].map(() => roll3());
+    }
+    const dealer = inIt.find((p) => best[p] === Math.max(...inIt.map((q) => best[q])));
+    // the seats take their winds
+    if (hooks.setDealer) hooks.setDealer(dealer);
+    const top = Math.max(...totals);
+    const started = ask(dealer === 0 ? `You rolled <b>${mine}</b>, the highest${tie ? " after a tie" : ""}.<span class="say-more"> You're <b>East</b>, the dealer.</span>`
+      : `You rolled <b>${mine}</b>.<span class="say-more"> <b>Player ${dealer}</b> ${tie ? "won the tie" : `rolled <b>${top}</b>`} and is <b>East</b>, the dealer.</span>`, "Start game");
+    // the seats take their winds and names, turning over East first (after the message, so its render doesn't cut that short)
+    hooks.setDiceSeats?.("after");
+    const back = new Promise((r) => { diceBack = () => r(true); });
+    const again = await Promise.race([started.then(() => false), back]);
+    diceBack = null;
+    if (!again) break;
+    // New game: the dice are picked up, the seats lose their winds, and it's "Roll the dice" again
+    body.classList.remove("dice-rolled");
+    hooks.setDiceSeats?.("before");
+    if (dice) await dice.clear(250);
   }
-  const dealer = inIt.find((p) => best[p] === Math.max(...inIt.map((q) => best[q])));
-  // the seats take their winds
-  if (hooks.setDealer) hooks.setDealer(dealer);
-  const top = Math.max(...totals);
-  const started = ask(dealer === 0 ? `You rolled <b>${mine}</b>, the highest${tie ? " after a tie" : ""}.<span class="say-more"> You're <b>East</b>, the dealer.</span>`
-    : `You rolled <b>${mine}</b>.<span class="say-more"> <b>Player ${dealer}</b> ${tie ? "won the tie" : `rolled <b>${top}</b>`} and is <b>East</b>, the dealer.</span>`, "Start game");
-  // the seats take their winds and names, turning over East first (after the message, so its render doesn't cut that short)
-  hooks.setDiceSeats?.("after");
-  await Promise.race([started, stop]);
-  if (stopped) return end();
-  diceStop = null;
   // Start game: the dice are picked up and your tiles turn over
   ask("");
   hooks.setDiceSeats?.(null);   // the winds take over
