@@ -1696,6 +1696,9 @@ $("coach").addEventListener("click", () => {
   // while her "I can teach you" offer stands (its bubble, or the dice step it came with): tapping her takes it;
   // once the walkthrough has run, she opens her usual panel
   if ((diceBar && offerOpen) || (!$("bubble").hidden && $("bubble").dataset.id === "offer")) { clearTimeout(bubbleTimer); hideBubble(); return runTour(true, START !== "offer-page"); }
+  // the dice: nothing to advise yet (your tiles are face down), so she says so in a bubble, like her other lines
+  // (tap her again to close it)
+  if (diceBar) return toggleDiceBubble();
   pane.held = $("coach").classList.contains("has-note");   // she had advice: she stays large while you read it
   const fresh = notes.filter((n) => !n.read);
   if (fresh.length) return openNote(fresh[fresh.length - 1].id);  // the coach has something new to say: that first
@@ -1705,8 +1708,14 @@ $("coach").addEventListener("click", () => {
 });
 $("bubble").addEventListener("click", () => { if (["guide", "dice"].includes($("bubble").dataset.id)) return hideBubble();
   if ($("bubble").dataset.id === "offer") { clearTimeout(bubbleTimer); hideBubble(); return runTour(true, START !== "offer-page"); }
+  if ($("bubble").dataset.id === "help" && diceBar) return toggleDiceBubble();
   if ($("bubble").dataset.id === "help") { clearTimeout(bubbleTimer); if (!diceBar && (myTurn() || G.claimPendingFor(state, 0))) pane.hint = Coach.hint(state); return openList(); }
   pane.held = $("coach").classList.contains("has-note"); openNote(+$("bubble").dataset.id); });
+function toggleDiceBubble() {
+  const b = $("bubble");
+  if (!b.hidden && b.dataset.id === "dice") { clearTimeout(bubbleTimer); return hideBubble(); }
+  showBubble({ id: "dice", bubble: "Roll the dice first. Once the game starts, I'm here for every move." });
+}
 $("paneClose").addEventListener("click", closePane);
 // phones: swipe either sheet down to close it
 swipeToClose($("pane"), $("paneBody"), closePane);
