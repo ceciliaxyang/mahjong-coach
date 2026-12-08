@@ -916,7 +916,7 @@ async function diceRoll(layer, hooks) {
   const LINE = DICE_LINE;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // the dice load while you read (Three.js and the physics); without them your roll just shows its total
-  const diceReady = reduced ? Promise.resolve(null) : import("./dice3d.js?v=3").then((m) => m.createDice(layer, spot)).catch(() => null);
+  const diceReady = reduced ? Promise.resolve(null) : import("./dice3d.js?v=4").then((m) => m.createDice(layer, spot)).catch(() => null);
   let dice = null;
   for (;;) {
     // (after the walkthrough, ui.js skips the dice: you're East, your hand turns over and it's your turn to throw)
@@ -952,10 +952,14 @@ async function diceRoll(layer, hooks) {
     const again = await Promise.race([started.then(() => false), back]);
     diceBack = null;
     if (!again) break;
-    // New game: the dice are picked up, the seats lose their winds, and it's "Roll the dice" again
+    // New game: the throw plays backwards while the words fade out; then the seats lose their winds and "Roll the
+    // dice" rises back in
     body.classList.remove("dice-rolled");
+    hooks.diceFadeOut?.();
+    const gone = dice ? dice.unthrow() : null;
+    await wait(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220);
     hooks.setDiceSeats?.("before");
-    if (dice) await dice.clear(250);
+    await (dice ? Promise.race([gone, wait(150)]) : null);   // (the words come back as the dice fly off)
   }
   // Start game: the dice are picked up and your tiles turn over
   ask("");

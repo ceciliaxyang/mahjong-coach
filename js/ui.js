@@ -5,7 +5,7 @@ import * as St from "./strategy.js";
 import * as Coach from "./coach.js?v=4";   // (bump ?v= when coach.js changes)
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js?v=2";   // (deal-anim.js imports the same URL: one copy, one chosen coach)
-import { dealAnimation, introDeal, cancelDice } from "./deal-anim.js?v=30";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
+import { dealAnimation, introDeal, cancelDice } from "./deal-anim.js?v=31";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
 import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
@@ -1970,6 +1970,15 @@ const diceAsk = (say, btn = null) => {
     $("bar").addEventListener("click", on);
   });
 };
+// (New game right after the roll) the result fades out where it is, its room kept, so the first step can rise back in
+const diceFadeOut = () => {
+  if (!diceBar) return;
+  diceBar = { ...diceBar, out: true, held: diceBar.btn, btn: null };
+  const risen = [...$("bar").querySelectorAll(".rise-in")];   // (their rise-in would hold them; let go first, so they fade)
+  risen.forEach((el) => el.classList.remove("rise-in"));
+  if (risen.length) void $("bar").offsetWidth;
+  $("bar").classList.add("dice-leaving");
+};
 // (your tiles face down until the game starts, then turned over one after another, left to right)
 const handFaceDown = () => { handDown = true; };
 const setDiceSeats = (v) => { diceSeats = v; windsIn = v === "after"; try { render(); } finally { windsIn = false; } };
@@ -2007,7 +2016,7 @@ const sheetAhead = (asks) => {
   requestAnimationFrame(() => { corner.style.transition = ""; });
 };
 function diceHooks() {
-  return { holdBack, setDealer, diceAsk, handFaceDown, flipHand, setDiceSeats, sheetAhead, useDice: () => !!prefs.rollDealer && START !== "learn-inline" && START !== "learn",
+  return { holdBack, setDealer, diceAsk, diceFadeOut, handFaceDown, flipHand, setDiceSeats, sheetAhead, useDice: () => !!prefs.rollDealer && START !== "learn-inline" && START !== "learn",
     walkthrough: runTour };
 }
 
