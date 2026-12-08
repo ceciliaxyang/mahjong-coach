@@ -148,8 +148,9 @@ export async function createDice(parent, spot = () => ({ x: innerWidth / 2, y: i
   }
 
   /* Throws the dice from a seat (here, always yours); resolves to the three numbers they land on, once they've come to rest. */
+  let last = null;   // (the latest throw, so it can be played backwards)
   function throwFrom(seat) {
-    const r = simulate(seat);
+    const r = last = simulate(seat);
     cancelAnimationFrame(raf);
     fit();   // (aimed at the spot as it is now)
     return new Promise((resolve) => {
@@ -185,6 +186,26 @@ export async function createDice(parent, spot = () => ({ x: innerWidth / 2, y: i
     });
   }
 
+  /* The throw played backwards (New game right after the roll): the dice lift off and fly back the way they came,
+     shrinking away as they reach the hand. The view stays where it is (the box changes shape meanwhile). */
+  function unthrow() {
+    if (!last) return clear();
+    cancelAnimationFrame(raf);
+    const rec = last.rec, frames = rec.length - 1;
+    const ms = Math.min(1400, Math.max(700, (frames / 120) * 1000 * 0.7));   // (a little faster than the throw)
+    return new Promise((resolve) => {
+      const t0 = performance.now();
+      const tick = (now) => {
+        const u = Math.min(1, (now - t0) / ms);
+        pose(rec, frames * (1 - u * u * (3 - 2 * u)));
+        show(u < 0.7 ? 1 : 1 - ((u - 0.7) / 0.3) ** 2);
+        renderer.render(scene, camera);
+        if (u < 1) raf = requestAnimationFrame(tick); else { show(0); renderer.render(scene, camera); resolve(); }
+      };
+      raf = requestAnimationFrame(tick);
+    });
+  }
+
   function dispose() {
     cancelAnimationFrame(raf);
     removeEventListener("resize", fit);
@@ -193,7 +214,7 @@ export async function createDice(parent, spot = () => ({ x: innerWidth / 2, y: i
     canvas.remove();
   }
 
-  return { throwFrom, clear, dispose };
+  return { throwFrom, unthrow, clear, dispose };
 }
 
 /* A die's face: one big red pip for 1, red for 4, black for the rest, as on Chinese dice. */
