@@ -63,8 +63,26 @@
         for (let dw = 24; dw >= 12; dw--) { pool.style.setProperty("--dw", dw + "px"); if (pool.getBoundingClientRect().bottom <= limit) break; }
       }
       document.documentElement.style.setProperty("--sheet-h", sheet.offsetHeight + "px");
+      // the coach's spot: just above a 13-tile hand, worked out once per screen size, so she never moves during a game
+      const t = document.querySelector("#hand .tile");
+      if (window.__coachSize !== size && t && document.querySelectorAll("#hand .tile").length >= 13) {
+        const w13 = Math.min(44, Math.floor(((innerWidth - 16 - 12 * 2) / 13) * 10) / 10);
+        window.__coachSize = size;
+        document.documentElement.style.setProperty("--coach-b", Math.round(sheet.offsetHeight + t.offsetHeight * (w13 / w - 1)) + "px");
+      }
     }
     setInterval(place, 150);
+    // the button along the bottom is always there: a greyed Discard while there's nothing to press
+    function fillCta() {
+      const r = document.querySelector("#bar .act-right");
+      if (r && !r.children.length && !document.body.classList.contains("landing"))
+        r.innerHTML = '<button type="button" class="btn pm-cta-off" disabled aria-disabled="true">Discard</button>';
+    }
+    addEventListener("DOMContentLoaded", () => {
+      const bar = document.getElementById("bar");
+      if (bar) new MutationObserver(fillCta).observe(bar, { childList: true });
+      fillCta();
+    });
   <\/script><link rel="stylesheet" href="lab/portrait.css?t=${Date.now()}">`;  // always the newest layout rules, even when this page comes from the cache
   const html = (await (await fetch("index.html", { cache: "no-store" })).text()).replace("<head>", "<head>" + head);
   document.open(); document.write(html); document.close();
