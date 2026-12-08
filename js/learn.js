@@ -84,8 +84,10 @@ const STEPS = [
 ];
 
 let host, resolveAll, midGame = false;
+let depth = 0;   // the browser history entries it has added (one per step), so Back steps back through it
 
-/* Shows the walkthrough; resolves "done" when it's finished, "skip" when skipped. `midGame`: opened from the coach's
+/* Shows the walkthrough; resolves "done" when it's finished, "skip" when skipped, "back" when the browser's Back
+   button is pressed on its first step (on later steps Back goes to the step before). `midGame`: opened from the coach's
    sheet during a game, so it ends by going back to it. */
 export function walkthrough(opts = {}) {
   midGame = !!opts.midGame;
@@ -105,14 +107,32 @@ export function walkthrough(opts = {}) {
     document.body.append(host);
     host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
     host.querySelector(".nux-skip").addEventListener("click", () => finish("skip"));
-    show(0);
+    addEventListener("popstate", onPop);
+    go(0);
   });
+}
+
+/* A step, with its own history entry. */
+function go(n) {
+  history.pushState({ nux: n }, "");
+  depth = n + 1;
+  show(n);
+}
+/* The browser's Back (or Forward): to that step, or out of the walkthrough from its first one. */
+function onPop(e) {
+  if (!host) return;
+  const n = e.state?.nux;
+  if (typeof n === "number" && STEPS[n]) { depth = n + 1; show(n); }
+  else { depth = 0; finish("back"); }
 }
 
 function finish(how = "done") {
   if (!host) return;
   const h = host;
   host = null;
+  removeEventListener("popstate", onPop);
+  if (depth) history.go(-depth);   // (its steps leave the history, so Back afterwards leaves the page as usual)
+  depth = 0;
   h.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-in", fill: "forwards" }).finished.then(() => h.remove());
   resolveAll(how);
 }
@@ -152,16 +172,16 @@ function show(n) {
   host.querySelectorAll(".nux-dots i").forEach((d, i) => d.classList.toggle("on", i <= n));
   host.classList.toggle("nux-end", !step.tiles.length);
   say(!midGame ? step.say
-    : n === 0 ? "Here are the basics, one at a time. Your game will wait for you."
-    : n + 1 === STEPS.length ? "That's the basics. Back to your game: I'll be in the corner, and you can tap me any time." : step.say);
+    : n === 0 ? "Here are the basics, one at a time. The table will wait for you."
+    : n + 1 === STEPS.length ? "That's the basics. Back to the table: I'll be in the corner, and you can tap me any time." : step.say);
   const task = $q(".nux-task"), next = $q(".nux-next"), pond = $q(".nux-pond");
   task.textContent = step.task || "";
   task.classList.remove("ok", "nope");
   pond.innerHTML = "";
   const last = n + 1 === STEPS.length;
-  next.textContent = last && midGame ? "Back to my game" : step.next || "Continue";
+  next.textContent = last && midGame ? "Back to the table" : step.next || "Continue";
   next.classList.remove("nux-wait");
-  next.onclick = () => (n + 1 < STEPS.length ? show(n + 1) : finish());
+  next.onclick = () => (n + 1 < STEPS.length ? go(n + 1) : finish());
   board(step, step.groups);
   host.querySelectorAll(".nux-t").forEach((t, i) => t.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
     { duration: 300, delay: 120 + i * 30, easing: "ease-out", fill: "backwards" }));

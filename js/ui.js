@@ -5,7 +5,7 @@ import * as St from "./strategy.js";
 import * as Coach from "./coach.js?v=4";   // (bump ?v= when coach.js changes)
 import { kindOf, isSuited, RULES } from "./engine.js";
 import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js?v=2";   // (deal-anim.js imports the same URL: one copy, one chosen coach)
-import { dealAnimation, introDeal } from "./deal-anim.js?v=26";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
+import { dealAnimation, introDeal } from "./deal-anim.js?v=27";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
 import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
@@ -43,7 +43,8 @@ Coach.setVoice(prefs.coach);  // ...and in her bubbles
 // specialHands: seven pairs and thirteen orphans also win (off by default: a win is always four sets and a pair)
 RULES.special = prefs.specialHands;
 setLang(prefs.lang);
-const brandNew = !savedPrefs.learnOffered && !load() && !Object.keys(loadPrefs()).length;   // never been here: the coach offers to teach you
+// never been here (or ?start=offer): at the table's first step (the dice, if there are dice) the coach offers to teach you
+let offerTour = START === "offer" || (START === null && !savedPrefs.learnOffered && !load() && !Object.keys(loadPrefs()).length);
 const firstVisit = !load() || START !== null;  // no saved game: start with the face-down pile and a "Start new game" button (?start=…: every time, on the test save)
 let state = (START === null && load()) || G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });   // (?start=…: always a fresh game)
 state.points = prefs.showScores;  // Scores on = playing with points (a win needs points); off = any complete hand wins
@@ -963,6 +964,7 @@ function flyDiscards(boxRects) {
 // Settings menu: each row is a switch bound to a saved preference
 function renderSettings() {
   $("sortBtn").setAttribute("aria-checked", String(prefs.autoSort));
+  $("extraHelpBtn").setAttribute("aria-checked", String(learnOn()));
   $("scoresBtn").setAttribute("aria-checked", String(prefs.showScores));
   $("flowersBtn").setAttribute("aria-checked", String(!prefs.noFlowers));  // on = playing with flowers
   $("dealerBtn").setAttribute("aria-checked", String(!!prefs.rollDealer));
@@ -1449,7 +1451,7 @@ function renderPane() {
     </div>` : "";
     const setCard = n.set ? `<div class="compare single"><div class="compare-card best"><span class="lbl">${n.set.label}</span>${setTilesHtml(n.set.tiles, n.set.k)}</div></div>` : "";
     const canUndo = n.snapshot && n.handNo === state.handNo;
-    body.innerHTML = `<h3>${n.title}</h3>${cmp}${setCard}${n.html}${foot()}${paneLearnHtml()}
+    body.innerHTML = `<h3>${n.title}</h3>${cmp}${setCard}${n.html}${foot()}
       <div class="pane-actions">
         ${canUndo ? `<button type="button" class="btn light" data-undo="${n.id}">${UNDO_ICON}Take it back</button>` : ""}
         <button type="button" class="btn" data-close>Got it</button>
@@ -1468,28 +1470,32 @@ function renderPane() {
     : ks.length ? `<div class="pick-tiles">${ks.map((k) => `<span class="pick-tile">${tileHtml(k, { size: "md" })}<span class="sub">${tileName(k)}</span></span>`).join("")}</div>` : "";
   const pickCard = h?.pick ? `<div class="compare single"><div class="compare-card best"><span class="lbl">${h.pick.label}</span>${pickTiles}</div></div>` : "";
   const action = h?.win ? `<button type="button" class="btn red" data-pane-mahjong>Mahjong</button>` : `<button type="button" class="btn" data-close>Got it</button>`;
-  const suggestion = h ? `<h3>${h.title}</h3>${pickCard}${h.html}${foot(h.pick?.k ?? null)}${paneLearnHtml()}<div class="pane-actions">${action}</div>` : "";
+  const suggestion = h ? `<h3>${h.title}</h3>${pickCard}${h.html}${foot(h.pick?.k ?? null)}<div class="pane-actions">${action}</div>` : "";
+  // the dice step: what's happening, and the walkthrough (your tiles are still face down)
+  if (diceBar) { body.innerHTML = `<p class="empty">First, everyone rolls the dice to see who goes first. When the tiles turn over, I'll help with every move.</p>`; return; }
   // not your move: one quiet line so the panel isn't empty
-  body.innerHTML = h ? suggestion : `<p class="empty">It's not your turn yet. I'll speak up if I spot something.</p>${foot()}` + paneLearnHtml();
+  body.innerHTML = h ? suggestion : `<p class="empty">It's not your turn yet. I'll speak up if I spot something.</p>${foot()}`;
 }
 
 /* The walkthrough (js/learn.js). Finishing it turns Extra help on. `midGame`: from her sheet, back to the game after. */
+// (loaded ahead, when it may be wanted, so a tap opens it at once: Safari's Back only counts history steps a tap made)
+let tourModule = null;
+const loadTour = () => (tourModule ||= import("./learn.js?v=3"));
 async function runTour(midGame = false) {
-  const m = await import("./learn.js?v=2");
+  const m = await loadTour();
   const how = await m.walkthrough({ midGame });
   if (how === "done" && !prefs.extraHelp) { prefs.extraHelp = true; savePrefs(); }
   if (midGame) render();
+  return how;
 }
 
-/* The bottom of her sheet: the walkthrough, and the Extra help switch. */
-function paneLearnHtml() {
-  if (!PREVIEW) return "";   // (the tour and Extra help are still prototypes: preview only)
-  return `<div class="pane-learn">
-    <button type="button" class="pane-tour" data-tour>New to mahjong? <b>Take the tour</b></button>
-    <button type="button" class="set-row set-toggle" data-extra-help role="switch" aria-checked="${learnOn()}">
-      <span class="set-text"><b>Extra help</b><small>Short lessons and my pick for each move</small></span><span class="switch" aria-hidden="true"></span>
-    </button>
-  </div>`;
+/* (first visit) Her offer, in her bubble at the table's first step: tapping it opens the walkthrough over the table. */
+function offerTourNow() {
+  if (!offerTour) return;
+  offerTour = false;
+  prefs.learnOffered = true; savePrefs();
+  loadTour();
+  setTimeout(() => showBubble({ id: "offer", bubble: "First time playing? I can teach you." }, 20000), 500);
 }
 
 /* ---------------- modals ---------------- */
@@ -1669,6 +1675,7 @@ $("coach").addEventListener("click", () => {
   openList();
 });
 $("bubble").addEventListener("click", () => { if ($("bubble").dataset.id === "guide") return hideBubble();
+  if ($("bubble").dataset.id === "offer") { clearTimeout(bubbleTimer); hideBubble(); return runTour(true); }
   if ($("bubble").dataset.id === "learn") { clearTimeout(bubbleTimer); if (myTurn() || G.claimPendingFor(state, 0)) pane.hint = Coach.hint(state); return openList(); }
   pane.held = $("coach").classList.contains("has-note"); openNote(+$("bubble").dataset.id); });
 $("paneClose").addEventListener("click", closePane);
@@ -1683,12 +1690,7 @@ $("paneBody").addEventListener("click", (e) => {
   const mj = e.target.closest("[data-pane-mahjong]");
   if (mj) { mahjongOnTurn(mj); return closePane(); }
   if (e.target.closest("[data-hint]")) { pane.hint = Coach.hint(state); render(); }
-  if (e.target.closest("[data-tour]")) { closePane(); return runTour(true); }
-  if (e.target.closest("[data-extra-help]")) {
-    prefs.extraHelp = !learnOn(); savePrefs();
-    if (!prefs.extraHelp && $("bubble").dataset.id === "learn") hideBubble();
-    return render();
-  }
+
 });
 
 $("modal").addEventListener("click", (e) => {
@@ -1734,6 +1736,14 @@ $("devBubbleBtn").addEventListener("click", () => {
   toggleSettings(false);
   showBubble({ id: "dev-sample", bubble: "Keep the 5 Bamboo: it fits two of your runs." });
 });
+// Learning: Extra help on or off (her bubbles' lessons and picks, and the lines in her sheet); the walkthrough over the table
+$("extraHelpBtn").addEventListener("click", () => {
+  prefs.extraHelp = !learnOn(); savePrefs();
+  if (!prefs.extraHelp && $("bubble").dataset.id === "learn") hideBubble();
+  render(); learnStep();
+});
+$("settingsBtn").addEventListener("pointerdown", () => loadTour());
+$("tourBtn").addEventListener("click", () => { toggleSettings(false); runTour(true); });
 $("sortBtn").addEventListener("click", () => {
   // turning it off starts your own order from the sorted one you were looking at
   if (prefs.autoSort) {
@@ -1959,6 +1969,7 @@ const diceAsk = (say, btn = null) => {
   diceBar = say === null ? null : { say, btn, out, held: out ? prev.held : null, enter: !!(prev?.out && !out && say) };
   document.body.classList.toggle("dice-asking", !!diceBar);
   render();
+  if (btn && diceSeats === "before") offerTourNow();
   if (diceBar?.enter) setTimeout(() => { if (diceBar) diceBar.enter = false; }, 0);   // (it rises in once, not on every render)
   if (!btn) return Promise.resolve();
   return new Promise((resolve) => {
@@ -2011,14 +2022,7 @@ const sheetAhead = (asks) => {
 };
 function diceHooks() {
   return { holdBack, setDealer, diceAsk, handFaceDown, flipHand, setDiceSeats, sheetAhead, useDice: () => !!prefs.rollDealer && START !== "learn-inline" && START !== "learn",
-    walkthrough: runTour,
-    // (first visit only, or ?start=offer) she offers the walkthrough on the start screen
-    offerLearn: () => {
-      if (START === "offer") return true;
-      if (START !== null || !brandNew) return false;
-      prefs.learnOffered = true; savePrefs();
-      return true;
-    } };
+    walkthrough: runTour };
 }
 
 /* A new game plays the shuffle-and-deal transition first (see deal-anim.js); the bots wait until it's done. */
@@ -2087,7 +2091,7 @@ if (firstVisit && !AUTO) {
   if (PHONE.matches) sh.classList.add("away");
   render();
   requestAnimationFrame(() => requestAnimationFrame(() => { sh.style.transition = ""; }));
-  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), ...diceHooks(), start: START }).then(() => { dealing = false; sheetFloor = 0; document.body.classList.remove("from-landing"); update(); });
+  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), ...diceHooks(), start: START }).then(() => { dealing = false; sheetFloor = 0; document.body.classList.remove("from-landing"); update(); offerTourNow(); });
 } else {
   update();
 }
