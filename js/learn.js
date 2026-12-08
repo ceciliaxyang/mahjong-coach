@@ -32,8 +32,8 @@ const STEPS = [
     slots: [],
     parts: [
       {
-        say: "The first way to make a set is a run, when you have three numbers in a row in the same suit. Pick from the hand below to make sets. Tip: Winds and dragons have no numbers, so they can't make a run.",
-        task: "Tap the three runs.",
+        say: "The first way to make a set is a run, when you have three numbers in a row in the same suit.",
+        task: "Pick from the hand below to make sets.",
         find: RUNS,
         hint: "A run is three numbers in a row, all in the same suit.",
       },
