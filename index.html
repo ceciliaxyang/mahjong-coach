@@ -41,7 +41,7 @@
   "rapier": "./js/lib/rapier.es.js"
 } }
 </script>
-<link rel="stylesheet" href="css/style.css?v=107">
+<link rel="stylesheet" href="css/style.css?v=113">
 </head>
 <body>
 <script>
@@ -63,9 +63,10 @@
     <main class="table" id="table" aria-label="Mahjong table">
       <section class="seat seat-left" data-p="3"></section>
       <div class="center">
+        <!-- (practice mode, the hand after the walkthrough: at the top of the table, with its way out) -->
+        <div class="practice-tag" id="practiceTag" hidden><span>Practice mode</span><button type="button" class="practice-exit">Exit practice</button></div>
         <section class="seat seat-top" data-p="2"></section>
         <div class="felt">
-          <div class="practice-tag" id="practiceTag" hidden><span>Practice mode</span><button type="button" class="practice-exit" aria-label="Exit practice mode and start a new game"><svg width="10" height="10" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2 2L16 16M16 2L2 16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
           <div class="discards" id="discards" aria-label="Discards"></div>
           <hr class="felt-div">
           <div class="bar" id="bar"></div>

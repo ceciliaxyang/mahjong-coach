@@ -176,7 +176,7 @@ function tick() {
     G.discard(state, p, t?.p === p ? practiceGive(p, t.k) : a.type === "discard" ? a.id : state.players[p].hand.at(-1));
     if (t?.p === p && t.call) setTimeout(() => practiceSay(t.call[0] === t.k
       ? `You have two of these. Tap them to take it and make a ${term("peng")}: three of a kind.`
-      : `${state.players[3].name} sits right before you, so you can take their tile for a run. Tap your 7 and 8 Bamboo.`, 20000), 400);
+      : `${state.players[3].name} sits right before you, so you can take their tile for a run. Tap your 7 and 8 Bamboo.`), 400);
   }
   else if (ph === "act" && state.current !== 0) {
     const p = state.current;
@@ -233,6 +233,7 @@ function sayHelpLine() {
   if (!helpLinePending || (dealing && !document.body.classList.contains("dice-seated"))) return;
   const line = typeof helpLinePending === "string" ? helpLinePending : "If you need any help, just tap me.";
   helpLinePending = false;
+  if (practice) return void setTimeout(() => practice && practiceSay(line), 600);   // (practice: it stays up until your discard)
   setTimeout(() => showBubble({ id: "help", bubble: line }, line.length > 40 ? 14000 : 8000), 600);
 }
 
@@ -266,7 +267,8 @@ function act(action) {
     G.discard(state, 0, action.id);
     moves.push({ type: "discard", ok: !n, away: Coach.distance(state) });
     if (practice && !practice.told) { practice.told = true; setTimeout(() => practiceSay("Now the others do the same: draw a tile, then discard one."), 500); }
-    else if (practice && practice.step === PRACTICE_THROWS.length - 1) setTimeout(() => practiceSay("You're one tile away from winning! Now you just wait for that magic tile to show up.", 12000), 500);
+    else if (practice && practice.step === PRACTICE_THROWS.length - 1) setTimeout(() => practiceSay("You're one tile away from winning! Your 2 and 3 Circles need a 1 or a 4 Circles. Now wait for one to show up."), 500);
+    else if (practice) { practice.line = null; clearTimeout(bubbleTimer); hideBubble(); }
   }
   else if (action.type === "tsumo") G.tsumo(state, 0);
   else if (action.type === "kong") G.declareKong(state, 0, action.k, action.kongType);
@@ -293,7 +295,7 @@ function resolveClaims() {
 
 function claim(resp) {
   if (!G.claimPendingFor(state, 0)) return;
-  if (resp.type === "pass" && practiceCall()) return practiceSay("Let's take this one.", 4000);
+  if (resp.type === "pass" && practiceCall()) return practiceSay("Let's take this one.", true);
   const before = clone(state);
   remember(before, resp.type !== "win");
   const n = Coach.reviewClaim(before, resp);
@@ -302,6 +304,7 @@ function claim(resp) {
   if (resp.type !== "pass") haptic(resp.type === "win" ? "win" : "firm");
   if (resp.type === "win") winSound(); else if (resp.type !== "pass") callSound();
   G.respond(state, 0, resp);
+  if (practice && (resp.type === "pung" || resp.type === "chow")) setTimeout(() => practice && practiceSay(`After a ${term(resp.type === "pung" ? "peng" : "chow")}, it's your turn again. Throw away a tile you don't need.`), 500);
   // a real choice (you could have taken it, and didn't win with it) counts towards the summary
   if (!before.claim.options[0].none && resp.type !== "win") moves.push({ type: "claim", ok: !n, away: Coach.distance(state) });
   botsRespond();
@@ -1468,7 +1471,7 @@ function renderPane() {
 /* The walkthrough (js/learn.js). Finishing it turns Extra help on. `midGame`: from her sheet, back to the game after. */
 // (loaded ahead, when it may be wanted, so a tap opens it at once: Safari's Back only counts history steps a tap made)
 let tourModule = null;
-const loadTour = () => (tourModule ||= import("./learn.js?v=14"));
+const loadTour = () => (tourModule ||= import("./learn.js?v=16"));
 // `inPane`: inside her panel (her first-visit offer; ?start=offer-page: its own screen, as from Settings)
 async function runTour(midGame = false, inPane = false) {
   offerOpen = false;
@@ -1497,7 +1500,8 @@ function offerTourNow() {
   offerOpen = true;
   prefs.learnOffered = true; savePrefs();
   loadTour();
-  setTimeout(() => showBubble({ id: "offer", bubble: "First time playing? I can teach you." }, 20000), 500);
+  // (it stays up while the dice wait: rolling them, or taking the walkthrough, puts it away)
+  setTimeout(() => { if (offerOpen) showBubble({ id: "offer", bubble: "First time playing? I can teach you." }, 1e9); }, 500);
 }
 
 /* ---------------- modals ---------------- */
@@ -1572,7 +1576,7 @@ function practiceNo(id, el) {
   if (!pick || (pick.ks?.length ? pick.ks : [pick.k]).includes(kindOf(id))) return false;
   haptic();
   el.animate([{ translate: "0" }, { translate: "-5px 0" }, { translate: "5px 0" }, { translate: "-3px 0" }, { translate: "0" }], { duration: 320 });
-  practiceSay("I wouldn't pick that one.", 4000);
+  practiceSay("I wouldn't pick that one.", true);
   return true;
 }
 
@@ -1588,7 +1592,7 @@ $("hand").addEventListener("click", (e) => {
     const want = practiceCall();
     if (want && !callPick.includes(id) && !want.includes(kindOf(id))) {
       b.animate([{ translate: "0" }, { translate: "-5px 0" }, { translate: "5px 0" }, { translate: "-3px 0" }, { translate: "0" }], { duration: 320 });
-      return practiceSay("I wouldn't pick that one.", 4000);
+      return practiceSay("I wouldn't pick that one.", true);
     }
     const adding = !callPick.includes(id) && callPick.length < 3, from = b.getBoundingClientRect();
     callPick = callPick.includes(id) ? callPick.filter((x) => x !== id) : callPick.length < 3 ? [...callPick, id] : callPick;
@@ -2044,7 +2048,14 @@ function practiceCall() {
   const t = practice && G.claimPendingFor(state, 0) && PRACTICE_THROWS[practice.step - 1];
   return t?.call && kindOf(state.lastDiscard.id) === t.k ? t.call : null;
 }
-function practiceSay(text, ms = 9000) { clearTimeout(bubbleTimer); showBubble({ id: "practice", bubble: text }, ms); }
+// (her practice lines stay up until the next one; a quick aside, like "I wouldn't pick that one", gives way to the
+// line it interrupted)
+function practiceSay(text, aside = false) {
+  clearTimeout(bubbleTimer);
+  if (!aside && practice) practice.line = text;
+  showBubble({ id: "practice", bubble: text }, aside ? 4000 : 1e9);
+  if (aside) bubbleTimer = setTimeout(() => practice?.line ? practiceSay(practice.line) : hideBubble(), 4000);
+}
 let diceOff = null;   // (stops listening for the last button, if it's still waiting: a new ask replaces it)
 const diceAsk = (say, btn = null) => {
   diceOff?.(); diceOff = null;
@@ -2062,6 +2073,7 @@ const diceAsk = (say, btn = null) => {
     const on = (e) => {
       if (!e.target.closest("[data-dice-roll]")) return;
       diceSkip = null;
+      if (offerOpen) { offerOpen = false; if ($("bubble").dataset.id === "offer") hideBubble(); }   // (rolled: her offer goes)
       $("bar").removeEventListener("click", on);
       if (diceSeats !== "before" || !diceBar) return resolve();
       diceBar.out = true; diceBar.held = diceBar.btn;

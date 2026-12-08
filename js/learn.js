@@ -53,7 +53,8 @@ const STEPS = [
   },
   {
     // the walkthrough ends here; the practice hand at the real table comes next (storyboard Part 3, not built yet)
-    say: "Let's practice at the table.",
+    say: "When your hand is complete, four sets and a pair, you win. That's Mahjong!",
+    then: "Now let's practice at the table.",
     tiles: HAND,
     slots: [...RUNS.map((g) => g.is), [9, 10, 11], [12, 13]],
     next: "Let's play",
@@ -123,8 +124,8 @@ function finish(how = "done") {
 
 const $q = (s) => host.querySelector(s);
 
-/* Her lines, stacked like messages: a step starts with a fresh one (`fresh`); within a step each new line goes
-   under the ones before, which scroll up out of view once the space is full (its height is fixed, so the tiles
+/* Her lines, stacked like messages: a step starts with a fresh one (`fresh`); within a step each new line comes in
+   where the last one was, and the ones before move up above it, dimmed (the space is a fixed height, so the tiles
    below never move). */
 function say(text, fresh = false) {
   const box = $q(".nux-msgs");
@@ -134,8 +135,9 @@ function say(text, fresh = false) {
   b.textContent = text;
   box.append(b);
   b.animate([{ opacity: 0, transform: "scale(.92) translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.3, 1.4, .5, 1)" });
-  box.scrollTo({ top: box.scrollHeight, behavior: fresh ? "auto" : "smooth" });
-  box.classList.toggle("more", box.scrollHeight > box.clientHeight + 1);
+  // (the newest scrolls up to where the first one sat; the ones before it go up above it)
+  const first = box.querySelector(".nux-bubble");
+  box.scrollTo({ top: b.offsetTop - first.offsetTop, behavior: fresh ? "auto" : "smooth" });
 }
 
 /* The row of tiles: flat, or in groups with a line under each (finished set green, pair gold, near-set dotted). */
@@ -160,7 +162,7 @@ function slotBoard(step, placed, picked = new Set()) {
   el.classList.add("slotted");
   el.innerHTML = `<div class="nux-row">${[3, 3, 3, 3, 2].map((k, g) => (placed[g]
     ? `<span class="nux-g ${k === 2 ? "pair" : "set"}">${placed[g].map(tile).join("")}</span>`
-    : `<span class="nux-g">${Array.from({ length: k }, (_, j) => blank(g * 3 + j)).join("")}</span>`)).join("")}</div>
+    : `<span class="nux-g ${k === 2 ? "pair" : "set"}">${Array.from({ length: k }, (_, j) => blank(g * 3 + j)).join("")}</span>`)).join("")}</div>
     <div class="nux-row nux-hand"><span class="nux-g">${step.tiles.map((_, i) => i).filter((i) => !used.has(i)).map(tile).join("")}</span></div>`;
 }
 
