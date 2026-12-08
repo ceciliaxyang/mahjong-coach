@@ -44,7 +44,7 @@ Coach.setVoice(prefs.coach);  // ...and in her bubbles
 RULES.special = prefs.specialHands;
 setLang(prefs.lang);
 // never been here (or ?start=offer): at the table's first step (the dice, if there are dice) the coach offers to teach you
-let offerTour = START === "offer" || (START === null && !savedPrefs.learnOffered && !load() && !Object.keys(loadPrefs()).length);
+let offerTour = START === "offer" || START === "offer-page" || (START === null && !savedPrefs.learnOffered && !load() && !Object.keys(loadPrefs()).length);
 const firstVisit = !load() || START !== null;  // no saved game: start with the face-down pile and a "Start new game" button (?start=…: every time, on the test save)
 let state = (START === null && load()) || G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });   // (?start=…: always a fresh game)
 state.points = prefs.showScores;  // Scores on = playing with points (a win needs points); off = any complete hand wins
@@ -1382,7 +1382,10 @@ function openList() {
   render();
   $("paneBody").scrollTop = 0;  // always open at the top
 }
-function closePane() { pane.open = false; pane.held = false; render(); }
+function closePane() {
+  if (pane.view === "tour") { pane.view = "list"; tourModule?.then((m) => m.stopWalkthrough()); }   // (the walkthrough in it ends, as if skipped)
+  pane.open = false; pane.held = false; render();
+}
 
 /* A call's set in the green box: one row, your own tiles a little see-through, the name of the tile taken under it. */
 function setTilesHtml(set, k) {
@@ -1394,6 +1397,7 @@ function renderPane() {
   el.classList.toggle("open", pane.open);
   el.setAttribute("aria-hidden", String(!pane.open));
   if (!pane.open) return;
+  if (pane.view === "tour") return;   // (the walkthrough is in it: js/learn.js draws it)
   // the panel's header shows the coach in place of the word "Coach"
   const pav = $("paneAv");
   if (pav && !pav.firstChild) pav.outerHTML = coachPortraitHtml().replace('class="coach-portrait"', 'id="paneAv" class="coach-portrait head"');
@@ -1454,10 +1458,13 @@ function renderPane() {
 /* The walkthrough (js/learn.js). Finishing it turns Extra help on. `midGame`: from her sheet, back to the game after. */
 // (loaded ahead, when it may be wanted, so a tap opens it at once: Safari's Back only counts history steps a tap made)
 let tourModule = null;
-const loadTour = () => (tourModule ||= import("./learn.js?v=3"));
-async function runTour(midGame = false) {
+const loadTour = () => (tourModule ||= import("./learn.js?v=4"));
+// `inPane`: inside her panel (her first-visit offer; ?start=offer-page: its own screen, as from Settings)
+async function runTour(midGame = false, inPane = false) {
   const m = await loadTour();
-  const how = await m.walkthrough({ midGame });
+  if (inPane) { pane = { ...pane, open: true, view: "tour", id: null, hint: null }; hideBubble(); render(); }
+  const how = await m.walkthrough({ midGame, mount: inPane ? $("paneBody") : null });
+  if (inPane && pane.view === "tour") { pane.view = "list"; closePane(); }
   if (how === "done" && !prefs.extraHelp) { prefs.extraHelp = true; savePrefs(); }
   if (how !== "back") { helpLinePending = true; sayHelpLine(); }
   if (midGame) render();
@@ -1652,7 +1659,7 @@ $("coach").addEventListener("click", () => {
   openList();
 });
 $("bubble").addEventListener("click", () => { if (["guide", "dice"].includes($("bubble").dataset.id)) return hideBubble();
-  if ($("bubble").dataset.id === "offer") { clearTimeout(bubbleTimer); hideBubble(); return runTour(true); }
+  if ($("bubble").dataset.id === "offer") { clearTimeout(bubbleTimer); hideBubble(); return runTour(true, START !== "offer-page"); }
   if ($("bubble").dataset.id === "help") { clearTimeout(bubbleTimer); if (myTurn() || G.claimPendingFor(state, 0)) pane.hint = Coach.hint(state); return openList(); }
   pane.held = $("coach").classList.contains("has-note"); openNote(+$("bubble").dataset.id); });
 $("paneClose").addEventListener("click", closePane);

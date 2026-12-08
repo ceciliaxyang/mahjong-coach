@@ -1430,6 +1430,19 @@ button.tile.nuxt { cursor: pointer; }
   .nux-next { width: 100%; }
 }
 
+/* (first-visit offer) the walkthrough inside her panel: no screen of its own, no second coach (the panel is hers),
+   the tiles sized to the panel's width */
+.nux.in-pane { position: static; inset: auto; z-index: auto; background: none; padding: 0 0 4px; container-type: inline-size; }
+.nux.in-pane .nux-coach { display: none; }
+.nux.in-pane .nux-skip { display: none; }   /* (closing her panel skips it) */
+.nux.in-pane .nux-top { padding-right: 48px; min-height: 36px; }   /* (clear of the panel's close button on phones) */
+@media (min-width: 601px) { .nux.in-pane .nux-top { padding-right: 0; } }
+.nux.in-pane .nux-main { flex: none; gap: 24px; padding: 20px 0 24px; justify-content: flex-start; }
+.nux.in-pane .nux-say { flex-direction: column; }
+.nux.in-pane .nux-bubble { padding: 0; border-radius: 0; background: none; box-shadow: none; font-size: 17px; line-height: 24px; }
+.nux.in-pane .nux-board { margin: 0; --gap: 2px; gap: 6px; --nux-w: clamp(16px, calc((100cqw - 5 * 6px - var(--n, 5) * var(--gap)) / var(--n, 5)), 52px); }
+.nux.in-pane .nux-next { width: 100%; }
+
 /* her own lines (not a note: guide, first-visit offer, help): she isn't grown, so the bubble sits on her resting size */
 .bubble.rest { --bubble-lift: calc(6px + (var(--coach-tw) * (1.5 + var(--depth)) + 1px) - 10px); translate: calc(-1 * var(--coach-nudge) - 6px) var(--ride, 0px); }
 

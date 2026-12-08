@@ -91,6 +91,7 @@ let depth = 0;   // the browser history entries it has added (one per step), so 
    sheet during a game, so it ends by going back to it. */
 export function walkthrough(opts = {}) {
   midGame = !!opts.midGame;
+  if (host) finish("skip");   // (one at a time)
   return new Promise((resolve) => {
     resolveAll = resolve;
     host = document.createElement("div");
@@ -104,7 +105,9 @@ export function walkthrough(opts = {}) {
         <div class="nux-play"><p class="nux-task"></p><div class="nux-pond"></div><div class="nux-board"></div></div>
       </div>
       <div class="nux-foot"><button type="button" class="btn nux-next"></button></div>`;
-    document.body.append(host);
+    // `mount`: inside the coach's panel instead of a screen of its own (her panel shows her, so the coach here goes)
+    host.classList.toggle("in-pane", !!opts.mount);
+    (opts.mount || document.body).append(host);
     host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
     host.querySelector(".nux-skip").addEventListener("click", () => finish("skip"));
     addEventListener("popstate", onPop);
@@ -125,6 +128,9 @@ function onPop(e) {
   if (typeof n === "number" && STEPS[n]) { depth = n + 1; show(n); }
   else { depth = 0; finish("back"); }
 }
+
+/* Closes it from outside (her panel closed): as if skipped. */
+export function stopWalkthrough() { finish("skip"); }
 
 function finish(how = "done") {
   if (!host) return;
