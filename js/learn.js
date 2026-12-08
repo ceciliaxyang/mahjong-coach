@@ -240,9 +240,29 @@ function show(n) {
     let p = 0, found = new Set();
     const part = () => step.parts[p];
     setTask(part().task);
+    // left a while without a tap, the tiles she means give a little hop (one group not yet found, a tile at a time),
+    // and again every few seconds until you tap
+    let idle = 0;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const nudge = (wait = 5000) => {
+      clearTimeout(idle);
+      if (calm) return;
+      idle = setTimeout(function hop() {
+        if (!here() || p >= step.parts.length) return;
+        const g = part().find.findIndex((_, k) => !found.has(k));
+        if (g < 0) return;
+        part().find[g].is.forEach((j, n) => host.querySelector(`.nux-t[data-i="${j}"] .tile`)?.animate(
+          [{ transform: "none" }, { transform: "translateY(-10px)", offset: .3 }, { transform: "none", offset: .55 },
+            { transform: "translateY(-3px)", offset: .75 }, { transform: "none" }],
+          { duration: 650, delay: n * 90, easing: "ease-in-out" }));
+        idle = setTimeout(hop, 3500);
+      }, wait);
+    };
+    nudge();
     $q(".nux-board").onclick = (e) => {
       const t = e.target.closest(".nux-t");
       if (!t || p >= step.parts.length) return;
+      nudge();
       const i = +t.dataset.i, g = part().find.findIndex((x) => x.is.includes(i));
       if (g < 0) return wrong(t, part().hint);
       if (found.has(g)) return;
@@ -257,7 +277,8 @@ function show(n) {
       found = new Set();
       p++;
       setTask("");
-      if (p < step.parts.length) { setTimeout(() => { if (here()) { say(part().say); setTask(part().task); } }, 1000); return; }
+      if (p < step.parts.length) { setTimeout(() => { if (here()) { say(part().say); setTask(part().task); nudge(); } }, 1000); return; }
+      clearTimeout(idle);
       $q(".nux-board").onclick = null;
       setTimeout(() => here() && next.classList.remove("nux-wait"), 900);
     };
