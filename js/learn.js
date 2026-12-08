@@ -20,11 +20,9 @@ const LATER_GROUPS = [{ type: "set", is: [0, 1, 2] }, { type: "set", is: [3, 4, 
 const BLANK = Array(14).fill(null);
 const STEPS = [
   {
+    // her second line comes in after the first, as the outlines split into four sets and a pair
     say: "In mahjong, you win by being the first to make a winning hand with 14 tiles.",
-    tiles: BLANK,
-  },
-  {
-    say: "A winning hand is four sets and a pair.",
+    then: "A winning hand is four sets and a pair.",
     tiles: BLANK,
     sortTo: [{ type: "set", is: [0, 1, 2] }, { type: "set", is: [3, 4, 5] }, { type: "set", is: [6, 7, 8] }, { type: "set", is: [9, 10, 11] }, { type: "pair", is: [12, 13] }],
   },
@@ -208,8 +206,13 @@ function show(n) {
     setTask(hint, true);
   };
 
-  // the outlines slide apart into their sets and pair, a moment after they show
-  if (step.sortTo) setTimeout(() => here() && relay(step, step.sortTo), 1200);
+  // her second line, then the outlines slide apart into their sets and pair (Continue once both are in)
+  if (step.then) {
+    next.classList.add("nux-wait");
+    setTimeout(() => here() && say(step.then), 1800);
+    setTimeout(() => here() && next.classList.remove("nux-wait"), 2800);
+  }
+  if (step.sortTo) setTimeout(() => here() && relay(step, step.sortTo), step.then ? 2200 : 1200);
 
   // tap a tile of a group to pick the whole group; a wrong one shakes and she gives a hint; once all are found, they settle
   // tap a tile of a group to pick the whole group, which lifts, then moves up into the next empty outline; a wrong

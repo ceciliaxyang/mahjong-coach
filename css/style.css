@@ -1417,7 +1417,7 @@ html body .pane-body h3 { font-family: "Instrument Serif", Georgia, serif; font-
 .tile.nuxt { --w: var(--nux-w, 48px); }
 .nux-pond .tile.nuxt { --w: clamp(36px, 12vw, 56px); }
 .nux-g { position: relative; display: flex; gap: var(--gap, 4px); padding-bottom: 12px; }
-.nux-g::after { content: ""; position: absolute; left: 3px; right: 3px; bottom: 0; height: 3px; border-radius: 2px; }
+.nux-g::after { content: none; }   /* (no line under the groups: the gaps between them show the sets) */
 .nux-g.set::after { background: #2f7d57; }
 .nux-g.pair::after { background: #c79a2e; }
 .nux-g.part::after { height: 0; border-top: 3px dotted #9a958c; border-radius: 0; }
