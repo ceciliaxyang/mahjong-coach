@@ -1973,9 +1973,15 @@ async function startNextHand() {
    it on from the start screen counts). */
 // (setDealer: the dice start screen rolled for who is East and deals first)
 // (the dice start screen: everyone holds 13 tiles until the dice say who is East, who then takes a 14th from the wall)
-const holdBack = () => { const h = state.players[state.dealer].hand; state.wall.unshift(h.splice(Math.floor(Math.random() * h.length), 1)[0]); };
+let diceGave = null;   // (the tile setDealer last gave East, so rolling again after New game takes it back first)
+const holdBack = () => { diceGave = null; const h = state.players[state.dealer].hand; state.wall.unshift(h.splice(Math.floor(Math.random() * h.length), 1)[0]); };
 const setDealer = (dealer) => {
+  if (diceGave) {   // (a roll again: the last East puts the tile back, so only one player ever holds 14)
+    const h = state.players[diceGave.p].hand, i = h.indexOf(diceGave.id);
+    if (i >= 0) state.wall.unshift(h.splice(i, 1)[0]);
+  }
   Object.assign(state, { dealer, roundStartDealer: dealer, current: dealer });
+  diceGave = { p: dealer, id: state.wall[0] };
   state.players[dealer].hand.push(state.wall.shift());
   G.sortHands(state);
   state.log = [`Hand 1. ${state.players[dealer].name} ${dealer === 0 ? "are" : "is"} East and deals.`];
@@ -2039,7 +2045,9 @@ function practiceCall() {
   return t?.call && kindOf(state.lastDiscard.id) === t.k ? t.call : null;
 }
 function practiceSay(text, ms = 9000) { clearTimeout(bubbleTimer); showBubble({ id: "practice", bubble: text }, ms); }
+let diceOff = null;   // (stops listening for the last button, if it's still waiting: a new ask replaces it)
 const diceAsk = (say, btn = null) => {
+  diceOff?.(); diceOff = null;
   const prev = diceBar;
   const out = !!(prev?.out && prev.say === say && !btn);
   diceBar = say === null ? null : { say, btn, out, held: out ? prev.held : null, enter: !!(prev?.out && !out && say) };
@@ -2061,6 +2069,7 @@ const diceAsk = (say, btn = null) => {
       setTimeout(resolve, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220);
     };
     $("bar").addEventListener("click", on);
+    diceOff = () => $("bar").removeEventListener("click", on);
   });
 };
 // (New game right after the roll) the result fades out where it is, its room kept, so the first step can rise back in
