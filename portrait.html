@@ -69,6 +69,9 @@
         for (let dw = 24; dw >= 12; dw--) { pool.style.setProperty("--dw", dw + "px"); if (pool.getBoundingClientRect().bottom <= limit) break; }
       }
       document.documentElement.style.setProperty("--sheet-h", sheet.offsetHeight + "px");
+      // before the dice say who is East, the compass waits out of sight (a class here, not :has(), which Safari
+      // doesn't always recheck when the compass is redrawn)
+      document.documentElement.classList.toggle("pm-held", !!document.querySelector("#mePlate .pname.held"));
       // the coach's spot: just above a 13-tile hand, worked out once per screen size, so she never moves during a game
       const t = document.querySelector("#hand .tile");
       if (window.__coachSize !== size && t && document.querySelectorAll("#hand .tile").length >= 13) {
@@ -102,7 +105,9 @@
       const bar = document.getElementById("bar");
       if (bar) new MutationObserver(fillCta).observe(bar, { childList: true });
       const hand = document.getElementById("hand");
-      if (hand) new MutationObserver(() => place()).observe(hand, { childList: true });   // (a tile comes or goes: the row refits at once)
+      if (hand) new MutationObserver(() => place()).observe(hand, { childList: true });
+      const plate = document.getElementById("mePlate");
+      if (plate) new MutationObserver(() => place()).observe(plate, { childList: true, subtree: true });   // (a tile comes or goes: the row refits at once)
       fillCta();
     });
   <\/script><link rel="stylesheet" href="lab/portrait.css?t=${Date.now()}">`;  // always the newest layout rules, even when this page comes from the cache
