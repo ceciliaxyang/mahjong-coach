@@ -1,5 +1,5 @@
-/* Portrait phone prototype (portrait.html, Figma 2690:107614): a short sheet with only the compass and your hand;
-   the latest move (prompt, tile in play, button) sits on the table, stacked, in the space between the side players. */
+/* Portrait phone prototype (portrait.html, Figma 2690:108612, first tried alongside 2690:107614). The html.pm rules
+   are the base (the latest move on the table, stacked, between the side players); html.pm.pm2 the layout itself. */
 html.pm { --opp-top: 24px; --opp-side: 28px; --hand-w: 24px; --tgap: 2px; }
 html.pm .page { padding: calc(env(safe-area-inset-top) + 23px) 14px 0; min-height: 100vh; box-sizing: border-box; }
 html.pm, html.pm body { overflow: hidden; overscroll-behavior: none; }
@@ -38,14 +38,6 @@ html.pm #hand { gap: 1.8px; flex-wrap: nowrap; justify-content: center; }
 html.pm #hand .tile.lg { --w: var(--hand-w) !important; }
 html.pm .me .exposed .tile { --w: 20px !important; }
 
-/* the switch between the two layouts (top centre) */
-.pm-switch { position: fixed; z-index: 95; top: calc(env(safe-area-inset-top) + 2px); left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 2px;
-  border-radius: 14px; background: rgba(223, 220, 214, .75); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  font: 600 11px/16px -apple-system, Inter, system-ui, sans-serif; }
-.pm-switch button { border: 0; background: none; color: #555; padding: 4px 9px; border-radius: 12px; font: inherit; cursor: pointer; }
-.pm-switch button.on { background: #fff; color: #111; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
-html.pm.pm1 .page { padding-top: calc(env(safe-area-inset-top) + 36px); }
-html.pm.pm1 .table { height: calc(100vh - var(--sheet-h, 223px) - 17px - 40px - 12px - env(safe-area-inset-top) - 36px); }
 
 /* Layout 2 (Figma 2690:108612): New game and Settings along the top, the compass on the table above the move,
    and a sheet with just your hand and the move's buttons (full width) */
@@ -55,7 +47,7 @@ html.pm.pm2 .seat-left, html.pm.pm2 .seat-right { margin-top: calc(var(--opp-top
 html.pm.pm2 .fab { top: calc(env(safe-area-inset-top) + 22px) !important; bottom: auto !important; left: 20px !important; right: 20px !important;
   display: flex; align-items: center; gap: 8px; transition: none; }
 html.pm.pm2 .fab #newBtn { order: 0; }
-html.pm.pm2 .fab > :not(#newBtn):not(.settings-wrap) { order: 1; margin-left: auto; }  /* Undo sits next to Settings, clear of the layout switch */
+html.pm.pm2 .fab > :not(#newBtn):not(.settings-wrap) { order: 1; margin-left: auto; }  /* Undo sits next to Settings */
 html.pm.pm2 .fab .settings-wrap { order: 2; }
 html.pm.pm2 .fab:not(:has(> :not(#newBtn):not(.settings-wrap):not([hidden]))) .settings-wrap { margin-left: auto; }
 /* the move's buttons sit at the bottom of the sheet, full width (they stay in the move's box, just drawn down here) */
@@ -85,5 +77,7 @@ html.pm.pm2 .felt > .me-plate { position: absolute; top: var(--cmp-top, 60px); l
 html.pm.pm2 .felt > .bar, html.pm.pm2 .felt > .bar.compact { position: absolute; left: 0; right: 0; top: calc(var(--cmp-top, 60px) + 102px + 29px);
   justify-content: flex-start; gap: 0; margin: 0; }
 /* the coach just above the right end of your hand */
-html.pm.pm2 .coach { bottom: calc(var(--sheet-h, 179px) - 8px) !important; right: 10px !important; }
-html.pm.pm2 .bubble { bottom: calc(var(--sheet-h, 179px) + 50px) !important; }
+html.pm.pm2 body:not(.landing) .coach { bottom: calc(var(--sheet-h, 179px) - 8px) !important; right: 10px !important; }
+html.pm.pm2 body:not(.landing) .bubble { bottom: calc(var(--sheet-h, 179px) + 50px) !important; }
+/* the dice step's instructions in the same spot as every other step's (the phone layout pads them down 75px) */
+html.pm.pm2 body #bar.dice-bar, html.pm.pm2 body #bar.dice-bar.dice-first { padding: 0; }
