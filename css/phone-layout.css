@@ -51,7 +51,7 @@ html.pm.pm2 .fab > :not(#newBtn):not(.settings-wrap) { order: 1; margin-left: au
 html.pm.pm2 .fab .settings-wrap { order: 2; }
 html.pm.pm2 .fab:not(:has(> :not(#newBtn):not(.settings-wrap):not([hidden]))) .settings-wrap { margin-left: auto; }
 /* the move's buttons sit at the bottom of the sheet, full width (they stay in the move's box, just drawn down here) */
-html.pm.pm2 .bar .act-right { position: fixed; z-index: 21; left: 19px; right: 19px; bottom: calc(env(safe-area-inset-bottom) + 20px); display: flex; gap: 8px; }
+html.pm.pm2 .bar .act-right { position: fixed; z-index: 21; left: var(--pm-edge-l, 14px); right: var(--pm-edge-r, 14px); bottom: calc(env(safe-area-inset-bottom) + 20px); display: flex; gap: 8px; }
 html.pm.pm2 .bar .act-right .btn { flex: 1; height: 40px; }
 html.pm.pm2 .sheet { padding: 36px 0 calc(env(safe-area-inset-bottom) + 20px + 40px + 22px); }
 /* the table (and so the move's buttons drawn down in the sheet) in front of the sheet; the table itself ends above it */
