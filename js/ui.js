@@ -1041,8 +1041,13 @@ function compassHtml() {
   // the label names whoever's turn it is (you when nobody's: between hands)
   const who = diceSeats === "after" ? state.dealer : turnHolder() ?? 0;
   const pts = prefs.showScores ? `<span class="pts">${state.players[who].score}</span>` : "";
+  // (the phone layout with the compass in the corner, where the label is the page's title: whose turn it is, "Your turn",
+  // "Player 1's turn"; between hands, just the name)
+  const name = who === 0 ? "You" : state.players[who].name;
+  const turn = document.documentElement.classList.contains("pm-corner") && (diceSeats === "after" || turnHolder() != null);
+  const label = !turn ? name : who === 0 ? "Your turn" : `${name}'s turn`;
   // (the dice start screen: no name under the circles until the roll, as they already say who's who)
-  return `<div class="compass"><div class="compass-ring">${circles}</div><span class="pname${windsIn ? " name-in" : ""}${diceSeats === "before" ? " held" : ""}">${who === 0 ? "You" : state.players[who].name}${pts}</span></div>`;
+  return `<div class="compass"><div class="compass-ring">${circles}</div><span class="pname${windsIn ? " name-in" : ""}${diceSeats === "before" ? " held" : ""}">${label}${pts}</span></div>`;
 }
 
 function meldsHtml(pl, size) {
