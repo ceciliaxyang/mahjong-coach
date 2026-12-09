@@ -159,3 +159,18 @@ html.pm:not(.pm-corner) #pmNewRow, html.pm:not(.pm-corner) #pmNewSep { display: 
 html.pm.pm-swap .me .exposed .tile { --w: var(--pm-swap-w, 25px) !important; }
 /* (and the discards always sit where the top layout has them: at the top of the table, under the player across) */
 html.pm.pm2.pm-corner.pm-swap .felt > .discards { position: static; }
+
+/* When your tiles would cover the side players' columns (?overlap=…, see portrait.html) */
+/* tight: the face-down tiles tuck under each other (each one's top still shows) */
+html.pm .seat-left .backs .tile + .tile, html.pm .seat-right .backs .tile + .tile { margin-top: var(--pm-adj, 0px); }
+/* scroll: the column scrolls, ending above your tiles, and fades out at the bottom to say there's more */
+html.pm .seat.pm-scroll .line { max-height: var(--pm-col-h); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  padding: 0 8px 14px; margin: 0 -8px; -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+html.pm .seat.pm-scroll .line::-webkit-scrollbar { display: none; }
+/* slide: a grabber on top of your tiles; slid down, only it and the top of your first row show above the button */
+html.pm .pm-grab { display: none; }
+html.pm.pm-can-slide .pm-grab { display: block; width: 64px; height: 20px; margin: -4px auto 2px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
+html.pm .pm-grab::before { content: ""; display: block; width: 36px; height: 5px; margin: 7px auto 0; border-radius: 3px; background: #cfccc5; }
+html.pm.pm-can-slide .sheet > .me { clip-path: inset(-60px -40px -60px -40px); transition: transform .35s cubic-bezier(.2, .8, .2, 1), clip-path .35s cubic-bezier(.2, .8, .2, 1); }
+html.pm.pm-tucked .sheet > .me { transform: translateY(var(--pm-tuck, 0px)); clip-path: inset(-60px -40px calc(100% - 44px) -40px); cursor: pointer; }

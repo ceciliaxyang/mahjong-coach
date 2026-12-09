@@ -75,10 +75,73 @@
         document.documentElement.style.setProperty("--cmp-top", window.__cmpTop + "px");
         document.documentElement.style.setProperty("--bar-top", window.__barTop + "px");
       }
+      // When your tiles would cover the side players' columns (short phones), one of three ways to keep them in view,
+      // tried out with ?overlap=tight|slide|scroll: the columns' face-down tiles stack tighter, your tiles slide down out
+      // of the way (a grabber; they come back on your turn), or the columns scroll. Your tiles' top: your called sets
+      // or, without any, your hand.
+      {
+        const root = document.documentElement, mode = window.__pmOverlap, me = document.querySelector(".sheet > .me");
+        const exp = document.querySelector(".me .exposed"), handEl = document.getElementById("hand");
+        const shift = window.__pmTuck || 0;   // (how far your tiles are slid down just now)
+        const mineTop = Math.min(exp && exp.querySelector(".tile") ? exp.getBoundingClientRect().top : Infinity, handEl.getBoundingClientRect().top) - shift;
+        const limit = mineTop - 12;
+        let over = 0;
+        document.querySelectorAll(".seat-left, .seat-right").forEach((seat) => {
+          const line = seat.querySelector(".line"), backs = [...seat.querySelectorAll(".backs .tile")].filter((t) => t.getClientRects().length);
+          if (!line || !backs.length) return;
+          const last = backs[backs.length - 1], lr = last.getBoundingClientRect(), dep = lr.height * (parseFloat(getComputedStyle(root).getPropertyValue("--depth")) || 0);
+          const adj = parseFloat(seat.style.getPropertyValue("--pm-adj")) || 0, n = backs.length;
+          // (where the column would end with nothing done to it)
+          const scrolled = line.scrollTop || 0, clipped = Math.max(0, line.scrollHeight - line.clientHeight);
+          const natural = lr.bottom + dep + scrolled + (mode === "scroll" ? clipped - scrolled : 0) - adj * (n - 1);
+          over = Math.max(over, natural - limit);
+          if (mode === "tight") {
+            // each face-down tile tucks under the one below, but always shows at least 40% of itself
+            const want = n > 1 ? -Math.min(Math.max(0, natural - limit) / (n - 1), lr.height * 0.6 + 2) : 0;
+            if (Math.abs(want - adj) > 0.5) seat.style.setProperty("--pm-adj", want.toFixed(1) + "px");
+          } else if (adj) seat.style.removeProperty("--pm-adj");
+          if (mode === "scroll" && natural > limit) {
+            const mh = Math.max(60, Math.floor(limit - line.getBoundingClientRect().top));
+            if (seat.style.getPropertyValue("--pm-col-h") !== mh + "px") seat.style.setProperty("--pm-col-h", mh + "px");
+            seat.classList.add("pm-scroll");
+          } else if (seat.classList.contains("pm-scroll")) { seat.classList.remove("pm-scroll"); seat.style.removeProperty("--pm-col-h"); }
+        });
+        window.__pmOver = over;
+        // the slide-down: only offered while something is covered; on your turn (a tile to discard) your tiles come back
+        const yourTurn = handEl.querySelectorAll(".tile").length % 3 === 2;
+        const canSlide = mode === "slide" && over > 0 && me;
+        root.classList.toggle("pm-can-slide", !!canSlide);
+        if (canSlide && !me.querySelector(".pm-grab")) {
+          const g = document.createElement("button");
+          g.type = "button"; g.className = "pm-grab"; g.setAttribute("aria-label", "Slide your tiles down");
+          me.prepend(g);
+          const toggle = () => { window.__pmTucked = !window.__pmTucked; window.__pmAuto = false; place(); };
+          // a tap, or a drag down (or up), slides them; tapping your tiles while they're down brings them back
+          let y0 = null;
+          g.addEventListener("pointerdown", (e) => { y0 = e.clientY; g.setPointerCapture(e.pointerId); });
+          g.addEventListener("pointerup", (e) => { const dy = y0 == null ? 0 : e.clientY - y0; y0 = null;
+            if (Math.abs(dy) < 8 || (dy > 0) !== !!window.__pmTucked) toggle(); });
+          me.addEventListener("click", (e) => { if (window.__pmTucked && !e.target.closest(".pm-grab")) { e.stopPropagation(); e.preventDefault(); toggle(); } }, true);
+        }
+        if (yourTurn && window.__pmTucked && !window.__pmWasTurn) window.__pmTucked = false;
+        window.__pmWasTurn = yourTurn;
+        const tucked = !!(canSlide && window.__pmTucked);
+        let d = 0;
+        if (tucked) {
+          // down until only the grabber and the top of your first row show, just above the button at the bottom
+          const cta = document.querySelector("#bar .act-right"), ctaTop = cta ? cta.getBoundingClientRect().top : innerHeight;
+          const meTop = me.getBoundingClientRect().top - shift;
+          d = Math.max(0, Math.round(ctaTop - 10 - 44 - meTop));
+        }
+        if (d !== window.__pmTuck) { window.__pmTuck = d; root.style.setProperty("--pm-tuck", d + "px"); }
+        root.classList.toggle("pm-tucked", tucked);
+      }
       // the discards: as big as fits above the compass (see below for the sizes); in the corner layout, standing on the
       // columns' foot and as big as fits under the tile in play
       // (and never lower than 12px above your hand, where the columns reach it on a short screen)
-      const handTop = Math.round(document.getElementById("hand").getBoundingClientRect().top - felt.getBoundingClientRect().top);
+      const expEl = document.querySelector(".me .exposed");
+      const handTop = Math.round(Math.min(expEl && expEl.querySelector(".tile") ? expEl.getBoundingClientRect().top : Infinity,
+        document.getElementById("hand").getBoundingClientRect().top) - (window.__pmTuck || 0) - felt.getBoundingClientRect().top);
       // (bottom-aligned with the columns: their last tile's thickness, --depth × its height, counts as part of it; the
       // discards' own box already includes theirs, plus 1px)
       const sideT = document.querySelector(".seat-left .tile"), depth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--depth")) || 0;
@@ -160,6 +223,8 @@
     const asked = new URLSearchParams(location.search).get("compass");
     // your called sets at the discards' size and the discards at 20px, at the top of the table (chosen 2026-12-09)
     document.documentElement.classList.add("pm-swap");
+    // (?overlap=tight|slide|scroll: trying ways to keep the side players' tiles in view when yours would cover them)
+    window.__pmOverlap = new URLSearchParams(location.search).get("overlap") || "";
     const pick = asked === "top" || asked === "corner" ? asked : "auto";
     localStorage.removeItem("mc-portrait-layout"); localStorage.removeItem("mc-portrait-compass");
     function applyLayout() {
