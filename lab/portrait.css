@@ -143,3 +143,7 @@ html.pm.pm2.pm-corner .felt > .discards { position: absolute; left: 0; right: 0;
 html.pm.pm2 .sheet { z-index: 23; pointer-events: none; }
 html.pm.pm2 .sheet > .me { pointer-events: auto; }
 html.pm.pm2 .deal-layer[style*="z-index: 21"] { z-index: 24 !important; }
+
+/* An opponent's row doesn't change when they draw: the tile they just drew (their 14th, or 11th, 8th… after calls)
+   isn't shown, so the row only changes when they call a set */
+html.pm.pm2 .seat .backs .tile.back:last-child:nth-child(3n + 2) { display: none; }
