@@ -136,15 +136,14 @@
     }
     // where the compass goes: picked for the screen (auto, the default), or tried by hand with the switch at the top
     // (?compass=top|corner|auto; remembered). Auto: the corner on an iPhone 15 Pro Max's height (932) or shorter, at
-    // the top when the screen is taller, with room for it. The corner is for phones only (480px wide or less);
-    // in a wider window it shows the top layout. (The compass on the table is gone.)
+    // the top when the screen is taller, with room for it. (The compass on the table is gone; windows wider than 600px
+    // get the desktop game.)
     const asked = new URLSearchParams(location.search).get("compass") || localStorage.getItem("mc-portrait-layout");
     const pick = asked === "top" || asked === "corner" ? asked : "auto";
-    const narrow = matchMedia("(max-width: 480px)");
     function applyLayout() {
       const v = window.__pmPick, use = v === "auto" ? (innerHeight > 932 ? "top" : "corner") : v;
-      document.documentElement.classList.toggle("pm-top", use === "top" || !narrow.matches);
-      document.documentElement.classList.toggle("pm-corner", use === "corner" && narrow.matches);
+      document.documentElement.classList.toggle("pm-top", use === "top");
+      document.documentElement.classList.toggle("pm-corner", use === "corner");
     }
     function setCompass(v) {
       localStorage.setItem("mc-portrait-layout", v);
