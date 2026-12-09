@@ -1043,11 +1043,15 @@ function compassHtml() {
   const pts = prefs.showScores ? `<span class="pts">${state.players[who].score}</span>` : "";
   // (the phone layout with the compass in the corner, where the label is the page's title: whose turn it is, "Your turn",
   // "Player 1's turn"; between hands, just the name)
-  const name = who === 0 ? "You" : state.players[who].name;
-  const turn = document.documentElement.classList.contains("pm-corner") && (diceSeats === "after" || turnHolder() != null);
-  const label = !turn ? name : who === 0 ? "Your turn" : `${name}'s turn`;
-  // (the dice start screen: no name under the circles until the roll, as they already say who's who)
-  return `<div class="compass"><div class="compass-ring">${circles}</div><span class="pname${windsIn ? " name-in" : ""}${diceSeats === "before" ? " held" : ""}">${label}${pts}</span></div>`;
+  // (with the dice: "Roll the dice" before the roll, "Get started" once they've landed, then whose turn it is)
+  const name = who === 0 ? "You" : state.players[who].name, corner = document.documentElement.classList.contains("pm-corner");
+  // (and "Roll the dice" already while the tiles are dealt, before the dice come in)
+  const b = document.body.classList, preDice = !diceSeats && prefs.rollDealer && b.contains("dealing") && !b.contains("dice-rolled");
+  const label = !corner ? name : diceSeats === "before" || preDice ? "Roll the dice" : diceSeats === "after" ? "Get started"
+    : turnHolder() == null ? name : who === 0 ? "Your turn" : `${name}'s turn`;
+  // (the dice start screen: no name under the circles until the roll, as they already say who's who; the corner
+  // layout's title always shows)
+  return `<div class="compass"><div class="compass-ring">${circles}</div><span class="pname${windsIn ? " name-in" : ""}${diceSeats === "before" && !corner ? " held" : ""}">${label}${corner && diceSeats ? "" : pts}</span></div>`;
 }
 
 function meldsHtml(pl, size) {
