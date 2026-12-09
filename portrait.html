@@ -128,10 +128,16 @@
         const tucked = !!(canSlide && window.__pmTucked);
         let d = 0;
         if (tucked) {
-          // down until only the grabber and the top of your first row show, just above the button at the bottom
+          // down until only the grabber and the top of your hand (the tiles you play, not your called sets) show, just
+          // above the button at the bottom
           const cta = document.querySelector("#bar .act-right"), ctaTop = cta ? cta.getBoundingClientRect().top : innerHeight;
-          const meTop = me.getBoundingClientRect().top - shift;
-          d = Math.max(0, Math.round(ctaTop - 10 - 44 - meTop));
+          const firstTile = handEl.querySelector(".tile") || handEl;
+          d = Math.max(0, Math.round(ctaTop - 8 - 34 - (firstTile.getBoundingClientRect().top - shift)));
+        }
+        // (where your hand starts inside your tiles: the grabber moves down to it, and the peek is cut from there)
+        if (canSlide) {
+          const hoff = Math.round((handEl.querySelector(".tile") || handEl).getBoundingClientRect().top - me.getBoundingClientRect().top);
+          if (root.style.getPropertyValue("--pm-hoff") !== hoff + "px") root.style.setProperty("--pm-hoff", hoff + "px");
         }
         if (d !== window.__pmTuck) { window.__pmTuck = d; root.style.setProperty("--pm-tuck", d + "px"); }
         root.classList.toggle("pm-tucked", tucked);
