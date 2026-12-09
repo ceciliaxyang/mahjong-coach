@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahjong Coach · 10 phone sizes</title>
+<style>
+  body { margin: 0; padding: 24px; background: #e7e4de; font: 13px/18px -apple-system, Inter, system-ui, sans-serif; color: #222; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { margin: 0 0 20px; color: #555; max-width: 720px; }
+  #status { font-weight: 600; color: #8a5a00; }
+  .grid { display: flex; flex-wrap: wrap; gap: 28px 24px; align-items: flex-end; }
+  figure { margin: 0; }
+  .phone { position: relative; overflow: hidden; border-radius: 22px; background: #f3f1ec; box-shadow: 0 0 0 6px #111, 0 10px 30px rgba(0,0,0,.25); }
+  .phone iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; }
+  figcaption { margin-top: 14px; }
+  figcaption b { display: block; }
+  .tag { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; background: #fff; }
+  .tag.top { background: #dbe9ff; } .tag.corner { background: #ffe7c7; }
+</style>
+</head>
+<body>
+<h1>The phone layout at 10 common phone sizes</h1>
+<p>Each frame is the prototype at that phone's full screen size (in points), shown at half size, all with the same game.
+  In Safari the browser's bars take some of the height, so a real phone in Safari is a bit shorter than its frame.
+  <span id="status">Setting up a game…</span></p>
+<div class="grid" id="grid"></div>
+<script>
+// the 10 most common phone screen sizes (CSS points)
+const PHONES = [
+  ["iPhone 16 Pro Max", 440, 956], ["iPhone 15 Pro Max · 16 Plus", 430, 932], ["Pixel 8 · 7", 412, 915],
+  ["iPhone 11 · XR", 414, 896], ["iPhone 16 Pro", 402, 874], ["iPhone 15 · 15 Pro · 16", 393, 852],
+  ["iPhone 14 · 13 · 12", 390, 844], ["iPhone 13 mini · X", 375, 812], ["Galaxy S24 · S23", 360, 780], ["iPhone SE", 375, 667],
+];
+const S = 0.5, SRC = "../portrait.html?sandbox";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const status = (t) => (document.getElementById("status").textContent = t);
+
+function frame([name, w, h]) {
+  const fig = document.createElement("figure");
+  fig.innerHTML = `<div class="phone" style="width:${w * S}px;height:${h * S}px"><iframe width="${w}" height="${h}" style="transform:scale(${S})"></iframe></div>
+    <figcaption><b>${name}</b>${w} × ${h} <span class="tag">…</span></figcaption>`;
+  document.getElementById("grid").append(fig);
+  return fig;
+}
+const ready = (f) => new Promise((r) => { const t = setInterval(() => { const d = f.contentDocument; if (d && d.getElementById("hand") && d.documentElement.classList.contains("pm")) { clearInterval(t); r(); } }, 200); });
+
+// a game a dozen turns in (two rows of discards), played in the first frame; the others open that same saved game
+async function play(win) {
+  const doc = win.document, vis = (b) => b && b.offsetParent && !b.disabled;
+  const btn = (re) => [...doc.querySelectorAll("button")].find((b) => re.test(b.textContent.trim()) && vis(b));
+  for (let n = 0; n < 200 && doc.getElementById("discards").children.length < 14; n++) {
+    let b = btn(/^(Start new game|Roll the dice|Roll|Start game|Continue|Pass|Skip|Got it)$/i);
+    if (b) { b.click(); await sleep(500); continue; }
+    const h = [...doc.querySelectorAll("#hand .tile")];
+    if (h.length % 3 === 2) { h[h.length - 1].click(); await sleep(250); b = btn(/^Discard$/); if (b) { b.click(); await sleep(500); continue; } }
+    await sleep(400);
+  }
+}
+
+(async () => {
+  localStorage.removeItem("mahjong-coach:test");
+  const figs = PHONES.map(frame), first = figs[5].querySelector("iframe");
+  first.src = SRC; await ready(first); await sleep(800);
+  status("Playing a few turns…");
+  await play(first.contentWindow); await sleep(1500);
+  status("");
+  first.src = "about:blank"; await sleep(300);   // (it too reopens the saved game, so it looks like the others)
+  figs.forEach((f) => { f.querySelector("iframe").src = SRC; });
+  // label each frame with the layout it picked
+  setInterval(() => figs.forEach((f) => {
+    const c = f.querySelector("iframe").contentDocument?.documentElement.classList, tag = f.querySelector(".tag");
+    const v = c?.contains("pm-corner") ? "corner" : c?.contains("pm-top") ? "top" : "…";
+    if (tag.textContent !== v) { tag.textContent = v; tag.className = "tag " + v; }
+  }), 500);
+})();
+</script>
+</body>
+</html>
