@@ -76,7 +76,7 @@
         document.documentElement.style.setProperty("--bar-top", window.__barTop + "px");
       }
       // When your tiles would cover the side players' columns (short phones), one of three ways to keep them in view,
-      // tried out with ?overlap=tight|slide|scroll|both: the columns' face-down tiles stack tighter, your tiles slide down out
+      // tried out with ?overlap=tight|slide|scroll|both (the default)|none: the columns' face-down tiles stack tighter, your tiles slide down out
       // of the way (a grabber; they come back on your turn), or the columns scroll. Your tiles' top: your called sets
       // or, without any, your hand.
       {
@@ -240,7 +240,7 @@
     // your called sets at the discards' size and the discards at 20px, at the top of the table (chosen 2026-12-09)
     document.documentElement.classList.add("pm-swap");
     // (?overlap=tight|slide|scroll: trying ways to keep the side players' tiles in view when yours would cover them)
-    window.__pmOverlap = new URLSearchParams(location.search).get("overlap") || "";
+    window.__pmOverlap = new URLSearchParams(location.search).get("overlap") || "both";   // (slide + scroll unless asked otherwise; ?overlap=none: neither)
     const pick = asked === "top" || asked === "corner" ? asked : "auto";
     localStorage.removeItem("mc-portrait-layout"); localStorage.removeItem("mc-portrait-compass");
     function applyLayout() {

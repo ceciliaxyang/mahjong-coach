@@ -32,7 +32,7 @@
   In Safari the browser's bars take some of the height.</p>
 <div class="picks">
   <div class="pick" role="radiogroup" aria-label="Your hand"><button type="button" role="radio" data-g="phones-game.json">Nothing called</button><button type="button" role="radio" data-g="phones-game-called.json">Called sets</button></div>
-  <div class="pick" role="radiogroup" aria-label="When your tiles cover the side players' tiles"><button type="button" role="radio" data-o="">Overlap as now</button><button type="button" role="radio" data-o="tight">Tighter</button><button type="button" role="radio" data-o="slide">Slide down</button><button type="button" role="radio" data-o="scroll">Scroll</button><button type="button" role="radio" data-o="both">Slide + scroll</button></div>
+  <div class="pick" role="radiogroup" aria-label="When your tiles cover the side players' tiles"><button type="button" role="radio" data-o="none">Overlap as now</button><button type="button" role="radio" data-o="tight">Tighter</button><button type="button" role="radio" data-o="slide">Slide down</button><button type="button" role="radio" data-o="scroll">Scroll</button><button type="button" role="radio" data-o="both">Slide + scroll (default)</button></div>
 </div>
 <div id="grid"></div>
 <script>
@@ -78,13 +78,13 @@ addEventListener("resize", fit); fit();
 // two moments (before and after you've called sets; ?called), and ways to keep the side players' tiles in view when
 // yours would cover them (?overlap=tight|slide|scroll)
 const QS = new URLSearchParams(location.search);
-const pick = { g: QS.has("called") ? "phones-game-called.json" : "phones-game.json", o: QS.get("overlap") || "" };
+const pick = { g: QS.has("called") ? "phones-game-called.json" : "phones-game.json", o: QS.get("overlap") || "both" };   // (slide + scroll, as the prototype does by default)
 async function show() {
   document.querySelectorAll(".pick button").forEach((b) => {
     const on = b.dataset.g ? b.dataset.g === pick.g : b.dataset.o === pick.o;
     b.classList.toggle("on", on); b.setAttribute("aria-checked", on);
   });
-  const q = [pick.g.includes("called") && "called", pick.o && "overlap=" + pick.o].filter(Boolean).join("&");
+  const q = [pick.g.includes("called") && "called", pick.o !== "both" && "overlap=" + pick.o].filter(Boolean).join("&");
   const q2 = [ONLY && "only=" + ONLY, q].filter(Boolean).join("&");
   history.replaceState(null, "", q2 ? "?" + q2 : location.pathname);
   // (slide and scroll are tried by hand, so their frames take taps and scrolling; the others don't, to stay identical)
