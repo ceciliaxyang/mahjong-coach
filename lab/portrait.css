@@ -120,7 +120,8 @@ html.pm.pm2.pm-top, html.pm.pm2.pm-corner { --opp-top: calc((100vw - 28px - 24px
 html.pm.pm2.pm-corner .page { padding-top: calc(env(safe-area-inset-top) + var(--corner-pt, 78px)); }   /* (the compass overlaps the top row a little; a bit higher still on a short screen: portrait.html) */
 html.pm.pm2.pm-corner .felt > .me-plate { position: fixed; top: calc(env(safe-area-inset-top) + 11px); left: auto; right: 12px;
   transform: none !important; z-index: 30; }
-html.pm.pm2.pm-corner .me-plate .pname { position: fixed; top: calc(env(safe-area-inset-top) + 36px); left: 0; right: 0; margin: 0; text-align: center; pointer-events: none; }
+/* (the name's middle on the Settings button's: the button is 40px from 22px down, the name's line 14px tall) */
+html.pm.pm2.pm-corner .me-plate .pname { position: fixed; top: calc(env(safe-area-inset-top) + 22px + 20px - 7px); left: 0; right: 0; margin: 0; text-align: center; pointer-events: none; }
 html.pm.pm2.pm-corner body.dealing:not(.landing) .me-plate { opacity: 1; }
 html.pm.pm2.pm-corner .fab { top: calc(env(safe-area-inset-top) + 22px) !important; left: 18px !important; right: auto !important; }
 html.pm.pm2.pm-corner .fab .settings-wrap { order: 0; margin-left: 0; }
