@@ -823,7 +823,13 @@ export async function introDeal(startNew, hooks = {}) {
   // the Coach tile goes to her corner, where she waits for the game (the real one fades in after the deal)
   if (coach) {
     coach.style.zIndex = "70";   // (over everything while she flies to her corner)
+    // (phones: her spot in the game is measured once the page is the game's, not the start screen's, where it sits
+    // higher: otherwise she'd land short and drop into place)
+    // (and straight there, not partway through her slide down to it)
+    const real = document.getElementById("coach"), pm = document.documentElement.classList.contains("pm");
+    if (pm && real) { body.classList.replace("landing", "from-landing"); real.style.transition = "none"; }
     const from = coach.getBoundingClientRect(), to = document.querySelector("#coach .coach-tile")?.getBoundingClientRect();
+    if (pm && real) { void real.offsetHeight; real.style.transition = ""; }
     const move = to && to.width ? `translate(${to.left - from.left + (to.width - from.width) / 2}px, ${to.top - from.top + (to.height - from.height) / 2}px) scale(${to.width / from.width})` : "translateY(12px)";
     coach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
       .finished.then(() => coachArrived(coach));
