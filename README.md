@@ -70,7 +70,8 @@ node scripts/stamp.mjs
 ```
 
 Stamps index.html with every file's version (`?v=`), so phones fetch whatever changed. Nobody bumps `?v=` by hand.
-After cherry-picking commits onto `main`, run it there too.
+It runs by itself before each commit (`.githooks/pre-commit`), once a copy of the repo has it turned on with
+`git config core.hooksPath .githooks`. Cherry-picks skip it: after cherry-picking commits onto `main`, run it there.
 
 ```bash
 node tests/run.mjs

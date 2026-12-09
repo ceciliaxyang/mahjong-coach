@@ -1,0 +1,5 @@
+#!/bin/sh
+# Before each commit: stamp index.html with every file version (scripts/stamp.mjs). Never blocks a commit.
+# Turned on in a copy of the repo with: git config core.hooksPath .githooks
+node scripts/stamp.mjs --staged || echo "pre-commit: could not stamp index.html (run node scripts/stamp.mjs)" >&2
+exit 0
