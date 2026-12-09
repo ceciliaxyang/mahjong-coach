@@ -560,6 +560,9 @@ async function dealFromPile(layer, ghosts, pile, startNew, hooks) {
   await Promise.all(targets.map((t, i) => (mine.has(t) && !t.classList.contains("back") ? flip(ghosts[i], t.innerHTML, false, i % 14 * 25) : null)));
   body.classList.remove("dealing-hide", "table-ready");
   layer.remove();
+  // (stand-ins for your old hand fly in the other layer, which stays up until the dice are done: they go now too,
+  // or they'd sit doubled over the real tiles through the dice)
+  ghosts.forEach((g) => g.el.remove());
   if (dice) { body.classList.add("dice-seated"); return diceRoll(newLayer(), hooks); }
   body.classList.add("undealing");  // buttons and labels fade back in, last
   body.classList.remove("dealing", "coach-here");
