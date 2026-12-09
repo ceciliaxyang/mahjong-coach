@@ -170,7 +170,8 @@ html.pm .seat.pm-scroll .line { max-height: var(--pm-col-h); transition: max-hei
 html.pm .seat.pm-scroll .line::-webkit-scrollbar { display: none; }
 /* slide: a grabber on top of your tiles; slid down, only it and the top of your first row show above the button */
 html.pm .pm-grab { display: none; }
-html.pm.pm-can-slide .pm-grab { display: block; width: 64px; height: 20px; margin: -4px auto 2px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
+html.pm.pm-can-slide .pm-grab { display: block; position: relative; z-index: 3;   /* (above your hand, whose row reaches up over it) */
+   width: 64px; height: 20px; margin: -4px auto 2px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
 html.pm .pm-grab::before { content: ""; display: block; width: 36px; height: 5px; margin: 7px auto 0; border-radius: 3px; background: #cfccc5; }
 html.pm.pm-can-slide .sheet > .me { clip-path: inset(-60px -40px -60px -40px); transition: transform .35s cubic-bezier(.2, .8, .2, 1), clip-path .35s cubic-bezier(.2, .8, .2, 1); }
 /* slid down: your called sets fade away, the grabber moves to just above your hand, and only the top of your hand shows */
