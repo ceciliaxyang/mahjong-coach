@@ -153,3 +153,6 @@ html.pm .compass .pname { font-size: 11px; line-height: 14px; }
 /* the corner layout: New game moves into Settings (its first row); elsewhere that row isn't there */
 html.pm.pm2.pm-corner .fab #newBtn { display: none; }
 html.pm:not(.pm-corner) #pmNewRow, html.pm:not(.pm-corner) #pmNewSep { display: none; }
+
+/* ?swap (trying it out): your called sets at the size the discards would have had (the discards drop to 20px) */
+html.pm.pm-swap .me .exposed .tile { --w: var(--pm-swap-w, 25px) !important; }
