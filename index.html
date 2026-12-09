@@ -14,7 +14,7 @@
     if (q === "sheet" || q === "new") sheet = q === "sheet";
     if (sheet) return;
     var mq = matchMedia("(max-width: 600px)"), picked = mq.matches;
-    if (picked) document.write('<script src="js/phone-layout.js?v=6"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=5">');
+    if (picked) document.write('<script src="js/phone-layout.js?v=2a3c1130"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=191d2b02">');
     // (the layout is picked as the page loads, so crossing 600px reloads it; but never twice within a few seconds, in
     // case a browser reports the width late and it would go round and round: a reload that comes too soon waits, and
     // happens then if the width is still on the other side, so turning a phone back and forth never strands a layout)
@@ -61,15 +61,41 @@
   if (!/Macintosh|Mac OS X|iPhone|iPad|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("no-sf");
 </script>
 <!-- the tile style, shared with the other Mahjong projects (generated from mahjong-setup/design/tile-materials.json) -->
-<link rel="stylesheet" href="css/tile-materials.css">
+<link rel="stylesheet" href="css/tile-materials.css?v=fc6ce315">
+<!-- stamp:start (made by scripts/stamp.mjs on each commit: don't edit by hand) -->
 <script type="importmap">
 { "imports": {
-  "three": "./js/lib/three.module.min.js",
-  "three/addons/geometries/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js",
-  "rapier": "./js/lib/rapier.es.js"
+  "three": "./js/lib/three.module.min.js?v=282d1087",
+  "three/addons/geometries/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
+  "rapier": "./js/lib/rapier.es.js?v=c710863f",
+  "./js/coach-art-guanyin-v1.js": "./js/coach-art-guanyin-v1.js?v=8f2077b9",
+  "./js/coach-art-guanyin-v2.js": "./js/coach-art-guanyin-v2.js?v=daeed5a7",
+  "./js/coach-art.js": "./js/coach-art.js?v=9885a55e",
+  "./js/coach.js": "./js/coach.js?v=413a9a59",
+  "./js/confetti.js": "./js/confetti.js?v=0905928b",
+  "./js/deal-anim.js": "./js/deal-anim.js?v=387a2bcf",
+  "./js/dice3d.js": "./js/dice3d.js?v=a5b1b94d",
+  "./js/engine.js": "./js/engine.js?v=95c7b3f7",
+  "./js/game.js": "./js/game.js?v=507af7cc",
+  "./js/lang.js": "./js/lang.js?v=66409b1b",
+  "./js/learn.js": "./js/learn.js?v=d50e042c",
+  "./js/native-boot.js": "./js/native-boot.js?v=7abcb3f9",
+  "./js/native.js": "./js/native.js?v=c7b146e6",
+  "./js/phone-layout.js": "./js/phone-layout.js?v=2a3c1130",
+  "./js/practice.js": "./js/practice.js?v=e78ee2f7",
+  "./js/sound.js": "./js/sound.js?v=9c342a48",
+  "./js/spring.js": "./js/spring.js?v=bf911f40",
+  "./js/strategy.js": "./js/strategy.js?v=7b5f8ce7",
+  "./js/swipe.js": "./js/swipe.js?v=d782fe84",
+  "./js/tiles.js": "./js/tiles.js?v=59e3cbf0",
+  "./js/ui.js": "./js/ui.js?v=696b273c",
+  "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
+  "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
+  "./js/lib/three.module.min.js": "./js/lib/three.module.min.js?v=282d1087"
 } }
 </script>
-<link rel="stylesheet" href="css/style.css?v=124">
+<!-- stamp:end -->
+<link rel="stylesheet" href="css/style.css?v=9c8c1c5b">
 </head>
 <body>
 <script>
@@ -220,6 +246,6 @@
     <div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div>
   </div>
 
-  <script type="module" src="js/ui.js?v=104"></script>   <!-- (bump with each ui.js change, so phones get it at once) -->
+  <script type="module" src="js/ui.js?v=696b273c"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
 </body>
 </html>

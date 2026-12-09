@@ -5,7 +5,7 @@
 
 import { clack, shuffleRattle } from "./sound.js";
 import { faceSvg, tileHtml } from "./tiles.js";
-import { coachTileHtml } from "./coach-art.js?v=2";   // (the same URL as ui.js imports)
+import { coachTileHtml } from "./coach-art.js";
 
 const GHOST_W = 40;  // every flying tile is drawn at this width and scaled to fit where it is or goes
 /* A loose tile's 3D edge (see .deal-layer .tile in style.css) is drawn straight down the screen whatever its
@@ -924,7 +924,7 @@ async function diceRoll(layer, hooks) {
   const LINE = DICE_LINE;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // the dice load while you read (Three.js and the physics); without them your roll just shows its total
-  const diceReady = reduced ? Promise.resolve(null) : import("./dice3d.js?v=4").then((m) => m.createDice(layer, spot)).catch(() => null);
+  const diceReady = reduced ? Promise.resolve(null) : import("./dice3d.js").then((m) => m.createDice(layer, spot)).catch(() => null);
   let dice = null;
   for (;;) {
     // (after the walkthrough, ui.js skips the dice: you're East, your hand turns over and it's your turn to throw)

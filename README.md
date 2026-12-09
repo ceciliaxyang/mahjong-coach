@@ -56,7 +56,27 @@ Then open http://localhost:3110/
 - `js/coach.js`: reviews your moves and writes the explanations
 - `js/tiles.js`: tile names and SVG tile faces
 - `js/ui.js`: rendering, input, bot timing, take-backs
+- `js/learn.js`: "Learn to play", the walkthrough; `js/practice.js`: the practice hand after it
+- `js/phone-layout.js` + `css/phone-layout.css`: the phone layout, laid over the bottom sheet (index.html picks it)
 - `css/style.css`: all styles
+
+Features still being worked on (`FEATURES` at the top of js/ui.js) are on for the preview site and this computer only,
+or anywhere with `?learn` (for example). Going live with one is turning it on there.
+
+## Before each commit
+
+```bash
+node scripts/stamp.mjs
+```
+
+Stamps index.html with every file's version (`?v=`), so phones fetch whatever changed. Nobody bumps `?v=` by hand.
+After cherry-picking commits onto `main`, run it there too.
+
+```bash
+node tests/run.mjs
+```
+
+The automatic checks: the stamps are up to date, the practice hand still ends in your win, and bot games play to the end.
 
 The game in progress is saved in this browser (localStorage). Coach notes and take-backs last
 until you reload.
@@ -81,13 +101,7 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'platform=iOS
 
 The app icon is a placeholder (`ios/App/App/Assets.xcassets/AppIcon.appiconset`).
 
-## The 3D version (3d.html)
+## 3D
 
-The same game with Mahjong Setup's solid tiles, light and motion (Three.js and Rapier). It saves to its own slot, so it
-never touches the real game. `?no3d` plays it without 3D, `?fps` shows the frame rate. The iPhone app doesn't include it.
-
-- `3d.html`: made from index.html by `sh scripts/build-3d.sh`. Run that after changing index.html or js/3d/head.html
-- `js/3d/table.js`: draws the tiles and moves them to where the page says they go
-- `js/3d/heap.js`: the physics (spilling, mixing, how a thrown tile lands)
-- `js/3d/material.js`, `js/lib/`: copied from Mahjong Setup unchanged
-- `js/ui.js` hands over to it through `in3d()`, which is always null on the ordinary page
+The first 3D version (3d.html, Three.js and Rapier) is kept in `archive/3d-v1/` for reference, off the game's pages:
+the next one starts from scratch. The libraries stay in `js/lib/` (the dice use them).

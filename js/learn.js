@@ -2,7 +2,7 @@
 // first game: its own screen, one idea per step, the coach saying each one in her bubble, and only the right tiles
 // doing anything. Every hand is fixed, so each step always works the same way. It ends by dealing a real game.
 import { tileHtml } from "./tiles.js";
-import { coachTileHtml } from "./coach-art.js?v=2";   // (the same URL as ui.js imports: one chosen coach)
+import { coachTileHtml } from "./coach-art.js";
 
 // tile kinds: Characters 0–8, Circles 9–17, Bamboo 18–26, winds 27–30, dragons 31–33
 const C = (n) => n - 1, O = (n) => 8 + n, B = (n) => 17 + n;
