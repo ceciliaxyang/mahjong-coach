@@ -79,7 +79,10 @@
       // columns' foot and as big as fits under the tile in play
       // (and never lower than 12px above your hand, where the columns reach it on a short screen)
       const handTop = Math.round(document.getElementById("hand").getBoundingClientRect().top - felt.getBoundingClientRect().top);
-      const footAt = Math.min(window.__colBot ?? 0, handTop - 12);
+      // (bottom-aligned with the columns: their last tile's thickness, --depth × its height, counts as part of it; the
+      // discards' own box already includes theirs, plus 1px)
+      const sideT = document.querySelector(".seat-left .tile"), depth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--depth")) || 0;
+      const footAt = Math.min(Math.round((window.__colBot ?? 0) + (sideT ? sideT.getBoundingClientRect().height * depth : 0) + 1), handTop - 12);
       const pool = document.getElementById("discards"), key = pool.children.length + "/" + window.__fitTop + "/" + size + (atCorner ? "/" + footAt : "");
       if (window.__fitTop != null && pool.dataset.fit !== key) {
         pool.dataset.fit = key;
@@ -92,6 +95,24 @@
             document.documentElement.style.setProperty("--disc-top", top + "px");
             if (top >= window.__barTop + 144 + 8) break;
           } else if (pool.getBoundingClientRect().bottom <= limit) break;
+        }
+      }
+      // the player across: their whole row (called sets, flowers, hidden tiles) always fits across the table, edge to
+      // edge. A kong (four tiles laid down, then a replacement drawn) makes it longer, so their tiles shrink just enough.
+      const topSeat = document.querySelector(".seat-top"), topLine = topSeat && topSeat.querySelector(".line");
+      if (topLine) {
+        const vis = [...topLine.querySelectorAll(".tile")].filter((t) => t.getClientRects().length);
+        const fitKey = vis.length + "/" + topLine.children.length + "/" + size + "/" + window.__cmpSize;
+        if (vis.length && topSeat.dataset.fit !== fitKey) {
+          topSeat.dataset.fit = fitKey;
+          topSeat.style.removeProperty("--seat-w");
+          const room = document.querySelector(".table").getBoundingClientRect().width;
+          for (let i = 0; i < 4; i++) {
+            const span = vis[vis.length - 1].getBoundingClientRect().right - vis[0].getBoundingClientRect().left;
+            if (span <= room + 0.5) break;
+            const one = (vis.find((t) => t.classList.contains("back")) || vis[0]).getBoundingClientRect().width;
+            topSeat.style.setProperty("--seat-w", (one * room / span).toFixed(2) + "px");
+          }
         }
       }
       document.documentElement.style.setProperty("--sheet-h", sheet.offsetHeight + "px");
@@ -119,12 +140,16 @@
     function setCompass(v) {
       localStorage.setItem("mc-portrait-compass", v);
       document.documentElement.classList.toggle("pm-top", v === "top");
-      document.documentElement.classList.toggle("pm-corner", v === "corner");
+      window.__pmPick = v; applyCorner();
       document.querySelectorAll(".pm-switch button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
       place();
     }
     document.documentElement.classList.toggle("pm-top", pick === "top");
-    document.documentElement.classList.toggle("pm-corner", pick === "corner");
+    // the corner layout is for phones only (480px wide or less); in a wider window it shows the table layout
+    const narrow = matchMedia("(max-width: 480px)");
+    function applyCorner() { document.documentElement.classList.toggle("pm-corner", window.__pmPick === "corner" && narrow.matches); }
+    window.__pmPick = pick; applyCorner();
+    narrow.addEventListener("change", () => { applyCorner(); place(); });
     addEventListener("DOMContentLoaded", () => {
       const sw = document.createElement("div"); sw.className = "pm-switch";
       sw.innerHTML = '<button type="button" data-v="table">Compass: table</button><button type="button" data-v="top">top</button><button type="button" data-v="corner">corner</button>';

@@ -1624,7 +1624,8 @@ $("hand").addEventListener("click", (e) => {
 function seatTileRect(p) {
   const seat = document.querySelector(`.seat[data-p="${p}"]`);
   if (!seat) return null;
-  const backs = [...seat.querySelectorAll(".tile.back")], row = backs.length ? backs : [...seat.querySelectorAll(".tile")];
+  const shown = (t) => t.getClientRects().length > 0;   // (a tile the layout hides, e.g. the portrait prototype's just-drawn tile, is skipped)
+  const backs = [...seat.querySelectorAll(".tile.back")].filter(shown), row = backs.length ? backs : [...seat.querySelectorAll(".tile")].filter(shown);
   const r = row.length ? row[Math.floor(Math.random() * row.length)].getBoundingClientRect() : seat.getBoundingClientRect();
   return r.width ? r : null;
 }
