@@ -50,13 +50,15 @@
       // (compass at the top of the page: only the words and the tile in play, 44 + 16 + 84 = 144, centred there)
       const atTop = document.documentElement.classList.contains("pm-top");
       const size = innerWidth + "x" + innerHeight + (atTop ? "t" : ""), L = document.querySelectorAll(".seat-left .tile");
-      if (window.__cmpSize !== size && L.length) {
+      // (and again whenever the side players' tile size changes, as it does while their size eases in)
+      const cmpKey = size + "/" + ((b) => b ? Math.round(b.getBoundingClientRect().height) : 0)(document.querySelector(".seat-left .backs .tile"));
+      if (window.__cmpSize !== cmpKey && L.length) {
         const mid = (L[0].getBoundingClientRect().top + L[L.length - 1].getBoundingClientRect().bottom) / 2;
         const ft = felt.getBoundingClientRect().top;
         window.__cmpTop = Math.max(58, Math.round(mid - 275 / 2 - ft));
         window.__barTop = atTop ? Math.max(58, Math.round(mid - 144 / 2 - ft)) : window.__cmpTop + 102 + 29;
         window.__fitTop = atTop ? window.__barTop : window.__cmpTop;
-        window.__cmpSize = size;
+        window.__cmpSize = cmpKey;
         document.documentElement.style.setProperty("--cmp-top", window.__cmpTop + "px");
         document.documentElement.style.setProperty("--bar-top", window.__barTop + "px");
       }
