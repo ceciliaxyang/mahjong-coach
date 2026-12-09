@@ -48,27 +48,38 @@
       // columns, or a little lower if that leaves no room for one row of full-size discards above it (24px tiles, 46 tall,
       // + 12). Worked out once per screen size, so called sets lengthening a column never move it.
       // (compass at the top of the page: only the words and the tile in play, 44 + 16 + 84 = 144, centred there)
-      const atTop = document.documentElement.classList.contains("pm-top");
-      const size = innerWidth + "x" + innerHeight + (atTop ? "t" : ""), L = document.querySelectorAll(".seat-left .tile");
+      // (compass in the corner: the same group 16px above the columns' middle, the discards along the table's bottom)
+      const atTop = document.documentElement.classList.contains("pm-top"), atCorner = document.documentElement.classList.contains("pm-corner");
+      const size = innerWidth + "x" + innerHeight + (atTop ? "t" : atCorner ? "c" : ""), L = document.querySelectorAll(".seat-left .tile");
       // (and again whenever the side players' tile size changes, as it does while their size eases in)
       const cmpKey = size + "/" + ((b) => b ? Math.round(b.getBoundingClientRect().height) : 0)(document.querySelector(".seat-left .backs .tile"));
       if (window.__cmpSize !== cmpKey && L.length) {
         const mid = (L[0].getBoundingClientRect().top + L[L.length - 1].getBoundingClientRect().bottom) / 2;
         const ft = felt.getBoundingClientRect().top;
         window.__cmpTop = Math.max(58, Math.round(mid - 275 / 2 - ft));
-        window.__barTop = atTop ? Math.max(58, Math.round(mid - 144 / 2 - ft)) : window.__cmpTop + 102 + 29;
+        window.__barTop = atTop ? Math.max(58, Math.round(mid - 144 / 2 - ft)) : atCorner ? Math.max(0, Math.round(mid - 144 / 2 - 16 - ft))
+          : window.__cmpTop + 102 + 29;
         window.__fitTop = atTop ? window.__barTop : window.__cmpTop;
+        window.__colBot = Math.round(L[L.length - 1].getBoundingClientRect().bottom - ft);   // (the 13-tile column's foot)
         window.__cmpSize = cmpKey;
         document.documentElement.style.setProperty("--cmp-top", window.__cmpTop + "px");
         document.documentElement.style.setProperty("--bar-top", window.__barTop + "px");
       }
-      // the discards: as big as fits above the compass (24px down to 12px)
+      // the discards: as big as fits above the compass (24px down to 12px); in the corner layout, standing on the
+      // columns' foot and as big as fits under the tile in play
       const pool = document.getElementById("discards"), key = pool.children.length + "/" + window.__fitTop + "/" + size;
       if (window.__fitTop != null && pool.dataset.fit !== key) {
         pool.dataset.fit = key;
         const limit = felt.getBoundingClientRect().top + window.__fitTop - 8;
         pool.style.transition = "none";
-        for (let dw = 24; dw >= 12; dw--) { pool.style.setProperty("--dw", dw + "px"); if (pool.getBoundingClientRect().bottom <= limit) break; }
+        for (let dw = 24; dw >= 12; dw--) {
+          pool.style.setProperty("--dw", dw + "px");
+          if (atCorner) {
+            const top = window.__colBot - pool.offsetHeight;
+            document.documentElement.style.setProperty("--disc-top", top + "px");
+            if (top >= window.__barTop + 144 + 8) break;
+          } else if (pool.getBoundingClientRect().bottom <= limit) break;
+        }
       }
       document.documentElement.style.setProperty("--sheet-h", sheet.offsetHeight + "px");
       // before the dice say who is East, the compass waits out of sight (a class here, not :has(), which Safari
@@ -95,13 +106,15 @@
     function setCompass(v) {
       localStorage.setItem("mc-portrait-compass", v);
       document.documentElement.classList.toggle("pm-top", v === "top");
+      document.documentElement.classList.toggle("pm-corner", v === "corner");
       document.querySelectorAll(".pm-switch button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
       place();
     }
     document.documentElement.classList.toggle("pm-top", pick === "top");
+    document.documentElement.classList.toggle("pm-corner", pick === "corner");
     addEventListener("DOMContentLoaded", () => {
       const sw = document.createElement("div"); sw.className = "pm-switch";
-      sw.innerHTML = '<button type="button" data-v="table">Compass: table</button><button type="button" data-v="top">top</button>';
+      sw.innerHTML = '<button type="button" data-v="table">Compass: table</button><button type="button" data-v="top">top</button><button type="button" data-v="corner">corner</button>';
       sw.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setCompass(b.dataset.v); });
       document.body.append(sw); setCompass(pick);
       // (compass at the top: New game as a + circle, matching Undo and Settings; the words stay for the other layout)

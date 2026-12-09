@@ -89,7 +89,7 @@ html.pm.pm2 body.dealing:not(.landing):not(.from-landing) .coach { opacity: 1; p
 
 /* the compass on the table comes in once the dice have said who is East (before the roll it waits, out of sight); at the top it is always there */
 html.pm.pm2 .me-plate { transition: opacity .4s ease, transform .55s cubic-bezier(.34, 1.56, .64, 1) !important; }
-html.pm.pm2.pm-held:not(.pm-top) .me-plate { opacity: 0 !important; --pm-k: .6; transition: none !important; }
+html.pm.pm2.pm-held:not(.pm-top):not(.pm-corner) .me-plate { opacity: 0 !important; --pm-k: .6; transition: none !important; }
 html.pm.pm2 .felt > .me-plate { transform: translateX(-50%) scale(calc(var(--pm-s, 1) * var(--pm-k, 1))); }
 
 /* the switch between the compass's two places (top centre) */
@@ -119,4 +119,20 @@ html.pm.pm2.pm-top .fab { top: calc(env(safe-area-inset-top) + 52px) !important;
 /* Compass at the top: the player across's 13 tiles run exactly from the left column's outer edge to the right column's,
    so the three players make one rectangle (the table is the screen less 14px each side; 12 gaps of 2px). Every
    opponent's tiles stay the same size, so the side players grow with the player across on a wider phone. */
-html.pm.pm2.pm-top { --opp-top: calc((100vw - 28px - 24px) / 13); }
+html.pm.pm2.pm-top, html.pm.pm2.pm-corner { --opp-top: calc((100vw - 28px - 24px) / 13); }
+
+/* Compass in the corner (Figma 2693:95586): the compass at the top right, whose turn it is centred at the top, Settings
+   then New game (+) and Undo at the top left; the table starts higher, the discards sit at the bottom of the table
+   (on the left) and the words and the tile in play in the space above them. Tile sizes as on the table layout. */
+html.pm.pm2.pm-corner .page { padding-top: calc(env(safe-area-inset-top) + 131px); }
+html.pm.pm2.pm-corner .felt > .me-plate { position: fixed; top: calc(env(safe-area-inset-top) + 11px); left: auto; right: 12px;
+  transform: none !important; z-index: 30; }
+html.pm.pm2.pm-corner .me-plate .pname { position: fixed; top: calc(env(safe-area-inset-top) + 36px); left: 0; right: 0; margin: 0; text-align: center; pointer-events: none; }
+html.pm.pm2.pm-corner body.dealing:not(.landing) .me-plate { opacity: 1; }
+html.pm.pm2.pm-corner .fab { top: calc(env(safe-area-inset-top) + 22px) !important; left: 18px !important; right: auto !important; }
+html.pm.pm2.pm-corner .fab .settings-wrap { order: 0; margin-left: 0; }
+html.pm.pm2.pm-corner .fab #newBtn { order: 1; width: 40px; padding: 0; display: inline-grid; place-items: center; }
+html.pm.pm2.pm-corner .fab > :not(#newBtn):not(.settings-wrap) { order: 2; margin-left: 0; }
+html.pm.pm2.pm-corner #newBtn .pm-label { display: none; }
+html.pm.pm2.pm-corner #newBtn .pm-plus { display: block; }
+html.pm.pm2.pm-corner .felt > .discards { position: absolute; left: 0; right: 0; top: var(--disc-top, auto); }
