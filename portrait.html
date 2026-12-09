@@ -99,6 +99,13 @@
             if (top >= window.__barTop + 144 + 8) break;
           } else if (pool.getBoundingClientRect().bottom <= limit) break;
         }
+        // (?swap, trying it out: the discards and your called sets trade sizes, so your called sets get the size the
+        // discards would have had, and the discards get your called sets' 20px)
+        if (document.documentElement.classList.contains("pm-swap")) {
+          document.documentElement.style.setProperty("--pm-swap-w", pool.style.getPropertyValue("--dw"));
+          pool.style.setProperty("--dw", "20px");
+          if (atCorner) document.documentElement.style.setProperty("--disc-top", footAt - pool.offsetHeight + "px");
+        }
       }
       // the player across: their whole row (called sets, flowers, hidden tiles) always fits across the table, edge to
       // edge. A kong (four tiles laid down, then a replacement drawn) makes it longer, so their tiles shrink just enough.
@@ -142,6 +149,7 @@
     // get the desktop game.)
     // (?compass=top|corner forces one, for testing; otherwise always auto)
     const asked = new URLSearchParams(location.search).get("compass");
+    document.documentElement.classList.toggle("pm-swap", new URLSearchParams(location.search).has("swap"));
     const pick = asked === "top" || asked === "corner" ? asked : "auto";
     localStorage.removeItem("mc-portrait-layout"); localStorage.removeItem("mc-portrait-compass");
     function applyLayout() {
