@@ -1,10 +1,13 @@
 <!DOCTYPE html>
 <html lang="en" data-tile-material="stone">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script>
   // Phones (600px wide or less): the phone layout, js/phone-layout.js + css/phone-layout.css, laid over the game's own
   // phone layout (the bottom sheet). Settings -> Developer -> "Bottom sheet layout" turns it off on this device;
-  // ?phone=sheet or ?phone=new picks one just for that visit. First in <head>, so it's in place before the game starts.
+  // ?phone=sheet or ?phone=new picks one just for that visit. Right after the viewport line (before
+  // it, an iPhone reads the page as 980px wide), and before every stylesheet and the game.
   (function () {
     var q = new URLSearchParams(location.search).get("phone"), sheet = false;
     try { sheet = localStorage.getItem("mahjong-coach:dev-sheet") === "1"; } catch (e) { /* storage unavailable */ }
@@ -23,8 +26,6 @@
     });
   })();
 </script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#f4f2ec">
 <title>Mahjong Coach</title>
 <meta name="description" content="Hong Kong style mahjong against three bots, with a coach that explains when there was a better move.">
