@@ -909,7 +909,8 @@ function flyDiscards(boxRects) {
     if (!already) target.style.visibility = "hidden";
     else if (badge) {
       badge.classList.remove("bump");
-      if (already > 1) badge.innerHTML = `<span class="dx">×</span>${already}`;   // (.dx: the phone layout leaves out the ×) else badge.style.visibility = "hidden";
+      // (.dx: the phone layout leaves out the ×)
+      if (already > 1) badge.innerHTML = `<span class="dx">×</span>${already}`; else badge.style.visibility = "hidden";
     }
 
     // Phones: a place in the pile that's under the bottom sheet. The tile flies over the sheet only while it's leaving
@@ -949,7 +950,7 @@ function flyDiscards(boxRects) {
     setTimeout(() => {
       if (from === 0) haptic();
       if (badge && badge.isConnected) {  // the count goes up as it lands
-        badge.textContent = `×${already + 1}`;
+        badge.innerHTML = `<span class="dx">×</span>${already + 1}`;
         badge.style.visibility = "";
         void badge.offsetWidth;  // restart the pop
         badge.classList.add("bump");
