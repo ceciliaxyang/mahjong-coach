@@ -82,15 +82,19 @@
       {
         const root = document.documentElement, mode = window.__pmOverlap, me = document.querySelector(".sheet > .me");
         const exp = document.querySelector(".me .exposed"), handEl = document.getElementById("hand");
-        const shift = window.__pmTuck || 0;   // (how far your tiles are slid down just now)
+        // (how far your tiles are slid down at this very moment: mid-slide that's only part of the way, so measuring as
+        // if they'd arrived would jolt everything placed from them)
+        const shift = me ? new DOMMatrix(getComputedStyle(me).transform).m42 || 0 : 0;
+        window.__pmShiftNow = shift;
         const mineTop = Math.min(exp && exp.querySelector(".tile") ? exp.getBoundingClientRect().top : Infinity, handEl.getBoundingClientRect().top) - shift;
         const limit = mineTop - 12;
         // (slide + scroll together, ?overlap=both: the columns scroll above your tiles, and open up full length while
         // your tiles are slid down)
         const isScroll = mode === "scroll" || mode === "both", isSlide = mode === "slide" || mode === "both";
         const peekTile = handEl.querySelector(".tile");
-        const scrollLimit = mode === "both" && root.classList.contains("pm-tucked") && peekTile
-          ? peekTile.getBoundingClientRect().top - 24 - 8 : limit;   // (slid down: down to just above the grabber)
+        // (slid down: down to just above the grabber, where it ends up, not where it is mid-slide)
+        const scrollLimit = mode === "both" && window.__pmTucked && root.classList.contains("pm-can-slide") && peekTile
+          ? (document.querySelector("#bar .act-right")?.getBoundingClientRect().top ?? innerHeight) - 8 - 34 - 24 - 8 : limit;
         let over = 0;
         document.querySelectorAll(".seat-left, .seat-right").forEach((seat) => {
           const line = seat.querySelector(".line"), backs = [...seat.querySelectorAll(".backs .tile")].filter((t) => t.getClientRects().length);
@@ -153,7 +157,7 @@
       // (and never lower than 12px above your hand, where the columns reach it on a short screen)
       const expEl = document.querySelector(".me .exposed");
       const handTop = Math.round(Math.min(expEl && expEl.querySelector(".tile") ? expEl.getBoundingClientRect().top : Infinity,
-        document.getElementById("hand").getBoundingClientRect().top) - (window.__pmTuck || 0) - felt.getBoundingClientRect().top);
+        document.getElementById("hand").getBoundingClientRect().top) - (window.__pmShiftNow || 0) - felt.getBoundingClientRect().top);
       // (bottom-aligned with the columns: their last tile's thickness, --depth × its height, counts as part of it; the
       // discards' own box already includes theirs, plus 1px)
       const sideT = document.querySelector(".seat-left .tile"), depth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--depth")) || 0;
