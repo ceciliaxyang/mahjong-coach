@@ -32,7 +32,7 @@
   In Safari the browser's bars take some of the height.</p>
 <div class="picks">
   <div class="pick" role="radiogroup" aria-label="Your hand"><button type="button" role="radio" data-g="phones-game.json">Nothing called</button><button type="button" role="radio" data-g="phones-game-called.json">Called sets</button></div>
-  <div class="pick" role="radiogroup" aria-label="When your tiles cover the side players' tiles"><button type="button" role="radio" data-o="">Overlap as now</button><button type="button" role="radio" data-o="tight">Tighter</button><button type="button" role="radio" data-o="slide">Slide down</button><button type="button" role="radio" data-o="scroll">Scroll</button></div>
+  <div class="pick" role="radiogroup" aria-label="When your tiles cover the side players' tiles"><button type="button" role="radio" data-o="">Overlap as now</button><button type="button" role="radio" data-o="tight">Tighter</button><button type="button" role="radio" data-o="slide">Slide down</button><button type="button" role="radio" data-o="scroll">Scroll</button><button type="button" role="radio" data-o="both">Slide + scroll</button></div>
 </div>
 <div id="grid"></div>
 <script>
@@ -88,7 +88,7 @@ async function show() {
   const q2 = [ONLY && "only=" + ONLY, q].filter(Boolean).join("&");
   history.replaceState(null, "", q2 ? "?" + q2 : location.pathname);
   // (slide and scroll are tried by hand, so their frames take taps and scrolling; the others don't, to stay identical)
-  document.body.classList.toggle("live", pick.o === "slide" || pick.o === "scroll");   // (a link to it opens the same one)
+  document.body.classList.toggle("live", ["slide", "scroll", "both"].includes(pick.o));   // (a link to it opens the same one)
   localStorage.setItem("mahjong-coach:test", await (await fetch(pick.g, { cache: "no-store" })).text());
   const src = "../portrait.html?sandbox" + (pick.o ? "&overlap=" + pick.o : "") + "&t=" + Date.now();   // (never an old copy)
   figs.forEach((f) => { const i = f.querySelector("iframe"); i.src = "about:blank"; setTimeout(() => (i.src = src), 50); });
