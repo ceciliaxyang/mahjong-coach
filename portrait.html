@@ -158,6 +158,16 @@
         nb.setAttribute("aria-label", nb.textContent.trim());
         nb.innerHTML = '<span class="pm-label">' + nb.innerHTML + '</span><svg class="pm-plus" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
       }
+      // (the corner layout: New game lives in Settings, as its first row, instead of a button at the top)
+      const head = document.querySelector("#settings .settings-head");
+      if (head && nb && !document.getElementById("pmNewRow")) {
+        head.insertAdjacentHTML("afterend", '<button type="button" class="set-row" id="pmNewRow"><svg class="set-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 2.5v11M2.5 8h11"/></svg><span class="set-text"><b>New game</b></span></button><hr class="set-sep" id="pmNewSep">');
+        document.getElementById("pmNewRow").addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (!document.getElementById("settings").hidden) document.getElementById("settingsClose").click();
+          nb.click();
+        });
+      }
       const bar = document.getElementById("bar");
       if (bar) new MutationObserver(fillCta).observe(bar, { childList: true });
       const hand = document.getElementById("hand");
