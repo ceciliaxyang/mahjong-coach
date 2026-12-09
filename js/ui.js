@@ -1777,6 +1777,18 @@ $("devGrow").addEventListener("input", (e) => {
   setGrow(e.target.value, true);
   if (!dev.advice) { dev.advice = true; $("devAdviceBtn").setAttribute("aria-checked", "true"); renderCoach(); }   // show it grown
 });
+// the earlier phone layout, the bottom sheet, instead of the phone layout (js/phone-layout.js): remembered on this
+// device, and the page reloads, since the layout is picked as it loads (index.html)
+{
+  const SHEET_KEY = "mahjong-coach:dev-sheet";
+  let on = false; try { on = localStorage.getItem(SHEET_KEY) === "1"; } catch {}
+  $("devSheetBtn").setAttribute("aria-checked", String(on));
+  $("devSheetBtn").addEventListener("click", () => {
+    try { if (on) localStorage.removeItem(SHEET_KEY); else localStorage.setItem(SHEET_KEY, "1"); } catch {}
+    const u = new URL(location.href); u.searchParams.delete("phone");
+    location.replace(u.href.replace(/=(?=&|$)/g, ""));   // (?sandbox stays ?sandbox, not ?sandbox=)
+  });
+}
 $("devBubbleBtn").addEventListener("click", () => {
   toggleSettings(false);
   showBubble({ id: "dev-sample", bubble: "Keep the 5 Bamboo: it fits two of your runs." });

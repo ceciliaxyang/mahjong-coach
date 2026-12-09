@@ -1,6 +1,28 @@
 <!DOCTYPE html>
 <html lang="en" data-tile-material="stone">
 <head>
+<script>
+  // Phones (600px wide or less): the phone layout, js/phone-layout.js + css/phone-layout.css, laid over the game's own
+  // phone layout (the bottom sheet). Settings -> Developer -> "Bottom sheet layout" turns it off on this device;
+  // ?phone=sheet or ?phone=new picks one just for that visit. First in <head>, so it's in place before the game starts.
+  (function () {
+    var q = new URLSearchParams(location.search).get("phone"), sheet = false;
+    try { sheet = localStorage.getItem("mahjong-coach:dev-sheet") === "1"; } catch (e) { /* storage unavailable */ }
+    if (q === "sheet" || q === "new") sheet = q === "sheet";
+    if (sheet) return;
+    var mq = matchMedia("(max-width: 600px)"), picked = mq.matches;
+    if (picked) document.write('<script src="js/phone-layout.js?v=1"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=1">');
+    // (the layout is picked as the page loads, so crossing 600px reloads it; but never twice within a few seconds, in
+    // case a browser reports the width late and it would go round and round)
+    mq.addEventListener("change", function () {
+      if (mq.matches === picked) return;
+      var last = 0; try { last = +sessionStorage.getItem("mc-phone-reload") || 0; } catch (e) {}
+      if (Date.now() - last < 4000) return;
+      try { sessionStorage.setItem("mc-phone-reload", String(Date.now())); } catch (e) {}
+      location.reload();
+    });
+  })();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#f4f2ec">
@@ -165,6 +187,7 @@
                   <button type="button" class="set-row set-toggle" id="devAdviceBtn" role="switch" aria-checked="false"><span class="set-text"><b>Coach has advice</b><small>Her advice pose, without a real note</small></span><span class="switch" aria-hidden="true"></span></button>
                   <button type="button" class="set-row" id="devAdviceReplayBtn"><span class="set-text"><b>Replay her advice move</b><small>Back to rest, then into advice again</small></span></button>
                   <label class="set-row set-range"><span class="set-text"><b>Coach grows with advice</b><small id="devGrowVal">1.6× her resting size</small></span><input type="range" id="devGrow" min="1" max="2.6" step="0.05" value="1.6"></label>
+                  <button type="button" class="set-row set-toggle" id="devSheetBtn" role="switch" aria-checked="false"><span class="set-text"><b>Bottom sheet layout</b><small>On phones, the earlier layout with your hand in a sheet</small></span><span class="switch" aria-hidden="true"></span></button>
                   <button type="button" class="set-row" id="devBubbleBtn"><span class="set-text"><b>Show a coach bubble</b><small>A sample tip beside the Coach tile</small></span></button>
                 </div>
               </div>
@@ -191,6 +214,6 @@
     <div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div>
   </div>
 
-  <script type="module" src="js/ui.js?v=100"></script>   <!-- (bump with each ui.js change, so phones get it at once) -->
+  <script type="module" src="js/ui.js?v=101"></script>   <!-- (bump with each ui.js change, so phones get it at once) -->
 </body>
 </html>
