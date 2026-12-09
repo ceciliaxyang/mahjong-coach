@@ -35,8 +35,8 @@ const PREFS = TEST ? "mahjong-coach:test-prefs" : "mahjong-coach:prefs";
 // before that switch was remembered as a choice carry "mandarin" just because it was the old default).
 const savedPrefs = loadPrefs();
 if (!savedPrefs.langChosen) delete savedPrefs.lang;
-if (!savedPrefs.soundChosen) delete savedPrefs.sound;   // (sound starts on everywhere, as in Mahjong Setup; on an iPhone it still follows the silent switch. A saved choice counts only if the Sound switch itself was tapped)
-const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: true, noFlowers: true, specialHands: false, lang: "cantonese", coach: "liqingzhao", rollDealer: true, ...savedPrefs };
+if (!savedPrefs.soundChosen) delete savedPrefs.sound;   // (sound starts off; the Sound switch in Settings turns it on. A saved choice counts only if the Sound switch itself was tapped)
+const prefs = { showScores: false, autoSort: true, difficulty: "normal", sound: false, noFlowers: true, specialHands: false, lang: "cantonese", coach: "liqingzhao", rollDealer: true, ...savedPrefs };
 if (prefs.coach === "guanyin") prefs.coach = "liqingzhao";   // Li Qingzhao replaced Guanyin as the coach
 setCoachFigure(prefs.coach);  // Li Qingzhao or Grandma on the Coach tile and in the coach panel
 Coach.setVoice(prefs.coach);  // ...and in her bubbles

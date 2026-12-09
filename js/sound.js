@@ -2,7 +2,7 @@
 // they've loaded a made-up clack (a very short burst of filtered noise plus a quick high ping, a little different each time).
 
 let ctx = null;
-let enabled = false;   // (until ui.js applies the Sound switch, which starts on)
+let enabled = false;   // (until ui.js applies the Sound switch, which starts off)
 
 // On a website the audio can only be started by a tap (unlock). The iPhone app lets it start at once (Capacitor allows
 // sound without a tap), so the landing screen's tiles are heard there from the start.
