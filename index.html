@@ -14,7 +14,7 @@
     if (q === "sheet" || q === "new") sheet = q === "sheet";
     if (sheet) return;
     var mq = matchMedia("(max-width: 600px)"), picked = mq.matches;
-    if (picked) document.write('<script src="js/phone-layout.js?v=2a3c1130"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=7633057c">');
+    if (picked) document.write('<script src="js/phone-layout.js?v=2a3c1130"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=0127e6db">');
     // (the layout is picked as the page loads, so crossing 600px reloads it; but never twice within a few seconds, in
     // case a browser reports the width late and it would go round and round: a reload that comes too soon waits, and
     // happens then if the width is still on the other side, so turning a phone back and forth never strands a layout)
