@@ -76,7 +76,7 @@
         document.documentElement.style.setProperty("--bar-top", window.__barTop + "px");
       }
       // When your tiles would cover the side players' columns (short phones), one of three ways to keep them in view,
-      // tried out with ?overlap=tight|slide|scroll: the columns' face-down tiles stack tighter, your tiles slide down out
+      // tried out with ?overlap=tight|slide|scroll|both: the columns' face-down tiles stack tighter, your tiles slide down out
       // of the way (a grabber; they come back on your turn), or the columns scroll. Your tiles' top: your called sets
       // or, without any, your hand.
       {
@@ -85,6 +85,12 @@
         const shift = window.__pmTuck || 0;   // (how far your tiles are slid down just now)
         const mineTop = Math.min(exp && exp.querySelector(".tile") ? exp.getBoundingClientRect().top : Infinity, handEl.getBoundingClientRect().top) - shift;
         const limit = mineTop - 12;
+        // (slide + scroll together, ?overlap=both: the columns scroll above your tiles, and open up full length while
+        // your tiles are slid down)
+        const isScroll = mode === "scroll" || mode === "both", isSlide = mode === "slide" || mode === "both";
+        const peekTile = handEl.querySelector(".tile");
+        const scrollLimit = mode === "both" && root.classList.contains("pm-tucked") && peekTile
+          ? peekTile.getBoundingClientRect().top - 24 - 8 : limit;   // (slid down: down to just above the grabber)
         let over = 0;
         document.querySelectorAll(".seat-left, .seat-right").forEach((seat) => {
           const line = seat.querySelector(".line"), backs = [...seat.querySelectorAll(".backs .tile")].filter((t) => t.getClientRects().length);
@@ -93,15 +99,15 @@
           const adj = parseFloat(seat.style.getPropertyValue("--pm-adj")) || 0, n = backs.length;
           // (where the column would end with nothing done to it)
           const scrolled = line.scrollTop || 0, clipped = Math.max(0, line.scrollHeight - line.clientHeight);
-          const natural = lr.bottom + dep + scrolled + (mode === "scroll" ? clipped - scrolled : 0) - adj * (n - 1);
+          const natural = lr.bottom + dep + scrolled + (isScroll ? clipped - scrolled : 0) - adj * (n - 1);
           over = Math.max(over, natural - limit);
           if (mode === "tight") {
             // each face-down tile tucks under the one below, but always shows at least 40% of itself
             const want = n > 1 ? -Math.min(Math.max(0, natural - limit) / (n - 1), lr.height * 0.6 + 2) : 0;
             if (Math.abs(want - adj) > 0.5) seat.style.setProperty("--pm-adj", want.toFixed(1) + "px");
           } else if (adj) seat.style.removeProperty("--pm-adj");
-          if (mode === "scroll" && natural > limit) {
-            const mh = Math.max(60, Math.floor(limit - line.getBoundingClientRect().top));
+          if (isScroll && natural > scrollLimit) {
+            const mh = Math.max(60, Math.floor(scrollLimit - line.getBoundingClientRect().top));
             if (seat.style.getPropertyValue("--pm-col-h") !== mh + "px") seat.style.setProperty("--pm-col-h", mh + "px");
             seat.classList.add("pm-scroll");
           } else if (seat.classList.contains("pm-scroll")) { seat.classList.remove("pm-scroll"); seat.style.removeProperty("--pm-col-h"); }
@@ -109,7 +115,7 @@
         window.__pmOver = over;
         // the slide-down: only offered while something is covered; on your turn (a tile to discard) your tiles come back
         const yourTurn = handEl.querySelectorAll(".tile").length % 3 === 2;
-        const canSlide = mode === "slide" && over > 0 && me;
+        const canSlide = isSlide && over > 0 && me;
         root.classList.toggle("pm-can-slide", !!canSlide);
         if (canSlide && !me.querySelector(".pm-grab")) {
           const g = document.createElement("button");
