@@ -15,7 +15,9 @@ html.pm .center { gap: 19px; display: flex; flex-direction: column; min-height: 
 
 /* middle: the discards at the top, the latest move centred in the space under them (no white box) */
 html.pm .felt { flex: 1; gap: 16px; margin: 0; padding: 0 4px; display: flex; flex-direction: column; min-height: 0; }
-html.pm .discards { --dw: 24px; justify-content: center; }  /* each row of discards centred across the table */
+/* the discards as a block, centred across the table: as many columns as fit, the columns centred, each row filling
+   from the left (a short last row starts under the first column, not in the middle) */
+html.pm .discards { --dw: 24px; display: grid; grid-template-columns: repeat(auto-fill, var(--dw)); justify-content: center; align-content: start; }
 html.pm .felt .bar, html.pm .felt .bar.compact { flex: 1; background: none; box-shadow: none; border: 0; padding: 0; min-height: 0; height: auto;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 44px; position: static; }
 html.pm .bar .act-left { flex-direction: column; align-items: center; gap: 16px; text-align: center; }
