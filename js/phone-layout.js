@@ -96,7 +96,7 @@ function place() {
     // (slid down: down to just above the grabber, where it ends up, not where it is mid-slide)
     const scrollLimit = mode === "both" && window.__pmTucked && root.classList.contains("pm-can-slide") && peekTile
       ? (document.querySelector("#bar .act-right")?.getBoundingClientRect().top ?? innerHeight) - 8 - 34 - 24 - 8 : limit;
-    let over = 0;
+    let over = 0, half = 0;
     document.querySelectorAll(".seat-left, .seat-right").forEach((seat) => {
       const line = seat.querySelector(".line"), backs = [...seat.querySelectorAll(".backs .tile")].filter((t) => t.getClientRects().length);
       if (!line || !backs.length) return;
@@ -105,14 +105,16 @@ function place() {
       // (where the column would end with nothing done to it)
       const scrolled = line.scrollTop || 0, clipped = Math.max(0, line.scrollHeight - line.clientHeight);
       const natural = lr.bottom + dep + scrolled + (isScroll ? clipped - scrolled : 0) - adj * (n - 1);
-      // (only a tile's face counts as hidden: the thickness under the last one may come near your tiles)
+      // (only a tile's face counts as hidden: the thickness under the last one may come near your tiles; and up to half
+      // a tile under your tiles doesn't count either: nothing is done about that much)
+      half = Math.max(half, lr.height / 2);
       over = Math.max(over, natural - dep - limit);
       if (mode === "tight") {
         // each face-down tile tucks under the one below, but always shows at least 40% of itself
         const want = n > 1 ? -Math.min(Math.max(0, natural - limit) / (n - 1), lr.height * 0.6 + 2) : 0;
         if (Math.abs(want - adj) > 0.5) seat.style.setProperty("--pm-adj", want.toFixed(1) + "px");
       } else if (adj) seat.style.removeProperty("--pm-adj");
-      if (isScroll && natural - dep > scrollLimit) {
+      if (isScroll && natural - dep - limit > lr.height / 2 && natural - dep > scrollLimit) {
         const mh = Math.max(60, Math.floor(scrollLimit - line.getBoundingClientRect().top));
         if (seat.style.getPropertyValue("--pm-col-h") !== mh + "px") seat.style.setProperty("--pm-col-h", mh + "px");
         seat.classList.add("pm-scroll");
@@ -126,7 +128,7 @@ function place() {
     const cta0 = document.querySelector("#bar .act-right"), first0 = handEl.querySelector(".tile");
     const room = cta0 && first0 ? cta0.getBoundingClientRect().top - 8 - 34 - (first0.getBoundingClientRect().top - shift) : 0;
     const dealing = document.body.classList.contains("dealing") || document.body.classList.contains("landing");
-    const canSlide = isSlide && over > 2 && !dealing && room > 16 && me;
+    const canSlide = isSlide && over > half && !dealing && room > 16 && me;
     root.classList.toggle("pm-can-slide", !!canSlide);
     if (canSlide && !me.querySelector(".pm-grab")) {
       const g = document.createElement("button");
