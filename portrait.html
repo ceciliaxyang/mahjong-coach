@@ -134,25 +134,29 @@
       if (r && !r.children.length && !document.body.classList.contains("landing"))
         r.innerHTML = '<button type="button" class="btn pm-cta-off" disabled aria-disabled="true">Discard</button>';
     }
-    // two places for the compass to try: on the table (above the words) or at the top of the page (?compass=top, or
-    // the switch at the top; remembered)
-    const pick = new URLSearchParams(location.search).get("compass") || localStorage.getItem("mc-portrait-compass") || "table";
+    // where the compass goes: picked for the screen (auto, the default), or tried by hand with the switch at the top
+    // (?compass=top|corner|auto; remembered). Auto: the corner on an iPhone 15 Pro Max's height (932) or shorter, at
+    // the top when the screen is taller, with room for it. The corner is for phones only (480px wide or less);
+    // in a wider window it shows the top layout. (The compass on the table is gone.)
+    const asked = new URLSearchParams(location.search).get("compass") || localStorage.getItem("mc-portrait-layout");
+    const pick = asked === "top" || asked === "corner" ? asked : "auto";
+    const narrow = matchMedia("(max-width: 480px)");
+    function applyLayout() {
+      const v = window.__pmPick, use = v === "auto" ? (innerHeight > 932 ? "top" : "corner") : v;
+      document.documentElement.classList.toggle("pm-top", use === "top" || !narrow.matches);
+      document.documentElement.classList.toggle("pm-corner", use === "corner" && narrow.matches);
+    }
     function setCompass(v) {
-      localStorage.setItem("mc-portrait-compass", v);
-      document.documentElement.classList.toggle("pm-top", v === "top");
-      window.__pmPick = v; applyCorner();
+      localStorage.setItem("mc-portrait-layout", v);
+      window.__pmPick = v; applyLayout();
       document.querySelectorAll(".pm-switch button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
       place();
     }
-    document.documentElement.classList.toggle("pm-top", pick === "top");
-    // the corner layout is for phones only (480px wide or less); in a wider window it shows the table layout
-    const narrow = matchMedia("(max-width: 480px)");
-    function applyCorner() { document.documentElement.classList.toggle("pm-corner", window.__pmPick === "corner" && narrow.matches); }
-    window.__pmPick = pick; applyCorner();
-    narrow.addEventListener("change", () => { applyCorner(); place(); });
+    window.__pmPick = pick; applyLayout();
+    addEventListener("resize", () => { const was = document.documentElement.className; applyLayout(); if (document.documentElement.className !== was) place(); });
     addEventListener("DOMContentLoaded", () => {
       const sw = document.createElement("div"); sw.className = "pm-switch";
-      sw.innerHTML = '<button type="button" data-v="table">Compass: table</button><button type="button" data-v="top">top</button><button type="button" data-v="corner">corner</button>';
+      sw.innerHTML = '<button type="button" data-v="auto">Layout: auto</button><button type="button" data-v="top">top</button><button type="button" data-v="corner">corner</button>';
       sw.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setCompass(b.dataset.v); });
       document.body.append(sw); setCompass(pick);
       // (compass at the top: New game as a + circle, matching Undo and Settings; the words stay for the other layout)
