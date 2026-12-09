@@ -67,7 +67,10 @@
       }
       // the discards: as big as fits above the compass (24px down to 12px); in the corner layout, standing on the
       // columns' foot and as big as fits under the tile in play
-      const pool = document.getElementById("discards"), key = pool.children.length + "/" + window.__fitTop + "/" + size;
+      // (and never lower than 12px above your hand, where the columns reach it on a short screen)
+      const handTop = Math.round(document.getElementById("hand").getBoundingClientRect().top - felt.getBoundingClientRect().top);
+      const footAt = Math.min(window.__colBot ?? 0, handTop - 12);
+      const pool = document.getElementById("discards"), key = pool.children.length + "/" + window.__fitTop + "/" + size + (atCorner ? "/" + footAt : "");
       if (window.__fitTop != null && pool.dataset.fit !== key) {
         pool.dataset.fit = key;
         const limit = felt.getBoundingClientRect().top + window.__fitTop - 8;
@@ -75,7 +78,7 @@
         for (let dw = 24; dw >= 12; dw--) {
           pool.style.setProperty("--dw", dw + "px");
           if (atCorner) {
-            const top = window.__colBot - pool.offsetHeight;
+            const top = footAt - pool.offsetHeight;
             document.documentElement.style.setProperty("--disc-top", top + "px");
             if (top >= window.__barTop + 144 + 8) break;
           } else if (pool.getBoundingClientRect().bottom <= limit) break;
