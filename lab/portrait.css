@@ -156,3 +156,5 @@ html.pm:not(.pm-corner) #pmNewRow, html.pm:not(.pm-corner) #pmNewSep { display: 
 
 /* ?swap (trying it out): your called sets at the size the discards would have had (the discards drop to 20px) */
 html.pm.pm-swap .me .exposed .tile { --w: var(--pm-swap-w, 25px) !important; }
+/* (and the discards always sit where the top layout has them: at the top of the table, under the player across) */
+html.pm.pm2.pm-corner.pm-swap .felt > .discards { position: static; }
