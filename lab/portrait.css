@@ -173,4 +173,12 @@ html.pm .pm-grab { display: none; }
 html.pm.pm-can-slide .pm-grab { display: block; width: 64px; height: 20px; margin: -4px auto 2px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
 html.pm .pm-grab::before { content: ""; display: block; width: 36px; height: 5px; margin: 7px auto 0; border-radius: 3px; background: #cfccc5; }
 html.pm.pm-can-slide .sheet > .me { clip-path: inset(-60px -40px -60px -40px); transition: transform .35s cubic-bezier(.2, .8, .2, 1), clip-path .35s cubic-bezier(.2, .8, .2, 1); }
-html.pm.pm-tucked .sheet > .me { transform: translateY(var(--pm-tuck, 0px)); clip-path: inset(-60px -40px calc(100% - 44px) -40px); cursor: pointer; }
+/* slid down: your called sets fade away, the grabber moves to just above your hand, and only the top of your hand shows */
+html.pm.pm-tucked .sheet > .me { transform: translateY(var(--pm-tuck, 0px)); cursor: pointer;
+  clip-path: inset(calc(var(--pm-hoff, 0px) - 24px) -40px calc(100% - var(--pm-hoff, 0px) - 34px) -40px);
+  /* (and the peek fades out toward the button instead of running straight into it) */
+  -webkit-mask-image: linear-gradient(#000 calc(var(--pm-hoff, 0px) + 16px), transparent calc(var(--pm-hoff, 0px) + 34px));
+  mask-image: linear-gradient(#000 calc(var(--pm-hoff, 0px) + 16px), transparent calc(var(--pm-hoff, 0px) + 34px)); }
+html.pm.pm-can-slide .me .exposed, html.pm.pm-can-slide .pm-grab { transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1); }
+html.pm.pm-tucked .me .exposed { opacity: 0; }
+html.pm.pm-tucked .pm-grab { transform: translateY(calc(var(--pm-hoff, 0px) - 24px)); }
