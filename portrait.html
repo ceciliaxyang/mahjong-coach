@@ -99,7 +99,7 @@
             if (top >= window.__barTop + 144 + 8) break;
           } else if (pool.getBoundingClientRect().bottom <= limit) break;
         }
-        // (?swap, trying it out: the discards and your called sets trade sizes, so your called sets get the size the
+        // (the discards and your called sets trade sizes, so your called sets get the size the
         // discards would have had, and the discards get your called sets' 20px)
         if (document.documentElement.classList.contains("pm-swap")) {
           document.documentElement.style.setProperty("--pm-swap-w", pool.style.getPropertyValue("--dw"));
@@ -107,7 +107,7 @@
           if (atCorner) document.documentElement.style.setProperty("--disc-top", footAt - pool.offsetHeight + "px");
         }
       }
-      // (?swap, corner layout: the words and the tile in play sit in the middle of the table's empty space, between the
+      // (corner layout: the words and the tile in play sit in the middle of the table's empty space, between the
       // discards and the columns' foot, and follow it as the discards grow a row)
       if (atCorner && document.documentElement.classList.contains("pm-swap")) {
         const poolBot = pool.getBoundingClientRect().bottom - felt.getBoundingClientRect().top;
@@ -158,7 +158,8 @@
     // get the desktop game.)
     // (?compass=top|corner forces one, for testing; otherwise always auto)
     const asked = new URLSearchParams(location.search).get("compass");
-    document.documentElement.classList.toggle("pm-swap", new URLSearchParams(location.search).has("swap"));
+    // your called sets at the discards' size and the discards at 20px, at the top of the table (chosen 2026-12-09)
+    document.documentElement.classList.add("pm-swap");
     const pick = asked === "top" || asked === "corner" ? asked : "auto";
     localStorage.removeItem("mc-portrait-layout"); localStorage.removeItem("mc-portrait-compass");
     function applyLayout() {

@@ -29,7 +29,6 @@
   In Safari the browser's bars take some of the height.</p>
 <div class="picks">
   <div class="pick" role="radiogroup" aria-label="Your hand"><button type="button" role="radio" data-g="phones-game.json">Nothing called</button><button type="button" role="radio" data-g="phones-game-called.json">Called sets</button></div>
-  <div class="pick" role="radiogroup" aria-label="Tile sizes"><button type="button" role="radio" data-s="">Sizes as now</button><button type="button" role="radio" data-s="swap">Discards ⇄ called sets</button></div>
 </div>
 <div id="grid"></div>
 <script>
@@ -67,23 +66,22 @@ function fit() {
 addEventListener("resize", fit); fit();
 
 // one saved moment of a game, the same in every frame (no one plays it: the frames don't take taps)
-// two moments (before and after you've called sets) and two ways to size the tiles; ?called and ?swap open them
+// two moments: before and after you've called sets (?called opens the second)
 const QS = new URLSearchParams(location.search);
-const pick = { g: QS.has("called") ? "phones-game-called.json" : "phones-game.json", s: QS.has("swap") ? "swap" : "" };
+const pick = { g: QS.has("called") ? "phones-game-called.json" : "phones-game.json" };
 async function show() {
   document.querySelectorAll(".pick button").forEach((b) => {
-    const on = b.dataset.g ? b.dataset.g === pick.g : b.dataset.s === pick.s;
+    const on = b.dataset.g === pick.g;
     b.classList.toggle("on", on); b.setAttribute("aria-checked", on);
   });
-  const q = [pick.g.includes("called") && "called", pick.s].filter(Boolean).join("&");
-  history.replaceState(null, "", q ? "?" + q : location.pathname);   // (a link to it opens the same one)
+  history.replaceState(null, "", pick.g.includes("called") ? "?called" : location.pathname);   // (a link to it opens the same one)
   localStorage.setItem("mahjong-coach:test", await (await fetch(pick.g, { cache: "no-store" })).text());
-  const src = "../portrait.html?sandbox" + (pick.s ? "&swap" : "") + "&t=" + Date.now();   // (never an old copy)
+  const src = "../portrait.html?sandbox&t=" + Date.now();   // (never an old copy)
   figs.forEach((f) => { const i = f.querySelector("iframe"); i.src = "about:blank"; setTimeout(() => (i.src = src), 50); });
 }
 document.querySelector(".picks").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.g) pick.g = b.dataset.g; else pick.s = b.dataset.s;
+  pick.g = b.dataset.g;
   show();
 });
 (async () => {
