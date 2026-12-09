@@ -149,3 +149,7 @@ html.pm .compass .plate { position: absolute; width: 32px; height: 32px; font-si
 html.pm .compass .c-l { left: 0; top: 24px; } html.pm .compass .c-t { left: 28px; top: 0; }
 html.pm .compass .c-r { left: 56px; top: 24px; } html.pm .compass .c-b { left: 28px; top: 48px; }
 html.pm .compass .pname { font-size: 11px; line-height: 14px; }
+
+/* the corner layout: New game moves into Settings (its first row); elsewhere that row isn't there */
+html.pm.pm2.pm-corner .fab #newBtn { display: none; }
+html.pm:not(.pm-corner) #pmNewRow, html.pm:not(.pm-corner) #pmNewSep { display: none; }
