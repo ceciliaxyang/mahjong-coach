@@ -147,3 +147,12 @@ html.pm.pm2 .deal-layer[style*="z-index: 21"] { z-index: 24 !important; }
 /* An opponent's row doesn't change when they draw: the tile they just drew (their 14th, or 11th, 8th… after calls)
    isn't shown, so the row only changes when they call a set */
 html.pm.pm2 .seat .backs .tile.back:last-child:nth-child(3n + 2) { display: none; }
+
+/* The compass is always a ring of four (never a row), whatever the window's width: the game draws it as a ring only at
+   phone widths (style.css, max-width: 600px), so the prototype repeats those rules for wider windows */
+html.pm .compass { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+html.pm .compass-ring { position: relative; width: 88px; height: 80px; }
+html.pm .compass .plate { position: absolute; width: 32px; height: 32px; font-size: 11px; }
+html.pm .compass .c-l { left: 0; top: 24px; } html.pm .compass .c-t { left: 28px; top: 0; }
+html.pm .compass .c-r { left: 56px; top: 24px; } html.pm .compass .c-b { left: 28px; top: 48px; }
+html.pm .compass .pname { font-size: 11px; line-height: 14px; }
