@@ -250,7 +250,7 @@ setInterval(() => {
   if (document.visibilityState !== "visible" || !document.hasFocus()) return;
   if (Date.now() - Math.max(lastInput, moveStart) < STUCK_MS) return;
   stuckSaid = key;
-  showBubble({ id: "help", bubble: "Not sure what to do? Tap me and I'll show you what I'd do." }, 15000);
+  showBubble({ id: "help", bubble: "Not sure what to do? Tap me for help." }, 15000);
 }, 1000);
 
 /* ---------------- your moves ---------------- */

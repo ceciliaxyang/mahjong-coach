@@ -36,9 +36,14 @@ function place() {
   // the compass on the table above the move; your hand along the bottom
   if (plate && plate.parentElement !== felt) felt.insertBefore(plate, bar);
   if (me.parentElement !== sheet) sheet.append(me);
-  // your tiles as big as fits one row, 8px from each edge (at most 44px)
+  // your tiles as big as fits one row between the side players' columns' outer edges (at most 44px), and the button
+  // at the bottom lined up with those edges too
+  const colL = document.querySelector(".seat-left .tile"), colR = document.querySelector(".seat-right .tile");
+  const edgeL = colL ? Math.round(colL.getBoundingClientRect().left) : 14, edgeR = colR ? Math.round(innerWidth - colR.getBoundingClientRect().right) : 14;
+  document.documentElement.style.setProperty("--pm-edge-l", edgeL + "px");
+  document.documentElement.style.setProperty("--pm-edge-r", edgeR + "px");
   const most = Math.max(2, document.querySelectorAll("#hand .tile").length);
-  const w = Math.min(44, Math.floor(((innerWidth - 16 - (most - 1) * 2) / most) * 10) / 10);
+  const w = Math.min(44, Math.floor(((innerWidth - edgeL - edgeR - (most - 1) * 2) / most) * 10) / 10);
   document.documentElement.style.setProperty("--hand-w", w + "px");
   // The compass's spot: the group (compass 102 + 29 + two lines 44 + 16 + tile in play 84 = 275) centred on the side
   // columns, or a little lower if that leaves no room for one row of full-size discards above it (24px tiles, 46 tall,

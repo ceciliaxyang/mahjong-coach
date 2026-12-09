@@ -14,7 +14,7 @@
     if (q === "sheet" || q === "new") sheet = q === "sheet";
     if (sheet) return;
     var mq = matchMedia("(max-width: 600px)"), picked = mq.matches;
-    if (picked) document.write('<script src="js/phone-layout.js?v=1"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=1">');
+    if (picked) document.write('<script src="js/phone-layout.js?v=2"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=2">');
     // (the layout is picked as the page loads, so crossing 600px reloads it; but never twice within a few seconds, in
     // case a browser reports the width late and it would go round and round)
     mq.addEventListener("change", function () {
@@ -215,6 +215,6 @@
     <div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div>
   </div>
 
-  <script type="module" src="js/ui.js?v=101"></script>   <!-- (bump with each ui.js change, so phones get it at once) -->
+  <script type="module" src="js/ui.js?v=102"></script>   <!-- (bump with each ui.js change, so phones get it at once) -->
 </body>
 </html>
