@@ -537,6 +537,11 @@ async function dealFromPile(layer, ghosts, pile, startNew, hooks) {
   const targets = dealOrder();
   while (ghosts.length < targets.length) ghosts.push(makeGhost(layer, { x: pile.cx, y: pile.cy, w: pile.w, rot: 0 }, "", true));
   const spare = ghosts.splice(targets.length);
+  // your own tiles fly on top of everyone else's: the stand-ins headed for your hand move up to a layer of their own
+  const mineLayer = newLayer();
+  mineLayer.classList.add("flying");
+  mineLayer.style.zIndex = 21;   // (just over the sheet, 20)
+  targets.forEach((t, i) => { if (sheet?.contains(t)) mineLayer.append(ghosts[i].el); });
   const wallTile = document.querySelector("#discards .dstack.wall .tile");
   const wallAt = wallTile ? place(wallTile) : null;
   await Promise.all([
@@ -559,7 +564,7 @@ async function dealFromPile(layer, ghosts, pile, startNew, hooks) {
   const mine = new Set([...document.querySelectorAll("#hand .tile, #meExposed .tile")]);
   await Promise.all(targets.map((t, i) => (mine.has(t) && !t.classList.contains("back") ? flip(ghosts[i], t.innerHTML, false, i % 14 * 25) : null)));
   body.classList.remove("dealing-hide", "table-ready");
-  layer.remove();
+  layer.remove(); mineLayer.remove();
   // (stand-ins for your old hand fly in the other layer, which stays up until the dice are done: they go now too,
   // or they'd sit doubled over the real tiles through the dice)
   ghosts.forEach((g) => g.el.remove());

@@ -136,3 +136,10 @@ html.pm.pm2.pm-corner .fab > :not(#newBtn):not(.settings-wrap) { order: 2; margi
 html.pm.pm2.pm-corner #newBtn .pm-label { display: none; }
 html.pm.pm2.pm-corner #newBtn .pm-plus { display: block; }
 html.pm.pm2.pm-corner .felt > .discards { position: absolute; left: 0; right: 0; top: var(--disc-top, auto); }
+
+/* Layers: your own tiles are always on top of every opponent's (on a short screen the side columns can reach your
+   hand). Your hand's row goes over the table; the rest of the sheet lets taps through to the buttons under it.
+   While a game is dealt, your tiles' stand-ins (the deal layer at 21) go over the table too. */
+html.pm.pm2 .sheet { z-index: 23; pointer-events: none; }
+html.pm.pm2 .sheet > .me { pointer-events: auto; }
+html.pm.pm2 .deal-layer[style*="z-index: 21"] { z-index: 24 !important; }
