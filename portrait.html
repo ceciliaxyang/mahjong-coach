@@ -52,8 +52,18 @@
       const atTop = document.documentElement.classList.contains("pm-top"), atCorner = document.documentElement.classList.contains("pm-corner");
       const size = innerWidth + "x" + innerHeight + (atTop ? "t" : atCorner ? "c" : ""), L = document.querySelectorAll(".seat-left .tile");
       // (and again whenever the side players' tile size changes, as it does while their size eases in)
-      const cmpKey = size + "/" + ((b) => b ? Math.round(b.getBoundingClientRect().height) : 0)(document.querySelector(".seat-left .backs .tile"));
+      // (corner layout: also once your hand has settled, which decides how high the table goes)
+      const handReady = atCorner && document.querySelectorAll("#hand .tile").length >= 13 && !document.body.classList.contains("dealing");
+      const cmpKey = size + "/" + ((b) => b ? Math.round(b.getBoundingClientRect().height) : 0)(document.querySelector(".seat-left .backs .tile")) + (handReady ? "/h" : "");
       if (window.__cmpSize !== cmpKey && L.length) {
+        // corner layout: the table moves up (as far as just under the buttons at the top, the compass may overlap it a
+        // little) until the side columns end 12px above your hand
+        if (atCorner) {
+          const root = document.documentElement;
+          root.style.setProperty("--corner-pt", "131px");
+          const foot = L[L.length - 1].getBoundingClientRect().bottom, hand = document.getElementById("hand").getBoundingClientRect().top;
+          if (handReady) root.style.setProperty("--corner-pt", Math.max(70, Math.min(131, Math.round(131 - (foot - (hand - 12))))) + "px");
+        }
         const mid = (L[0].getBoundingClientRect().top + L[L.length - 1].getBoundingClientRect().bottom) / 2;
         const ft = felt.getBoundingClientRect().top;
         window.__cmpTop = Math.max(58, Math.round(mid - 275 / 2 - ft));

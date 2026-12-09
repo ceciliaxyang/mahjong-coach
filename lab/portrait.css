@@ -124,7 +124,7 @@ html.pm.pm2.pm-top, html.pm.pm2.pm-corner { --opp-top: calc((100vw - 28px - 24px
 /* Compass in the corner (Figma 2693:95586): the compass at the top right, whose turn it is centred at the top, Settings
    then New game (+) and Undo at the top left; the table starts higher, the discards sit at the bottom of the table
    (on the left) and the words and the tile in play in the space above them. Tile sizes as on the table layout. */
-html.pm.pm2.pm-corner .page { padding-top: calc(env(safe-area-inset-top) + 131px); }
+html.pm.pm2.pm-corner .page { padding-top: calc(env(safe-area-inset-top) + var(--corner-pt, 131px)); }   /* (higher on a short screen: portrait.html) */
 html.pm.pm2.pm-corner .felt > .me-plate { position: fixed; top: calc(env(safe-area-inset-top) + 11px); left: auto; right: 12px;
   transform: none !important; z-index: 30; }
 html.pm.pm2.pm-corner .me-plate .pname { position: fixed; top: calc(env(safe-area-inset-top) + 36px); left: 0; right: 0; margin: 0; text-align: center; pointer-events: none; }
