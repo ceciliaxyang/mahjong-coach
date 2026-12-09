@@ -78,7 +78,7 @@ async function show() {
   const q = [pick.g.includes("called") && "called", pick.s].filter(Boolean).join("&");
   history.replaceState(null, "", q ? "?" + q : location.pathname);   // (a link to it opens the same one)
   localStorage.setItem("mahjong-coach:test", await (await fetch(pick.g, { cache: "no-store" })).text());
-  const src = "../portrait.html?sandbox" + (pick.s ? "&swap" : "");
+  const src = "../portrait.html?sandbox" + (pick.s ? "&swap" : "") + "&t=" + Date.now();   // (never an old copy)
   figs.forEach((f) => { const i = f.querySelector("iframe"); i.src = "about:blank"; setTimeout(() => (i.src = src), 50); });
 }
 document.querySelector(".picks").addEventListener("click", (e) => {

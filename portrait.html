@@ -111,7 +111,9 @@
       // discards and the columns' foot, and follow it as the discards grow a row)
       if (atCorner && document.documentElement.classList.contains("pm-swap")) {
         const poolBot = pool.getBoundingClientRect().bottom - felt.getBoundingClientRect().top;
-        const bt = Math.max(Math.round(poolBot + 8), Math.round((poolBot + footAt) / 2 - 144 / 2));
+        // (the words and the tile, counting the tile's thickness under its face: 144px plus about a third of its height)
+        const it = document.querySelector("#bar .inplay .tile"), box = 144 + (it ? it.getBoundingClientRect().height * depth : 25);
+        const bt = Math.max(Math.round(poolBot + 8), Math.round((poolBot + footAt) / 2 - box / 2));
         if (window.__barTop !== bt) { window.__barTop = bt; document.documentElement.style.setProperty("--bar-top", bt + "px"); }
       }
       // the player across: their whole row (called sets, flowers, hidden tiles) always fits across the table, edge to
