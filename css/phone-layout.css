@@ -182,3 +182,9 @@ html.pm.pm-tucked .sheet > .me { transform: translateY(var(--pm-tuck, 0px)); cur
 html.pm.pm-can-slide .me .exposed, html.pm.pm-can-slide .pm-grab { transition: opacity .25s ease, transform .35s cubic-bezier(.2, .8, .2, 1); }
 html.pm.pm-tucked .me .exposed { opacity: 0; }
 html.pm.pm-tucked .pm-grab { transform: translateY(calc(var(--pm-hoff, 0px) - 24px)); }
+
+/* the discards' count badges (and the wall's, tiles left): just the number (no ×), low on the tile, across its bottom edge, so the suit above it stays
+   in view */
+html.pm .discards .dcount .dx { display: none; }
+html.pm .discards .dstack .dcount { bottom: calc(var(--dw) * var(--depth) - 1px); min-width: 12px; height: 12px; padding: 0 3px;
+  box-sizing: border-box; border-radius: 6px; font-size: 9px; line-height: 12px; }

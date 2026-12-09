@@ -909,7 +909,7 @@ function flyDiscards(boxRects) {
     if (!already) target.style.visibility = "hidden";
     else if (badge) {
       badge.classList.remove("bump");
-      if (already > 1) badge.textContent = `×${already}`; else badge.style.visibility = "hidden";
+      if (already > 1) badge.innerHTML = `<span class="dx">×</span>${already}`;   // (.dx: the phone layout leaves out the ×) else badge.style.visibility = "hidden";
     }
 
     // Phones: a place in the pile that's under the bottom sheet. The tile flies over the sheet only while it's leaving
@@ -1129,7 +1129,7 @@ function renderPools() {
     const n = ids.length;
     const tile = tileHtml(k, { size: "lg", title: false, cls: `${ids.includes(lastShown) ? "last" : ""}` });
     const label = `${tileName(k)}: ${n} discarded`;
-    return `<span class="dstack" data-tile-id="${ids.join(" ")}" title="${label}" role="img" aria-label="${label}">${tile}${n > 1 ? `<span class="dcount ${bumped ? "bump" : ""}">×${n}</span>` : ""}</span>`;
+    return `<span class="dstack" data-tile-id="${ids.join(" ")}" title="${label}" role="img" aria-label="${label}">${tile}${n > 1 ? `<span class="dcount ${bumped ? "bump" : ""}"><span class="dx">×</span>${n}</span>` : ""}</span>`;
   }).join("");
 }
 
