@@ -105,13 +105,14 @@ function place() {
       // (where the column would end with nothing done to it)
       const scrolled = line.scrollTop || 0, clipped = Math.max(0, line.scrollHeight - line.clientHeight);
       const natural = lr.bottom + dep + scrolled + (isScroll ? clipped - scrolled : 0) - adj * (n - 1);
-      over = Math.max(over, natural - limit);
+      // (only a tile's face counts as hidden: the thickness under the last one may come near your tiles)
+      over = Math.max(over, natural - dep - limit);
       if (mode === "tight") {
         // each face-down tile tucks under the one below, but always shows at least 40% of itself
         const want = n > 1 ? -Math.min(Math.max(0, natural - limit) / (n - 1), lr.height * 0.6 + 2) : 0;
         if (Math.abs(want - adj) > 0.5) seat.style.setProperty("--pm-adj", want.toFixed(1) + "px");
       } else if (adj) seat.style.removeProperty("--pm-adj");
-      if (isScroll && natural > scrollLimit) {
+      if (isScroll && natural - dep > scrollLimit) {
         const mh = Math.max(60, Math.floor(scrollLimit - line.getBoundingClientRect().top));
         if (seat.style.getPropertyValue("--pm-col-h") !== mh + "px") seat.style.setProperty("--pm-col-h", mh + "px");
         seat.classList.add("pm-scroll");
@@ -120,7 +121,12 @@ function place() {
     window.__pmOver = over;
     // the slide-down: only offered while something is covered; on your turn (a tile to discard) your tiles come back
     const yourTurn = handEl.querySelectorAll(".tile").length % 3 === 2;
-    const canSlide = isSlide && over > 0 && me;
+    // (and only when it would do something: some of a side player's tiles are hidden, it isn't the deal or the dice,
+    // and there's room below your hand to slide it into)
+    const cta0 = document.querySelector("#bar .act-right"), first0 = handEl.querySelector(".tile");
+    const room = cta0 && first0 ? cta0.getBoundingClientRect().top - 8 - 34 - (first0.getBoundingClientRect().top - shift) : 0;
+    const dealing = document.body.classList.contains("dealing") || document.body.classList.contains("landing");
+    const canSlide = isSlide && over > 2 && !dealing && room > 16 && me;
     root.classList.toggle("pm-can-slide", !!canSlide);
     if (canSlide && !me.querySelector(".pm-grab")) {
       const g = document.createElement("button");
