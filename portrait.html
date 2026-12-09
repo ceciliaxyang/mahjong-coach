@@ -75,7 +75,7 @@
         document.documentElement.style.setProperty("--cmp-top", window.__cmpTop + "px");
         document.documentElement.style.setProperty("--bar-top", window.__barTop + "px");
       }
-      // the discards: as big as fits above the compass (24px down to 12px); in the corner layout, standing on the
+      // the discards: as big as fits above the compass (see below for the sizes); in the corner layout, standing on the
       // columns' foot and as big as fits under the tile in play
       // (and never lower than 12px above your hand, where the columns reach it on a short screen)
       const handTop = Math.round(document.getElementById("hand").getBoundingClientRect().top - felt.getBoundingClientRect().top);
@@ -83,12 +83,15 @@
       // discards' own box already includes theirs, plus 1px)
       const sideT = document.querySelector(".seat-left .tile"), depth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--depth")) || 0;
       const footAt = Math.min(Math.round((window.__colBot ?? 0) + (sideT ? sideT.getBoundingClientRect().height * depth : 0) + 1), handTop - 12);
-      const pool = document.getElementById("discards"), key = pool.children.length + "/" + window.__fitTop + "/" + size + (atCorner ? "/" + footAt : "");
+      const pool = document.getElementById("discards"), key = pool.children.length + "/" + window.__fitTop + "/" + size + (atCorner ? "/" + footAt : "")
+        + "/" + Math.round(document.querySelector(".seat-top .backs .tile")?.getBoundingClientRect().width || 0);
       if (window.__fitTop != null && pool.dataset.fit !== key) {
         pool.dataset.fit = key;
         const limit = felt.getBoundingClientRect().top + window.__fitTop - 8;
         pool.style.transition = "none";
-        for (let dw = 24; dw >= 12; dw--) {
+        // (as big as the opponents' tiles where there's room, never smaller than 20px)
+        const oppW = Math.round(document.querySelector(".seat-top .backs .tile")?.getBoundingClientRect().width || 24);
+        for (let dw = Math.max(24, oppW); dw >= 20; dw--) {
           pool.style.setProperty("--dw", dw + "px");
           if (atCorner) {
             const top = footAt - pool.offsetHeight;
