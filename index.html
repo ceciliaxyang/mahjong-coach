@@ -15,9 +15,12 @@
     if (sheet) return;
     var mq = matchMedia("(max-width: 600px)"), picked = mq.matches;
     if (picked) document.write('<script src="js/phone-layout.js?v=2a3c1130"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=0127e6db">');
-    // (the layout is picked as the page loads, so crossing 600px reloads it; but never twice within a few seconds, in
-    // case a browser reports the width late and it would go round and round: a reload that comes too soon waits, and
-    // happens then if the width is still on the other side, so turning a phone back and forth never strands a layout)
+    // (the layout is picked as the page loads, so crossing 600px reloads it: once the window has stopped changing
+    // size, so dragging a window's edge back and forth reloads it once, at the end, not partway through and again
+    // later. Never twice within a few seconds either, in case a browser reports the width late and it would go round
+    // and round: a reload that comes too soon waits, and happens then if the width is still on the other side, so
+    // turning a phone back and forth never strands a layout. Just before it, the game saves where you are
+    // ("mc:layout-reload", ui.js), so the reload comes back to the table, not the start screen.)
     var wait = 0;
     function check() {
       wait = 0;
@@ -26,9 +29,12 @@
       var left = 4000 - (Date.now() - last);
       if (left > 0) { wait = setTimeout(check, left + 50); return; }
       try { sessionStorage.setItem("mc-phone-reload", String(Date.now())); } catch (e) {}
+      try { dispatchEvent(new Event("mc:layout-reload")); } catch (e) {}
       location.reload();
     }
-    mq.addEventListener("change", function () { if (!wait) check(); });
+    function soon() { clearTimeout(wait); wait = setTimeout(check, 400); }
+    mq.addEventListener("change", soon);
+    addEventListener("resize", function () { if (wait) soon(); });
   })();
 </script>
 <meta name="theme-color" content="#f4f2ec">
@@ -88,7 +94,7 @@
   "./js/strategy.js": "./js/strategy.js?v=7b5f8ce7",
   "./js/swipe.js": "./js/swipe.js?v=d782fe84",
   "./js/tiles.js": "./js/tiles.js?v=59e3cbf0",
-  "./js/ui.js": "./js/ui.js?v=8e7174ae",
+  "./js/ui.js": "./js/ui.js?v=d0dd8072",
   "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
   "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
   "./js/lib/three.module.min.js": "./js/lib/three.module.min.js?v=282d1087"
@@ -246,6 +252,6 @@
     <div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div>
   </div>
 
-  <script type="module" src="js/ui.js?v=8e7174ae"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
+  <script type="module" src="js/ui.js?v=d0dd8072"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
 </body>
 </html>

@@ -100,6 +100,10 @@ function load() {
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage unavailable */ }
 }
+// The page is about to reload for the other layout (the window crossed 600px wide, index.html): keep the game where it
+// is, so the reload comes back to the table, even mid-deal or at the dice, before anything else saved it (on the start
+// screen there's nothing to keep)
+addEventListener("mc:layout-reload", () => { if (!document.body.classList.contains("landing")) save(); });
 
 /* ---------------- game loop ---------------- */
 
