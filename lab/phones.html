@@ -16,10 +16,11 @@
   figcaption { margin-top: 10px; white-space: nowrap; }
   figcaption b { display: block; }
   .tag { display: inline-block; padding: 0 7px; border-radius: 9px; font-size: 11px; font-weight: 600; background: #fff; }
-  .picks { position: absolute; top: 16px; right: 20px; display: flex; gap: 10px; }
+  .picks { display: flex; flex-wrap: wrap; gap: 10px; margin: -4px 0 14px; }
   .pick { display: flex; padding: 3px; border-radius: 20px; background: rgba(0,0,0,.08); }
   .pick button { border: 0; padding: 7px 16px; border-radius: 17px; background: none; font: 600 14px/18px -apple-system, Inter, system-ui, sans-serif; color: #555; cursor: pointer; }
   .pick button.on { background: #fff; color: #111; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  body.live .phone iframe { pointer-events: auto; }
   .tag.top { background: #dbe9ff; } .tag.corner { background: #ffe7c7; }
 </style>
 </head>
@@ -29,6 +30,7 @@
   In Safari the browser's bars take some of the height.</p>
 <div class="picks">
   <div class="pick" role="radiogroup" aria-label="Your hand"><button type="button" role="radio" data-g="phones-game.json">Nothing called</button><button type="button" role="radio" data-g="phones-game-called.json">Called sets</button></div>
+  <div class="pick" role="radiogroup" aria-label="When your tiles cover the side players' tiles"><button type="button" role="radio" data-o="">Overlap as now</button><button type="button" role="radio" data-o="tight">Tighter</button><button type="button" role="radio" data-o="slide">Slide down</button><button type="button" role="radio" data-o="scroll">Scroll</button></div>
 </div>
 <div id="grid"></div>
 <script>
@@ -66,22 +68,26 @@ function fit() {
 addEventListener("resize", fit); fit();
 
 // one saved moment of a game, the same in every frame (no one plays it: the frames don't take taps)
-// two moments: before and after you've called sets (?called opens the second)
+// two moments (before and after you've called sets; ?called), and ways to keep the side players' tiles in view when
+// yours would cover them (?overlap=tight|slide|scroll)
 const QS = new URLSearchParams(location.search);
-const pick = { g: QS.has("called") ? "phones-game-called.json" : "phones-game.json" };
+const pick = { g: QS.has("called") ? "phones-game-called.json" : "phones-game.json", o: QS.get("overlap") || "" };
 async function show() {
   document.querySelectorAll(".pick button").forEach((b) => {
-    const on = b.dataset.g === pick.g;
+    const on = b.dataset.g ? b.dataset.g === pick.g : b.dataset.o === pick.o;
     b.classList.toggle("on", on); b.setAttribute("aria-checked", on);
   });
-  history.replaceState(null, "", pick.g.includes("called") ? "?called" : location.pathname);   // (a link to it opens the same one)
+  const q = [pick.g.includes("called") && "called", pick.o && "overlap=" + pick.o].filter(Boolean).join("&");
+  history.replaceState(null, "", q ? "?" + q : location.pathname);
+  // (slide and scroll are tried by hand, so their frames take taps and scrolling; the others don't, to stay identical)
+  document.body.classList.toggle("live", pick.o === "slide" || pick.o === "scroll");   // (a link to it opens the same one)
   localStorage.setItem("mahjong-coach:test", await (await fetch(pick.g, { cache: "no-store" })).text());
-  const src = "../portrait.html?sandbox&t=" + Date.now();   // (never an old copy)
+  const src = "../portrait.html?sandbox" + (pick.o ? "&overlap=" + pick.o : "") + "&t=" + Date.now();   // (never an old copy)
   figs.forEach((f) => { const i = f.querySelector("iframe"); i.src = "about:blank"; setTimeout(() => (i.src = src), 50); });
 }
 document.querySelector(".picks").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  pick.g = b.dataset.g;
+  if (b.dataset.g) pick.g = b.dataset.g; else pick.o = b.dataset.o;
   show();
 });
 (async () => {
