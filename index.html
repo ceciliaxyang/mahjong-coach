@@ -16,14 +16,19 @@
     var mq = matchMedia("(max-width: 600px)"), picked = mq.matches;
     if (picked) document.write('<script src="js/phone-layout.js?v=6"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=5">');
     // (the layout is picked as the page loads, so crossing 600px reloads it; but never twice within a few seconds, in
-    // case a browser reports the width late and it would go round and round)
-    mq.addEventListener("change", function () {
+    // case a browser reports the width late and it would go round and round: a reload that comes too soon waits, and
+    // happens then if the width is still on the other side, so turning a phone back and forth never strands a layout)
+    var wait = 0;
+    function check() {
+      wait = 0;
       if (mq.matches === picked) return;
       var last = 0; try { last = +sessionStorage.getItem("mc-phone-reload") || 0; } catch (e) {}
-      if (Date.now() - last < 4000) return;
+      var left = 4000 - (Date.now() - last);
+      if (left > 0) { wait = setTimeout(check, left + 50); return; }
       try { sessionStorage.setItem("mc-phone-reload", String(Date.now())); } catch (e) {}
       location.reload();
-    });
+    }
+    mq.addEventListener("change", function () { if (!wait) check(); });
   })();
 </script>
 <meta name="theme-color" content="#f4f2ec">
