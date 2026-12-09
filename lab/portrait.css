@@ -92,13 +92,6 @@ html.pm.pm2 .me-plate { transition: opacity .4s ease, transform .55s cubic-bezie
 html.pm.pm2.pm-held:not(.pm-top):not(.pm-corner) .me-plate { opacity: 0 !important; --pm-k: .6; transition: none !important; }
 html.pm.pm2 .felt > .me-plate { transform: translateX(-50%) scale(calc(var(--pm-s, 1) * var(--pm-k, 1))); }
 
-/* the switch between the compass's two places (top centre) */
-.pm-switch { position: fixed; z-index: 95; top: calc(env(safe-area-inset-top) + 2px); left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 2px;
-  border-radius: 14px; background: rgba(223, 220, 214, .75); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  font: 600 11px/16px -apple-system, Inter, system-ui, sans-serif; white-space: nowrap; }
-.pm-switch button { border: 0; background: none; color: #555; padding: 4px 9px; border-radius: 12px; font: inherit; cursor: pointer; }
-.pm-switch button.on { background: #fff; color: #111; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
-body.landing .pm-switch { display: none; }
 
 /* compass at the top of the page: centred between New game and Settings, full size; the table moves down for it */
 html.pm.pm2.pm-top .page { padding-top: calc(env(safe-area-inset-top) + 146px); }
