@@ -200,7 +200,12 @@ function place() {
   if (atCorner && document.documentElement.classList.contains("pm-swap")) {
     const poolBot = pool.getBoundingClientRect().bottom - felt.getBoundingClientRect().top;
     // (the words and the tile, counting the tile's thickness under its face: 144px plus about a third of its height)
-    const it = document.querySelector("#bar .inplay .tile"), box = 144 + (it ? it.getBoundingClientRect().height * depth : 25);
+    // (the tile in play counts at its full size, the largest seen on this screen, never as it grows in or while there's
+    // none: otherwise the words would move up and down from one step to the next)
+    const it = document.querySelector("#bar .inplay .tile"), itH = it ? it.getBoundingClientRect().height : 0;
+    if (window.__inplayKey !== innerWidth + "x" + innerHeight) { window.__inplayKey = innerWidth + "x" + innerHeight; window.__inplayH = 0; }
+    window.__inplayH = Math.max(window.__inplayH || 0, itH);
+    const box = 144 + (window.__inplayH ? window.__inplayH * depth : 28);
     const bt = Math.max(Math.round(poolBot + 8), Math.round((poolBot + footAt) / 2 - box / 2));
     if (window.__barTop !== bt) { window.__barTop = bt; document.documentElement.style.setProperty("--bar-top", bt + "px"); }
   }
