@@ -177,14 +177,15 @@ async function start() {
   // a move from where the tile is now to its place (re-aimed every frame, as the page's place can still move)
   function fly(o, from, dist, flip) {
     if (REDUCED) return;
-    const d = Math.max(dist, flip ? 40 : 0);
-    // (turning over, it rises at least far enough to clear the table with its long edge)
-    const room = flip ? from.s.x * TW * 0.75 : 0;
-    o.fly = { from: { p: from.p.clone(), q: from.q.clone(), s: from.s.clone() }, t: 0,
-      dur: Math.min(640, 300 + d * 0.5) * (0.92 + Math.random() * 0.16),
+    // a tile that lands face up travels face up the whole way: it's turned over as it leaves, never in the air
+    const q = from.q.clone();
+    if (flip && !o.down) q.multiply(FLIP);
+    const d = dist;
+    // (every tile of one move takes the same time and rises the same height, so a set travels as one)
+    o.fly = { from: { p: from.p.clone(), q, s: from.s.clone() }, t: 0,
+      dur: Math.min(640, 300 + d * 0.5),
       // (a short move, like a tile making room in your hand, barely leaves the table: it slides)
-      lift: (d < 90 ? d / K * 0.08 : Math.min(1.1, 0.12 + d / K * 0.22)) * (0.85 + Math.random() * 0.3),
-      ...(flip && { lift: Math.max(room, (d < 90 ? d / K * 0.08 : Math.min(1.1, 0.12 + d / K * 0.22))) }),
+      lift: d < 90 ? d / K * 0.08 : Math.min(1.1, 0.12 + d / K * 0.22),
       spin: (6 + Math.random() * 8) * (Math.random() < .5 ? -1 : 1) * Math.PI / 180 };
   }
   const SETTLE = 170;   // ms of bouncing after touching down
@@ -368,12 +369,22 @@ async function start() {
   }
   // the discards' count badges sat on the page's tiles: copies of them ride on top of the solid ones
   function placeBadges() {
-    const els = $$(".dcount").filter((b) => b.closest(".table, #sheet") && seen(b.parentElement) && b.textContent.trim()), key = els.map((b) => { const r = b.getBoundingClientRect(); return `${b.textContent}@${r.left.toFixed(1)},${r.top.toFixed(1)}`; }).join("|");
+    // (one the page holds back until its tile lands is left out; its number changing redraws it)
+    const els = $$(".dcount").filter((b) => b.closest(".table, #sheet") && b.style.visibility !== "hidden" && seen(b.parentElement) && b.textContent.trim()), key = els.map((b) => { const r = b.getBoundingClientRect(); return `${b.innerHTML}@${r.left.toFixed(1)},${r.top.toFixed(1)}`; }).join("|");
     if (key === badgeKey) return;
     badgeKey = key;
+    // each a copy wearing exactly the styles the page gives the real one where it is (the phone layout's plain
+    // number low on the tile, the computer's ×2), since outside the pile its own rules no longer reach it
+    const dress = (from, to) => {
+      const cs = getComputedStyle(from);
+      for (let i = 0; i < cs.length; i++) to.style.setProperty(cs[i], cs.getPropertyValue(cs[i]));
+      [...from.children].forEach((ch, i) => to.children[i] && dress(ch, to.children[i]));
+    };
     badges.replaceChildren(...els.map((b) => {
       const r = b.getBoundingClientRect(), c = b.cloneNode(true);
-      Object.assign(c.style, { position: "fixed", left: `${r.left}px`, top: `${r.top}px`, right: "auto", bottom: "auto", margin: "0", width: `${r.width}px` });
+      dress(b, c);
+      Object.assign(c.style, { position: "fixed", left: `${r.left}px`, top: `${r.top}px`, right: "auto", bottom: "auto", margin: "0", width: `${r.width}px`, height: `${r.height}px`, visibility: "visible", transform: "none" });
+      [c, ...c.querySelectorAll("*")].forEach((e) => e.style.setProperty("visibility", "visible"));   // (the real one's hidden under the solid tile)
       return c;
     }));
   }
