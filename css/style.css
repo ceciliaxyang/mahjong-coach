@@ -1060,6 +1060,9 @@ body.dealing .fab, body.dealing .coach, body.dealing .bubble, body.dealing .who,
 body.dealing .me-plate, body.dealing .sheet-grab, body.dealing .dcount, body.dealing .sheet-div {
   opacity: 0; pointer-events: none; transition: opacity .25s ease;
 }
+/* (the start screen: "You" is hidden outright, not just see-through: it sits right over the middle of Start new game,
+   and a see-through one still caught the click in some browsers, so only the button's edges worked) */
+body.landing .me-plate { visibility: hidden; }
 /* the start screen's Coach tile has flown to her corner: the real one stays showing there through the deal */
 body.dealing.coach-here .coach { opacity: 1; transition: bottom .35s var(--ease); }
 /* after the deal: the buttons and labels fade back in, last */
