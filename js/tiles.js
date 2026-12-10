@@ -166,6 +166,7 @@ export function tileHtml(k, { size = "md", id = null, cls = "", button = false, 
   const tag = button ? "button" : "span";
   const attrs = [
     `class="tile ${size} ${cls}"`,
+    `data-k="${k}"`,   // (its kind, for the 3D tiles: js/tiles3d.js)
     id !== null ? `data-id="${id}"` : "",
     title ? `title="${tileName(k)}" aria-label="${tileName(k)}"` : "",
     button ? `type="button"` : `role="img"`,

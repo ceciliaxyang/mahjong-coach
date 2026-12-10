@@ -88,7 +88,9 @@
   "./js/spring.js": "./js/spring.js?v=bf911f40",
   "./js/strategy.js": "./js/strategy.js?v=7b5f8ce7",
   "./js/swipe.js": "./js/swipe.js?v=d782fe84",
-  "./js/tiles.js": "./js/tiles.js?v=59e3cbf0",
+  "./js/tile-look3d.js": "./js/tile-look3d.js?v=17f35be2",
+  "./js/tiles.js": "./js/tiles.js?v=8b4f364b",
+  "./js/tiles3d.js": "./js/tiles3d.js?v=915d5c8e",
   "./js/ui.js": "./js/ui.js?v=b0615d47",
   "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
   "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
@@ -247,5 +249,7 @@
   </div>
 
   <script type="module" src="js/ui.js?v=b0615d47"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
+  <!-- ?3d: the tiles drawn as solid 3D tiles, in Mahjong Setup's material and light (on trial: js/tiles3d.js) -->
+  <script type="module">if (new URLSearchParams(location.search).has("3d")) import("./js/tiles3d.js?v=915d5c8e");</script>
 </body>
 </html>
