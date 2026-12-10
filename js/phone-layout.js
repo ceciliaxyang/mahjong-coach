@@ -151,8 +151,13 @@ function place() {
   // (bottom-aligned with the columns: their last tile's thickness, --depth × its height, counts as part of it; the
   // discards' own box already includes theirs, plus 1px)
   const sideT = document.querySelector(".seat-left .tile"), depth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--depth")) || 0;
-  const footAt = Math.min(Math.round((pm.colBot ?? 0) + (sideT ? sideT.getBoundingClientRect().height * depth : 0) + 1), handTop - 12);
-  const pool = document.getElementById("discards"), key = pool.children.length + "/" + pm.fitTop + "/" + size + (atCorner ? "/" + footAt : "")
+  const colFoot = Math.round((pm.colBot ?? 0) + (sideT ? sideT.getBoundingClientRect().height * depth : 0) + 1);
+  const footAt = Math.min(colFoot, handTop - 12);
+  // (the discards' size is worked out from your hand alone, not your called sets: with pm-swap your called sets take
+  // that size, so measuring from them made the two resize each other on a loop)
+  const handOnlyTop = Math.round(document.getElementById("hand").getBoundingClientRect().top - (pm.ShiftNow || 0) - felt.getBoundingClientRect().top);
+  const fitFoot = document.documentElement.classList.contains("pm-swap") ? Math.min(colFoot, handOnlyTop - 12) : footAt;
+  const pool = document.getElementById("discards"), key = pool.children.length + "/" + pm.fitTop + "/" + size + (atCorner ? "/" + fitFoot : "")
     + "/" + Math.round(document.querySelector(".seat-top .backs .tile")?.getBoundingClientRect().width || 0);
   if (pm.fitTop != null && pool.dataset.fit !== key) {
     pool.dataset.fit = key;
@@ -163,7 +168,7 @@ function place() {
     for (let dw = Math.max(24, oppW); dw >= 20; dw--) {
       pool.style.setProperty("--dw", dw + "px");
       if (atCorner) {
-        const top = footAt - pool.offsetHeight;
+        const top = fitFoot - pool.offsetHeight;
         document.documentElement.style.setProperty("--disc-top", top + "px");
         if (top >= pm.barTop + 144 + 8) break;
       } else if (pool.getBoundingClientRect().bottom <= limit) break;
@@ -173,7 +178,7 @@ function place() {
     if (document.documentElement.classList.contains("pm-swap")) {
       document.documentElement.style.setProperty("--pm-swap-w", pool.style.getPropertyValue("--dw"));
       pool.style.setProperty("--dw", "20px");
-      if (atCorner) document.documentElement.style.setProperty("--disc-top", footAt - pool.offsetHeight + "px");
+      if (atCorner) document.documentElement.style.setProperty("--disc-top", fitFoot - pool.offsetHeight + "px");
     }
   }
   // (corner layout: the words and the tile in play sit in the middle of the table's empty space, between the
@@ -186,8 +191,11 @@ function place() {
     const it = document.querySelector("#bar .inplay .tile"), itH = it ? it.getBoundingClientRect().height : 0;
     if (pm.inplayKey !== innerWidth + "x" + innerHeight) { pm.inplayKey = innerWidth + "x" + innerHeight; pm.inplayH = 0; }
     pm.inplayH = Math.max(pm.inplayH || 0, itH);
-    const box = 144 + (pm.inplayH ? pm.inplayH * depth : 28);
-    const bt = Math.max(Math.round(poolBot + 8), Math.round((poolBot + footAt) / 2 - box / 2));
+    // the words themselves sit in the middle of that space (the tile in play hangs below them), moved up only as far
+    // as needed for the tile to fit above the columns' foot
+    const sayEl = document.querySelector("#bar .say"), sayH = sayEl ? sayEl.offsetHeight : 44;
+    const box = sayH + 16 + 84 + (pm.inplayH ? pm.inplayH * depth : 28);
+    const bt = Math.max(Math.round(poolBot + 8), Math.round(Math.min((poolBot + footAt) / 2 - sayH / 2, footAt - box)));
     if (pm.barTop !== bt) { pm.barTop = bt; document.documentElement.style.setProperty("--bar-top", bt + "px"); }
   }
   // the player across: their whole row (called sets, flowers, hidden tiles) always fits across the table, edge to
