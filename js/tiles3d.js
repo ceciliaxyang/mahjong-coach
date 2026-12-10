@@ -227,17 +227,21 @@ async function start() {
       const k = el.dataset.k === undefined ? -1 : +el.dataset.k;
       const follow = !!el.closest(".deal-layer");   // (loose tiles: the start screen's pile and the deal, followed as they move)
       const to = poseOf(el, follow ? loose(el) : b, pose(), down);
-      if (!o) { o = { el, k, down, to, cur: pose(), fly: null, mine: !!el.closest(MINE), follow }; fresh.push(o); }
+      // a tile you've picked from your hand: the page leaves it there, faded, and puts it in the white box too. The solid
+      // tile goes to the box (its place in your hand stays open, to tap and put it back), and comes back down if you do
+      const away = el.matches("#hand .tile:is(.sel, .picked)");
+      if (!o) { o = { el, k, down, to, cur: pose(), fly: null, mine: !!el.closest(MINE), follow, away }; fresh.push(o); }
       else {
         // (the same tile moving on the page, as a column scrolls or the hand spreads, is simply followed; turned over, it turns)
         if (o.down !== down) fly(o, o.cur, px(o.cur, to), true);
-        o.to = to; o.down = down; o.k = k;
+        if (o.away && !away) { o.done = false; o.back = true; fresh.push(o); }
+        o.to = to; o.down = down; o.k = k; o.away = away;
       }
       els.push(o);
     }
     // the ones that just left: each new tile takes over the nearest of them (the same kind first, then a face-down one)
     const live = new Set(els.map((o) => o.el));
-    for (const [el, o] of objs) if (!live.has(el)) gone3.push({ ...o, left: now });
+    for (const [el, o] of objs) if (!live.has(el) && !o.away) gone3.push({ ...o, left: now });
     gone3 = gone3.filter((g) => now - g.left < 900);
     const take = (o, ok) => {
       let best = null, bd = Infinity;
@@ -245,26 +249,54 @@ async function start() {
       if (best) gone3.splice(gone3.indexOf(best), 1);
       return best && { g: best, d: bd };
     };
-    const wall = els.find((o) => o.el.closest(".wall"));
-    for (const pass of [0, 1, 2]) {
+    const wall = els.find((o) => o.el.closest(".wall")), picked = els.filter((o) => o.away);
+    // where a new tile comes from, if not from one that just left: the tile you picked (to the white box), or the
+    // side of the player who threw it (data-from: their row, turned face up on the way)
+    // (a tile reaching the pile from the white box comes from there: a thrower's side is only for one that skipped the box)
+    const source = (o, late) => {
+      if (o.away || o.back) return null;
+      const mine = picked.find((a) => a.k === o.k && !a.used);
+      if (mine && o.el.closest("#bar")) { mine.used = true; return { p: mine.to, mine: true }; }
+      const p = +o.el.dataset.from;
+      if (p >= 1 && p <= 3 && (late || !o.el.closest("#discards"))) {
+        const row = els.filter((x) => x.el.closest(`.seat[data-p="${p}"] .backs`));   // (any one of their face-down tiles)
+        const t = row[Math.floor(Math.random() * row.length)] || els.find((x) => x.el.closest(`.seat[data-p="${p}"]`));
+        if (t) return { p: t.to, mine: false };
+      }
+      return null;
+    };
+    fresh.forEach((o) => { o.fresh = true; });
+    for (const pass of [0, 1, 2, 3]) {
       for (const o of fresh) {
         if (o.done) continue;
-        const m = pass === 0 ? take(o, (g) => g.k === o.k && g.down === o.down)
-          : pass === 1 ? take(o, (g) => g.k === o.k || g.k === -1 || o.k === -1) : null;
-        if (pass < 2 && !m) continue;
+        if (pass === 0 || (pass === 2 && o.el.closest("#discards"))) {   // (first: from your hand, or from the side of the player who threw it)
+          const s = source(o, pass === 2);
+          if (s) {
+            o.done = true; o.cur = pose(); o.cur.p.copy(s.p.p); o.cur.q.copy(s.p.q); o.cur.s.copy(s.p.s);
+            fly(o, s.p, px(s.p, o.to), s.p.q.dot(o.to.q) ** 2 < .5); o.from = s.mine;
+            continue;
+          }
+          if (pass === 0) continue;
+        }
+        const m = pass === 1 ? take(o, (g) => g.k === o.k && g.down === o.down)
+          : pass === 2 ? take(o, (g) => g.k === o.k || g.k === -1 || o.k === -1) : null;
+        if (pass < 3 && !m) continue;
         o.done = true;
         if (m) { o.cur = m.g.cur; if (m.g.fly) { o.fly = m.g.fly; } if (m.d > 6 || m.g.down !== o.down) fly(o, m.g.cur, m.d, m.g.down !== o.down); o.mine = o.mine || m.g.mine; o.from = m.g.mine; }
-        else if (!o.follow && wall && wall !== o && objs.size) fly(o, wall.to, px(wall.to, o.to), wall.down !== o.down);   // (drawn from the wall)
+        else if (!o.follow && !o.back && !o.away && wall && wall !== o && objs.size) fly(o, wall.to, px(wall.to, o.to), wall.down !== o.down);   // (drawn from the wall)
       }
     }
+    fresh.forEach((o) => { o.fresh = false; o.back = false; });
+    picked.forEach((a) => { a.used = false; });
     objs = new Map(els.map((o) => [o.el, o]));
-    window.tiles3d = { flying: () => els.filter((o) => o.fly).map((o) => ({ k: o.k, h: +(o.cur.p.y - o.to.p.y).toFixed(3), left: Math.round(px(o.cur, o.to)), turned: o.down })) };   // (for checking)
+    window.tiles3d = { flying: () => els.filter((o) => o.fly).map((o) => ({ k: o.k, h: +(o.cur.p.y - o.to.p.y).toFixed(3), left: Math.round(px(o.cur, o.to)), turned: o.down, from: [Math.round(o.fly.from.p.x * K), Math.round(o.fly.from.p.z * Math.cos(TILT) * K)], to: [Math.round(o.to.p.x * K), Math.round(o.to.p.z * Math.cos(TILT) * K)] })) };   // (for checking)
 
     // draw: your tiles (and any tile on its way from or to you) over the others'
     const n = [0, 0], key = [];
     let busy = false;
     for (const o of els) {
       busy = step(o, ms) || busy;
+      if (o.away) continue;
       const layer = o.mine || (o.fly && o.from) ? 1 : 0, s = sets[layer], i = n[layer]++;
       if (i >= MAX) continue;
       s.bodies.setMatrixAt(i, M.compose(o.cur.p, o.cur.q, o.cur.s));

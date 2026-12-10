@@ -608,6 +608,8 @@ const rand = (a, b) => a + Math.random() * (b - a);
    spreading and fading as it climbs. It touches down just short of its place (the clack, and a tap in the app, come
    then), skids the rest of the way and settles, slightly crooked. Speed, height and spin vary a little every time. */
 function flyDiscards(boxRects) {
+  // (who threw each: the 3D tiles, js/tiles3d.js, fly it from their side)
+  for (const { id, from } of freshDiscards) document.querySelector(`#discards [data-tile-id~="${id}"] .tile, #discards .tile[data-tile-id="${id}"]`)?.setAttribute("data-from", from);
   if (!freshDiscards.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   for (const { id, from } of freshDiscards) {
     const target = document.querySelector(`#discards [data-tile-id~="${id}"] .tile, #discards .tile[data-tile-id="${id}"]`);
@@ -1036,7 +1038,7 @@ function renderBar() {
     // the set you're forming: the discard plus every tile you've lifted, in order (tap one of yours to drop it)
     const set = [{ k, id: null }, ...callPick.map((id) => ({ k: kindOf(id), id }))].sort((a, b) => a.k - b.k || (a.id === null ? -1 : 1));
     play = set.map((t) => t.id === null
-      ? tileHtml(t.k, { size: "lg", cls: arrive(`d${ld.id}`) }).replace('<span class="tile', `<span data-fly-id="${ld.id}" class="tile`)
+      ? tileHtml(t.k, { size: "lg", cls: arrive(`d${ld.id}`) }).replace('<span class="tile', `<span data-fly-id="${ld.id}" data-from="${ld.from}" class="tile`)
       : `<button type="button" class="inplay-pick" data-unpick="${t.id}" aria-label="Put back ${tileName(t.k)}">${tileHtml(t.k, { size: "lg", title: false, cls: `mine ${arrive(`m${ld.id}-${t.id}`)}` })}</button>`).join("");
     // one button: Continue, which becomes Call once you've lifted tiles from your hand
     // after any call that doesn't work, Call becomes Undo: it puts the lifted tiles back in your hand
@@ -1080,7 +1082,7 @@ function renderBar() {
     const k = kindOf(ld.id);
     const who = ld.from === 0 ? "You" : state.players[ld.from].name;
     say = `<b>${who}</b> ${ld.from === 0 ? "are" : "is"} adding <b>${tileName(k)}</b> to a kong.`;
-    play = tileHtml(k, { size: "lg", cls: arrive(`d${ld.id}`) });
+    play = tileHtml(k, { size: "lg", cls: arrive(`d${ld.id}`) }).replace('<span class="tile', `<span data-from="${ld.from}" class="tile`);
   }
   // a finished discard needs no words: it flies into the discard pile (see flyDiscards)
   const why = nudge && nudge.key === nudgeKey();
