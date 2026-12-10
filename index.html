@@ -90,7 +90,7 @@
   "./js/swipe.js": "./js/swipe.js?v=d782fe84",
   "./js/tile-look3d.js": "./js/tile-look3d.js?v=17f35be2",
   "./js/tiles.js": "./js/tiles.js?v=8b4f364b",
-  "./js/tiles3d.js": "./js/tiles3d.js?v=badb8921",
+  "./js/tiles3d.js": "./js/tiles3d.js?v=664eb12a",
   "./js/ui.js": "./js/ui.js?v=64fc3595",
   "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
   "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
@@ -105,11 +105,14 @@
   html.t3 :is(.table, #sheet, .deal-layer) .tile:not(:is(.modal-card, .pane, .coach, .nux, .btn, .say, .landing-intro) .tile) { background: none !important; box-shadow: none !important; }
   html.t3 :is(.table, #sheet, .deal-layer) .tile:not(:is(.modal-card, .pane, .coach, .nux, .btn, .say, .landing-intro) .tile) svg { visibility: hidden !important; }
   html.t3 :is(.table, #sheet) .dcount { visibility: hidden; }
+  /* the Coach tile: her drawing stays, on the solid tile's top; its drawn side and shadow go */
+  html.t3.t3ok :is(.coach, .landing-coach) :is(.ct-rim, .ct-edge, .ct-shadow) { visibility: hidden; }
+  html.t3.t3ok :is(.coach, .landing-coach) .ct-face { background: none; box-shadow: none; }
 </style>
 <script>
   if (new URLSearchParams(location.search).has("3d")) {
     document.documentElement.classList.add("t3");
-    import("./js/tiles3d.js?v=badb8921");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
+    import("./js/tiles3d.js?v=664eb12a");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
     setTimeout(function () { if (!document.documentElement.classList.contains("t3ok")) document.documentElement.classList.remove("t3"); }, 8000);
   }
 </script>

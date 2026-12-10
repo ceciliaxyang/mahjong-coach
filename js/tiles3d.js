@@ -117,6 +117,8 @@ async function start() {
     return { bodies, faces, cells, show(v) { bodies.visible = faces.visible = v; } };
   }
   const sets = [set(), set()];
+  // the Coach tile: a solid tile with no face of its own (her drawing, on the page, lies on its top), drawn with yours
+  const coachSet = set(); coachSet.show = (v) => { coachSet.bodies.visible = v; coachSet.faces.visible = false; };
   tex.needsUpdate = true;
   await renderer.compileAsync(scene, camera);
 
@@ -305,14 +307,36 @@ async function start() {
       if (!busy) key.push(`${layer}${k}${o.down ? "d" : ""}:${o.cur.p.x.toFixed(3)},${o.cur.p.z.toFixed(3)},${o.cur.s.x.toFixed(3)},${o.cur.q.y.toFixed(3)}`);
     }
     placeBadges();
+    // the Coach tile(s): hovering over the table, leaning and bobbing as the page has her (so her shadow lies away
+    // from her and moves as she bobs), and on the start screen turning with her as she turns over
+    let nc = 0;
+    for (const face of $$(".coach .ct-face, .landing-coach .lc-front .ct-face")) {
+      const r = face.getBoundingClientRect();
+      if (r.width < 2 || !seen(face.closest(".coach-tile"))) continue;
+      const spin = face.closest(".lc-spin"), sm = spin && getComputedStyle(spin).transform !== "none" ? new DOMMatrix(getComputedStyle(spin).transform) : null;
+      const turn = sm ? Math.acos(Math.max(-1, Math.min(1, sm.m11))) : 0, backSide = turn > Math.PI / 2;
+      const side = backSide ? face.closest(".lc-spin").querySelector(".lc-back .ct-face") || face : face;
+      const body = side.closest(".ct-body"), bt = getComputedStyle(body).transform, m = new DOMMatrix(bt === "none" ? undefined : bt);
+      const sc = Math.hypot(m.c, m.d) || 1, w = face.offsetWidth * sc, h = face.offsetHeight * sc, rot = Math.atan2(-m.c, m.d) * 180 / Math.PI;
+      const thick = w * DEPTH / K / (TT * Math.sin(TILT)), hover = w / K * 0.55 + Math.max(0, -m.f) / K / Math.sin(TILT);
+      const sx = w / K / TW, sz = h / K / (TL * Math.cos(TILT));
+      // (turning over: the page's own picture is narrower, so the tile turns about its long side by as much; past
+      // edge-on it shows her other side, face up again)
+      const tilt = backSide ? Math.PI - turn : turn;
+      Q1.setFromAxisAngle(UP, -rot * Math.PI / 180).multiply(Q2.setFromAxisAngle(new THREE.Vector3(0, 0, 1), tilt));
+      const P = new THREE.Vector3(); at(r.left + r.width / 2, r.top + r.height / 2, TT * thick + hover, P); P.y -= TT * thick / 2;
+      coachSet.bodies.setMatrixAt(nc++, M.compose(P, Q1, new THREE.Vector3(sx * (backSide || turn ? 1 : 1), thick, sz)));
+    }
+    if (nc) busy = true;   // (she's always bobbing)
     const sig = busy ? "" : key.join("|");
     if (!busy && sig === last && !moved) return;
     last = sig;
     sets.forEach((s, j) => { s.bodies.count = s.faces.count = Math.min(n[j], MAX); s.bodies.instanceMatrix.needsUpdate = true; s.cells.needsUpdate = true; });
+    coachSet.bodies.count = nc; coachSet.bodies.instanceMatrix.needsUpdate = true;
     renderer.clear();
-    sets[0].show(true); sets[1].show(false); renderer.render(scene, camera);
+    sets[0].show(true); sets[1].show(false); coachSet.show(false); renderer.render(scene, camera);
     renderer.clearDepth();
-    sets[0].show(false); sets[1].show(true); renderer.render(scene, camera);
+    sets[0].show(false); sets[1].show(true); coachSet.show(true); renderer.render(scene, camera);
     root.classList.add("t3ok");
   }
   // the discards' count badges sat on the page's tiles: copies of them ride on top of the solid ones
