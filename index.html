@@ -90,7 +90,7 @@
   "./js/swipe.js": "./js/swipe.js?v=d782fe84",
   "./js/tile-look3d.js": "./js/tile-look3d.js?v=17f35be2",
   "./js/tiles.js": "./js/tiles.js?v=8b4f364b",
-  "./js/tiles3d.js": "./js/tiles3d.js?v=915d5c8e",
+  "./js/tiles3d.js": "./js/tiles3d.js?v=acb8b715",
   "./js/ui.js": "./js/ui.js?v=b0615d47",
   "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
   "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
@@ -98,6 +98,21 @@
 } }
 </script>
 <!-- stamp:end -->
+<!-- ?3d: the page's own tiles are see-through from the very first paint (the solid ones, js/tiles3d.js, are drawn over
+     them), so the flat ones never flash up first. If 3D hasn't drawn within 8 seconds, or can't, they come back.
+     (The selectors match TILES and SKIP in js/tiles3d.js.) -->
+<style>
+  html.t3 :is(.table, #sheet, .deal-layer) .tile:not(:is(.modal-card, .pane, .coach, .nux, .btn, .say, .landing-intro) .tile) { background: none !important; box-shadow: none !important; }
+  html.t3 :is(.table, #sheet, .deal-layer) .tile:not(:is(.modal-card, .pane, .coach, .nux, .btn, .say, .landing-intro) .tile) svg { visibility: hidden !important; }
+  html.t3 :is(.table, #sheet) .dcount { visibility: hidden; }
+</style>
+<script>
+  if (new URLSearchParams(location.search).has("3d")) {
+    document.documentElement.classList.add("t3");
+    import("./js/tiles3d.js?v=acb8b715");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
+    setTimeout(function () { if (!document.documentElement.classList.contains("t3ok")) document.documentElement.classList.remove("t3"); }, 8000);
+  }
+</script>
 <link rel="stylesheet" href="css/style.css?v=1247101a">
 </head>
 <body>
@@ -249,7 +264,5 @@
   </div>
 
   <script type="module" src="js/ui.js?v=b0615d47"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
-  <!-- ?3d: the tiles drawn as solid 3D tiles, in Mahjong Setup's material and light (on trial: js/tiles3d.js) -->
-  <script type="module">if (new URLSearchParams(location.search).has("3d")) import("./js/tiles3d.js?v=915d5c8e");</script>
 </body>
 </html>

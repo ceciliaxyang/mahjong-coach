@@ -170,6 +170,7 @@ async function start() {
     sets[0].show(true); sets[1].show(false); renderer.render(scene, camera);
     renderer.clearDepth();
     sets[0].show(false); sets[1].show(true); renderer.render(scene, camera);
+    root.classList.add("t3ok");
   }
   // the discards' count badges sat on the page's tiles: copies of them ride on top of the solid ones
   function placeBadges() {
@@ -189,10 +190,6 @@ const style = document.createElement("style");
 style.textContent = `
   .t3d { position: fixed; left: 0; top: 0; z-index: 18; pointer-events: none; }
   .t3d-badges { position: fixed; inset: 0; z-index: 18; pointer-events: none; }
-  /* the page's own tiles stay where they are (they take the taps) but aren't seen: the solid ones are drawn over them */
-  html.t3 ${TILES}:not(:is(${SKIP}) .tile) { background: none !important; box-shadow: none !important; }
-  html.t3 ${TILES}:not(:is(${SKIP}) .tile) svg { visibility: hidden !important; }
-  html.t3 :is(.table, #sheet) .dcount { visibility: hidden; }
-`;
+`;   // (the page's own tiles are made see-through by index.html, from the first paint: html.t3)
 document.head.append(style);
 start().catch((e) => { console.error("3D tiles couldn't start; the page's own tiles carry on", e); document.documentElement.classList.remove("t3"); });
