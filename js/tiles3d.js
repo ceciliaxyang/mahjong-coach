@@ -206,6 +206,16 @@ async function start() {
     return true;
   }
 
+  // which part of the table a tile is in
+  const regionOf = (el) => el.closest("#hand") ? "hand" : el.closest("#meExposed") ? "mine" : el.closest(".wall") ? "wall"
+    : el.closest("#discards") ? "pile" : el.closest("#bar") ? "box" : el.closest(".seat") ? `seat${el.closest(".seat").dataset.p}` : el.closest(".deal-layer") ? "deal" : "other";
+  // a tile that comes from nowhere in particular: it's set down from just above its place
+  function drop(o) {
+    const from = { p: o.to.p.clone(), q: o.to.q.clone(), s: o.to.s.clone() };
+    from.p.y += o.to.s.x * TW * 1.2; from.p.z -= o.to.s.x * TW * .5;
+    o.cur = { p: from.p.clone(), q: from.q.clone(), s: from.s.clone() };
+    fly(o, from, 0, false); if (o.fly) { o.fly.lift = 0; o.fly.dur = 260; o.fly.spin *= .3; }
+  }
   let lastT = 0, last = "";
   function frame(now) {
     if (gone) return;
@@ -232,12 +242,13 @@ async function start() {
       // a tile you've picked from your hand: the page leaves it there, faded, and puts it in the white box too. The solid
       // tile goes to the box (its place in your hand stays open, to tap and put it back), and comes back down if you do
       const away = el.matches("#hand .tile:is(.sel, .picked)");
-      if (!o) { o = { el, k, down, to, cur: pose(), fly: null, mine: !!el.closest(MINE), follow, away }; fresh.push(o); }
+      const region = regionOf(el);
+      if (!o) { o = { el, k, down, to, cur: pose(), fly: null, mine: !!el.closest(MINE), follow, away, region }; fresh.push(o); }
       else {
         // (the same tile moving on the page, as a column scrolls or the hand spreads, is simply followed; turned over, it turns)
         if (o.down !== down) fly(o, o.cur, px(o.cur, to), true);
         if (o.away && !away) { o.done = false; o.back = true; fresh.push(o); }
-        o.to = to; o.down = down; o.k = k; o.away = away;
+        o.to = to; o.down = down; o.k = k; o.away = away; o.region = region;
       }
       els.push(o);
     }
@@ -259,7 +270,8 @@ async function start() {
       if (o.away || o.back) return null;
       const mine = picked.find((a) => a.k === o.k && !a.used);
       if (mine && o.el.closest("#bar")) { mine.used = true; return { p: mine.to, mine: true }; }
-      const p = +o.el.dataset.from;
+      // (a set another player calls is turned up out of their own row; the discard they called stays in the white box)
+      const p = o.el.closest(".seat .meld") && !o.down ? +o.el.closest(".seat").dataset.p : +o.el.dataset.from;
       if (p >= 1 && p <= 3 && (late || !o.el.closest("#discards"))) {
         const row = els.filter((x) => x.el.closest(`.seat[data-p="${p}"] .backs`));   // (any one of their face-down tiles)
         const t = row[Math.floor(Math.random() * row.length)] || els.find((x) => x.el.closest(`.seat[data-p="${p}"]`));
@@ -268,9 +280,23 @@ async function start() {
       return null;
     };
     fresh.forEach((o) => { o.fresh = true; });
-    for (const pass of [0, 1, 2, 3]) {
+    // in turn: the same kind that just left the same place (the page redrew it); from your hand or the thrower's
+    // side; the same kind from elsewhere; any tile that left; the wall (a draw). Tiles never leave your hand for
+    // anywhere but your own sets (the box gets yours through the tile you picked), and the box takes nothing from
+    // elsewhere: a called set's copies there simply drop in.
+    const allowed = (g, o) => g.region === o.region || (o.region !== "box" && (g.region !== "hand" || o.region === "mine"));
+    const sameKind = (g, o) => g.k === o.k && g.down === o.down;
+    for (const pass of [-1, 0, 1, 2, 3]) {
       for (const o of fresh) {
         if (o.done) continue;
+        if (pass === -1) {
+          const m = take(o, (g) => g.region === o.region && sameKind(g, o));
+          if (!m) continue;
+          o.done = true; o.cur = m.g.cur; if (m.g.fly) o.fly = m.g.fly;
+          if (m.d > 6) fly(o, m.g.cur, m.d, false);
+          o.mine = o.mine || m.g.mine; o.from = m.g.mine;
+          continue;
+        }
         if (pass === 0 || (pass === 2 && o.el.closest("#discards"))) {   // (first: from your hand, or from the side of the player who threw it)
           const s = source(o, pass === 2);
           if (s) {
@@ -280,12 +306,13 @@ async function start() {
           }
           if (pass === 0) continue;
         }
-        const m = pass === 1 ? take(o, (g) => g.k === o.k && g.down === o.down)
-          : pass === 2 ? take(o, (g) => g.k === o.k || g.k === -1 || o.k === -1) : null;
+        const m = pass === 1 ? take(o, (g) => allowed(g, o) && sameKind(g, o))
+          : pass === 2 ? take(o, (g) => allowed(g, o) && (g.k === o.k || g.k === -1 || o.k === -1)) : null;
         if (pass < 3 && !m) continue;
         o.done = true;
         if (m) { o.cur = m.g.cur; if (m.g.fly) { o.fly = m.g.fly; } if (m.d > 6 || m.g.down !== o.down) fly(o, m.g.cur, m.d, m.g.down !== o.down); o.mine = o.mine || m.g.mine; o.from = m.g.mine; }
-        else if (!o.follow && !o.back && !o.away && wall && wall !== o && objs.size) fly(o, wall.to, px(wall.to, o.to), wall.down !== o.down);   // (drawn from the wall)
+        else if (o.region === "box" && objs.size) drop(o);   // (a called set's copy in the white box)
+        else if ((o.region === "hand" || o.region.startsWith("seat")) && !o.back && !o.away && wall && objs.size) fly(o, wall.to, px(wall.to, o.to), wall.down !== o.down);   // (drawn from the wall)
       }
     }
     fresh.forEach((o) => { o.fresh = false; o.back = false; });
