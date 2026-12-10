@@ -345,7 +345,9 @@ async function start() {
       const turn = sm ? Math.acos(Math.max(-1, Math.min(1, sm.m11))) : 0, backSide = turn > Math.PI / 2;
       const side = backSide ? face.closest(".lc-spin").querySelector(".lc-back .ct-face") || face : face;
       const body = side.closest(".ct-body"), bt = getComputedStyle(body).transform, m = new DOMMatrix(bt === "none" ? undefined : bt);
-      const sc = Math.hypot(m.c, m.d) || 1, w = face.offsetWidth * sc, h = face.offsetHeight * sc, rot = Math.atan2(-m.c, m.d) * 180 / Math.PI;
+      // (her size on the screen: whatever grows or shrinks her, her own tile or the whole of her as she flies to her corner)
+      const ang = Math.atan2(-m.c, m.d), rot = ang * 180 / Math.PI, ow = face.offsetWidth, oh = face.offsetHeight;
+      const sc = r.height / (oh * Math.abs(Math.cos(ang)) + ow * Math.abs(Math.sin(ang))) || 1, w = ow * sc, h = oh * sc;
       const thick = w * DEPTH / K / (TT * Math.sin(TILT)), hover = w / K * 0.55 + Math.max(0, -m.f) / K / Math.sin(TILT);
       const sx = w / K / TW, sz = h / K / (TL * Math.cos(TILT));
       // (turning over: the page's own picture is narrower, so the tile turns about its long side by as much; past

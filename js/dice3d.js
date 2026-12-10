@@ -53,7 +53,7 @@ export async function createDice(parent, spot = () => ({ x: innerWidth / 2, y: i
   // 44px across), shifted so the dice land on `spot`
   function fit() {
     const w = innerWidth, h = innerHeight, at = spot();
-    renderer.setSize(w, h, false);
+    renderer.setSize(w, h);   // (its box is the window's size, like the 3D tiles': stretched to the screen's very edges, iPhone Safari would take it for the colour under its bars)
     camera.aspect = w / h;
     const tan = Math.tan((camera.fov * Math.PI) / 360);
     const dist = h / PX / 2 / tan;   // (PX to the table's unit; a die is half a unit)

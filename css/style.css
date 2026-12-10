@@ -1112,7 +1112,7 @@ html, body { transition: background-color .5s ease; }
 }
 
 /* ("dice" start screen) the dice are thrown in the white box; its words and Roll the dice show there while the rest waits */
-.dice-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dice-canvas { position: fixed; left: 0; top: 0; pointer-events: none; }   /* (sized by dice3d.js to the window) */
 body.dealing.dice-asking #bar > * { opacity: 1; pointer-events: auto; }
 .dice-spot { display: block; width: 200px; height: 100%; }   /* (the size of the tile-in-play spot) */
 /* (phones: taller, so the dice land clear of the words and the button) */
