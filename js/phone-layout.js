@@ -1,8 +1,7 @@
 // The phone layout (phones 600px wide or less; index.html loads it, with css/phone-layout.css, first in <head>):
 // from Figma 2690:108612, Settings and the compass along the top, the table in the middle, and your hand with the
-// move's buttons along the bottom. It's laid over the game's own phone layout (the bottom sheet), which is still
-// there underneath: Settings -> Developer -> "Bottom sheet layout" (or ?phone=sheet) turns this off.
-// The game itself is unchanged; css/phone-layout.css replaces the phone layout's rules, and place() below positions
+// move's buttons along the bottom. It's laid over the game's own phone rules in css/style.css (your hand sits in
+// #sheet, pinned to the bottom). css/phone-layout.css replaces most of those rules, and place() below positions
 // a few pieces. (Was the portrait prototype, portrait.html + lab/portrait.css.) Its ?v= in index.html comes from
 // scripts/stamp.mjs.
 document.documentElement.classList.add("pm", "pm2");

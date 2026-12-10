@@ -480,7 +480,7 @@ function dealOrder() {
    most of the screen (above the Start button). With `fewer` (the start screen), if n won't fit at that size it
    shows as many as do; otherwise (a new game, where every tile on the table must gather) the tiles shrink to fit. */
 function pileLayout(n, fewer = false, area = null) {
-  // phones: centred in the screen (the sheet is tucked away); larger screens: the middle of the table.
+  // phones: centred in the screen; larger screens: the middle of the table.
   // `area` (the start screen): fill this box instead ({ left, top, width, height }; it may run off the top)
   const phone = matchMedia("(max-width: 600px)").matches;
   const c = area || (phone ? { left: 0, top: 0, width: innerWidth, height: innerHeight }
@@ -528,10 +528,7 @@ async function dealFromPile(layer, ghosts, pile, startNew, hooks) {
   if (dice) diceSetup(hooks);
   await frame();
   if (hooks.beforeDeal) await hooks.beforeDeal();
-  // phones: the sheet is still below the screen, so tiles headed into it aim for where it will be once it's up
-  const shift = hooks.sheetShift ? hooks.sheetShift() : 0;
   const sheet = document.getElementById("sheet");
-  const at = (t) => { const p = place(t); if (shift && sheet?.contains(t)) p.y -= shift; return p; };
   layer.classList.add("flying");  // tiles in flight: under the table, the sheet and the buttons
   shuffleRattle(0.6, 24);  // tiles landing in front of each player
   const targets = dealOrder();
@@ -546,21 +543,13 @@ async function dealFromPile(layer, ghosts, pile, startNew, hooks) {
   const wallAt = wallTile ? place(wallTile) : null;
   await Promise.all([
     ...targets.map((t, i) => {
-      const p = at(t);
+      const p = place(t);
       return move(ghosts[i], { x: p.x, y: p.y, rot: p.rot, s: p.w / GHOST_W }, 560, Math.random() * 90);
     }),
     ...spare.map((g) => (wallAt
       ? move(g, { x: wallAt.x, y: wallAt.y, rot: wallAt.rot, s: wallAt.w / GHOST_W }, 560, Math.random() * 90)
       : Promise.resolve()).then(() => g.el.remove())),
   ]);
-  if (hooks.afterLand) {
-    // phones: everyone else's tiles hand over to the real ones (which sit under the sheet) before the sheet rises,
-    // so only your own tiles stay on top of it
-    body.classList.add("table-ready");
-    targets.forEach((t, i) => { if (!sheet?.contains(t)) ghosts[i].el.remove(); });
-    layer.style.zIndex = 21;  // your own tiles belong to the sheet: just over it (20), so they never vanish behind it
-    await hooks.afterLand();  // now the sheet rises up behind your tiles
-  }
   const mine = new Set([...document.querySelectorAll("#hand .tile, #meExposed .tile")]);
   await Promise.all(targets.map((t, i) => (mine.has(t) && !t.classList.contains("back") ? flip(ghosts[i], t.innerHTML, false, i % 14 * 25) : null)));
   body.classList.remove("dealing-hide", "table-ready");
@@ -597,8 +586,6 @@ export async function dealAnimation(startNew, hooks = {}) {
     return { g: makeGhost(mine ? top : layer, place(t), t.innerHTML, back), back, mine };
   });
   body.classList.add("dealing-hide");
-  // phones: the sheet slides down while the tiles gather
-  const tucked = hooks.beforePile ? hooks.beforePile() : null;
   await wait(280);
 
   // 2. every tile slides into the middle in a "mid-shuffle swirl": scattered at every angle across an
@@ -618,7 +605,6 @@ export async function dealAnimation(startNew, hooks = {}) {
   shuffleRattle(1.05, Math.min(60, all.length));  // the clatter of tiles being swept together and mixed
   await Promise.all([
     ...[...mineIdx, ...otherIdx].map((gi, i) => move(all[gi], pile.slots[slotOf.get(gi)], 600, Math.min(i * 8, 420))),
-    tucked,
   ]);
 
   // 3. the whole pile flips face down, a wave across it
@@ -636,7 +622,6 @@ export async function dealAnimation(startNew, hooks = {}) {
 export async function introDeal(startNew, hooks = {}) {
   const body = document.body;
   body.classList.add("dealing", "dealing-hide");
-  if (hooks.beforePile) await hooks.beforePile();
   const layer = newLayer();
   // Versions of the start screen, to try side by side before one becomes the site's (?start=…): the current one
   // (a big pile running off the top, the name and Start new game), and "pile" (a pile in the middle with the Coach
@@ -687,7 +672,6 @@ export async function introDeal(startNew, hooks = {}) {
     tipCoach.style.zIndex = "70";   // (over everything while she flies to her corner)
     document.body.append(tipCoach);
     intro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => intro.remove());
-    sheetAhead(hooks);
     const to = document.querySelector("#coach .coach-tile")?.getBoundingClientRect();
     const move = to && to.width ? `translate(${to.left - r.left + (to.width - r.width) / 2}px, ${to.top - r.top + (to.height - r.height) / 2}px) scale(${to.width / r.width})` : "translateY(12px)";
     tipCoach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
@@ -819,7 +803,6 @@ export async function introDeal(startNew, hooks = {}) {
   await started;
   await idle.stop();
   words.forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => el.remove()));
-  sheetAhead(hooks);
   // the Coach tile goes to her corner, where she waits for the game (the real one fades in after the deal)
   if (coach) {
     coach.style.zIndex = "70";   // (over everything while she flies to her corner)
@@ -838,7 +821,6 @@ export async function introDeal(startNew, hooks = {}) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     if (hooks.useDice?.()) return diceStart(layer, startNew, hooks);
     startNew();
-    if (hooks.afterLand) await hooks.afterLand();
     layer.remove();
     body.classList.remove("dealing", "dealing-hide", "coach-here");
     return;
@@ -862,7 +844,6 @@ async function dealNewPile(layer, startNew, hooks) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     if (hooks.useDice?.()) return diceStart(layer, startNew, hooks);
     startNew();
-    if (hooks.afterLand) await hooks.afterLand();
     layer.remove();
     body.classList.remove("dealing", "dealing-hide", "coach-here");
     return;
@@ -884,7 +865,6 @@ async function diceStart(layer, startNew, hooks) {
   startNew();
   diceSetup(hooks);
   body.classList.add("dice-seated");
-  if (hooks.afterLand) await hooks.afterLand();   // phones: your hand's sheet comes up
   return diceRoll(layer, hooks);
 }
 
@@ -892,13 +872,6 @@ async function diceStart(layer, startNew, hooks) {
    are shown by name (computers) or as You, 1, 2, 3 (phones) rather than by wind) */
 // (the dice step's first words in the white box)
 const DICE_LINE = `<b>Everyone rolls the dice to determine who goes first.</b>`;
-// Before the coach flies to her corner: the game's white box (the sheet, on phones) takes the height it will have once
-// the game is under way, the dice step's words included, so she and Settings go straight to where they stay
-function sheetAhead(hooks) {
-  const dice = !!hooks.useDice?.();
-  hooks.sheetAhead?.(dice ? [[DICE_LINE, "Roll the dice"],
-    [`You rolled <b>12</b>.<span class="say-more"> <b>Player 3</b> rolled <b>18</b> and is <b>East</b>, the dealer.</span>`, "Start game"]] : []);
-}
 
 function diceSetup(hooks) {
   if (hooks.holdBack) hooks.holdBack();

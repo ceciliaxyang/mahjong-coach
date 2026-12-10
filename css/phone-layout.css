@@ -28,11 +28,8 @@ html.pm .bar .inplay { height: auto; }
 html.pm .bar .inplay .tile { --w: 54px; }
 html.pm .bar .btn { height: 40px; padding: 0 18px; font-size: 14px; }
 
-/* the sheet: just the grabber, the compass and your hand */
+/* your part of the game along the bottom (#sheet): just the compass and your hand */
 html.pm .sheet { min-height: 0 !important; justify-content: flex-start; gap: 8px; padding: 36px 0 calc(14px + env(safe-area-inset-bottom)); }
-html.pm .sheet.collapsed { transform: none; }
-html.pm .sheet-grab { pointer-events: none; }
-html.pm .sheet-div { display: none; }
 html.pm .sheet > .me-plate { order: 0; margin: 0; align-self: center; }
 html.pm .sheet > .me { order: 1; margin: 0; }
 html.pm .me .me-plate:empty { display: none; }
@@ -58,10 +55,9 @@ html.pm.pm2 .bar .act-right .btn { flex: 1; height: 40px; }
 html.pm.pm2 .sheet { padding: 36px 0 calc(env(safe-area-inset-bottom) + 20px + 40px + 22px); }
 /* the table (and so the move's buttons drawn down in the sheet) in front of the sheet; the table itself ends above it */
 html.pm.pm2 .table { z-index: 22; }
-/* Layout 2 has no sheet: your hand and the move's buttons sit straight on the table, no white panel or grabber */
+/* Layout 2 has no sheet: your hand and the move's buttons sit straight on the table, no white panel */
 html.pm.pm2 .sheet { background: none !important; box-shadow: none !important; border-radius: 0; }
 html.pm.pm2 .sheet::before { display: none; }
-html.pm.pm2 .sheet-grab { display: none; }
 html.pm.pm2 .sheet { padding-top: 12px; }
 /* Layout 2: every opponent's tiles one size, the biggest at which the top player's 13 fit across the screen */
 html.pm.pm2 { --opp-side: var(--opp-top); }

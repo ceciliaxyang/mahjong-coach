@@ -5,16 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script>
   // Phones (600px wide or less): the phone layout, js/phone-layout.js + css/phone-layout.css, laid over the game's own
-  // phone layout (the bottom sheet). Settings -> Developer -> "Bottom sheet layout" turns it off on this device;
-  // ?phone=sheet or ?phone=new picks one just for that visit. Right after the viewport line (before
-  // it, an iPhone reads the page as 980px wide), and before every stylesheet and the game.
+  // phone rules in css/style.css. Right after the viewport line (before it, an iPhone reads the page as 980px wide),
+  // and before every stylesheet and the game.
   (function () {
-    var q = new URLSearchParams(location.search).get("phone"), sheet = false;
-    try { sheet = localStorage.getItem("mahjong-coach:dev-sheet") === "1"; } catch (e) { /* storage unavailable */ }
-    if (q === "sheet" || q === "new") sheet = q === "sheet";
-    if (sheet) return;
     var mq = matchMedia("(max-width: 600px)"), picked = mq.matches;
-    if (picked) document.write('<script src="js/phone-layout.js?v=2a3c1130"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=0127e6db">');
+    if (picked) document.write('<script src="js/phone-layout.js?v=bf4d52c1"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=46cccb3b">');
     // (the layout is picked as the page loads, so crossing 600px reloads it: once the window has stopped changing
     // size, so dragging a window's edge back and forth reloads it once, at the end, not partway through and again
     // later. Never twice within a few seconds either, in case a browser reports the width late and it would go round
@@ -79,7 +74,7 @@
   "./js/coach-art.js": "./js/coach-art.js?v=9885a55e",
   "./js/coach.js": "./js/coach.js?v=413a9a59",
   "./js/confetti.js": "./js/confetti.js?v=0905928b",
-  "./js/deal-anim.js": "./js/deal-anim.js?v=df32ac52",
+  "./js/deal-anim.js": "./js/deal-anim.js?v=3ba48408",
   "./js/dice3d.js": "./js/dice3d.js?v=a5b1b94d",
   "./js/engine.js": "./js/engine.js?v=95c7b3f7",
   "./js/game.js": "./js/game.js?v=507af7cc",
@@ -87,21 +82,21 @@
   "./js/learn.js": "./js/learn.js?v=d50e042c",
   "./js/native-boot.js": "./js/native-boot.js?v=7abcb3f9",
   "./js/native.js": "./js/native.js?v=c7b146e6",
-  "./js/phone-layout.js": "./js/phone-layout.js?v=2a3c1130",
+  "./js/phone-layout.js": "./js/phone-layout.js?v=bf4d52c1",
   "./js/practice.js": "./js/practice.js?v=e78ee2f7",
   "./js/sound.js": "./js/sound.js?v=9c342a48",
   "./js/spring.js": "./js/spring.js?v=bf911f40",
   "./js/strategy.js": "./js/strategy.js?v=7b5f8ce7",
   "./js/swipe.js": "./js/swipe.js?v=d782fe84",
   "./js/tiles.js": "./js/tiles.js?v=59e3cbf0",
-  "./js/ui.js": "./js/ui.js?v=d0dd8072",
+  "./js/ui.js": "./js/ui.js?v=b0615d47",
   "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
   "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
   "./js/lib/three.module.min.js": "./js/lib/three.module.min.js?v=282d1087"
 } }
 </script>
 <!-- stamp:end -->
-<link rel="stylesheet" href="css/style.css?v=6b1ad34c">
+<link rel="stylesheet" href="css/style.css?v=1247101a">
 </head>
 <body>
 <script>
@@ -141,8 +136,8 @@
       <section class="seat seat-right" data-p="1"></section>
     </main>
 
-    <!-- phones: your part of the game (latest move + your tiles) lives in this bottom sheet -->
-    <div class="sheet" id="sheet" aria-label="Your move and your hand"><button type="button" class="sheet-grab" id="sheetGrab" aria-label="Collapse your hand" aria-expanded="true"></button><hr class="sheet-div"></div>
+    <!-- phones: your part of the game (your tiles and the move's buttons) lives here, along the bottom -->
+    <div class="sheet" id="sheet" aria-label="Your move and your hand"></div>
 
     <!-- floating actions, bottom left -->
     <div class="fab">
@@ -225,7 +220,6 @@
                   <button type="button" class="set-row set-toggle" id="devAdviceBtn" role="switch" aria-checked="false"><span class="set-text"><b>Coach has advice</b><small>Her advice pose, without a real note</small></span><span class="switch" aria-hidden="true"></span></button>
                   <button type="button" class="set-row" id="devAdviceReplayBtn"><span class="set-text"><b>Replay her advice move</b><small>Back to rest, then into advice again</small></span></button>
                   <label class="set-row set-range"><span class="set-text"><b>Coach grows with advice</b><small id="devGrowVal">1.6× her resting size</small></span><input type="range" id="devGrow" min="1" max="2.6" step="0.05" value="1.6"></label>
-                  <button type="button" class="set-row set-toggle" id="devSheetBtn" role="switch" aria-checked="false"><span class="set-text"><b>Bottom sheet layout</b><small>On phones, the earlier layout with your hand in a sheet</small></span><span class="switch" aria-hidden="true"></span></button>
                   <button type="button" class="set-row" id="devBubbleBtn"><span class="set-text"><b>Show a coach bubble</b><small>A sample tip beside the Coach tile</small></span></button>
                 </div>
               </div>
@@ -252,6 +246,6 @@
     <div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div>
   </div>
 
-  <script type="module" src="js/ui.js?v=d0dd8072"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
+  <script type="module" src="js/ui.js?v=b0615d47"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
 </body>
 </html>

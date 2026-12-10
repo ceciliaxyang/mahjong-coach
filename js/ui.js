@@ -444,264 +444,9 @@ function takeBack(id) {
 // window, use the compact one-row version instead (72px shorter). Checked after every render and on resize.
 // (the phone layout: always the sideways layout, whichever way the phone is held)
 const fixed = (matches) => ({ matches, addEventListener() {} });
-const PHONE = NEW_PHONE ? fixed(false) : window.matchMedia("(max-width: 600px)");
 // phones held sideways: everything on one screen (see the matching block at the end of style.css)
 const LANDSCAPE = NEW_PHONE ? fixed(true) : window.matchMedia("(orientation: landscape) and (max-height: 500px) and (min-width: 601px)");
 LANDSCAPE.addEventListener("change", () => render());
-let sheetMinH = 0;
-// a new screen size, or a new hand, starts the steady height over
-// (sheetFloor: the height the start screen measured the sheet would need, kept until that game is under way)
-let sheetFloor = 0;
-function resetSheetHeight() { sheetMinH = sheetFloor; $("sheet").style.minHeight = sheetFloor ? `${sheetFloor}px` : ""; }
-window.addEventListener("resize", () => { sheetMinH = 0; $("sheet").style.minHeight = ""; if (PHONE.matches) placeSheet(); });
-function placeSheet() {
-  const sheet = $("sheet"), bar = $("bar"), me = $("me"), plate = $("mePlate"), felt = document.querySelector(".felt"), center = document.querySelector(".center");
-  if (PHONE.matches) {
-    if (bar.parentElement !== sheet) { sheet.prepend(bar); sheet.append(me); }
-    if (plate.parentElement !== sheet) sheet.prepend(plate);  // "You" label sits at the top of the sheet
-    // Steady height: the sheet never shrinks back between turns. If a turn needs more room (a longer
-    // prompt, extra called sets) it grows once and stays at that height, so the floating buttons don't bob.
-    // (the end-of-hand screen doesn't count: it can be taller for a moment without keeping the next hand's sheet tall)
-    if (state.phase !== "over" && sheet.offsetHeight > sheetMinH) { sheetMinH = sheet.offsetHeight; sheet.style.minHeight = `${sheetMinH}px`; }
-    // the sheet's full height (even while tucked away): the coach's sheet is at least this tall, so it covers it
-    document.documentElement.style.setProperty("--sheet-full", `${sheet.offsetHeight}px`);
-    // While the sheet is open the page doesn't scroll, so the table (every player's tiles) always stays in view;
-    // to see what's behind the sheet, collapse it. Collapsed, the page scrolls if the table is still too tall.
-    const open = !sheet.classList.contains("collapsed");
-    document.documentElement.classList.toggle("lock-scroll", open);
-    if (open && scrollY) scrollTo(0, 0);
-    if (!open) {
-      // collapsed: show down to just below your row of tiles (which now sits right under the compass)
-      const peek = Math.round(me.offsetTop + me.offsetHeight + 16);
-      sheet.style.setProperty("--sheet-peek", `${peek}px`);
-      document.documentElement.style.setProperty("--sheet-h", `${peek}px`);
-      if (!tableByHand) growTable(peek);
-    } else {
-      if (!tableByHand) shrinkTable();
-      sheet.style.removeProperty("--sheet-peek");
-      document.documentElement.style.setProperty("--sheet-h", `${sheet.offsetHeight}px`);
-    }
-  } else if (bar.parentElement === sheet) {
-    shrinkTable();
-    document.documentElement.classList.remove("lock-scroll");
-    felt.append(bar);
-    center.append(me);
-    me.append(plate);
-  }
-}
-PHONE.addEventListener("change", () => render());
-
-/* Phones, sheet dragged down: the discards take the biggest tile size (up to 1.4× your hand's, 36px at most) at
-   which every one of them still fits between the top of the pile and the floating buttons above the sheet.
-   Worked out from the pile's width and count, not measured, so it's right before the tiles have grown. */
-function growPool(peek) {
-  const pool = $("discards"), handTile = $("hand").querySelector(".tile"), fab = document.querySelector(".fab");
-  if (!pool || !handTile) return;
-  const cs = getComputedStyle(pool), root = getComputedStyle(document.documentElement);
-  const colGap = parseFloat(cs.columnGap) || 0, rowGap = parseFloat(cs.rowGap) || 0;
-  const tileR = parseFloat(root.getPropertyValue("--tile-r")) || 1.5, depth = parseFloat(root.getPropertyValue("--depth")) || .35;
-  const base = handTile.getBoundingClientRect().width, width = pool.clientWidth, n = pool.children.length;
-  const top = pool.getBoundingClientRect().top + scrollY;
-  const limit = innerHeight - peek - 17 - (fab ? fab.offsetHeight : 40) - 12;  // 12px clear of the buttons
-  let best = base;
-  for (let w = Math.min(base * 1.4, 36); w > base; w -= 1) {
-    const cols = Math.max(1, Math.floor((width + colGap) / (w + colGap)));
-    const rows = Math.ceil(n / cols);
-    if (top + rows * (w * (tileR + depth) + 1) + (rows - 1) * rowGap <= limit) { best = w; break; }
-  }
-  pool.style.setProperty("--dw", `${Math.floor(best)}px`);
-}
-
-/* Phones, sheet dragged down: the whole table grows into the room it gave up. All three opponents' tiles grow to
-   one size, the biggest (up to 1.6x) at which the side columns still end above the floating buttons and the player
-   opposite's hidden tiles fit in one row across the whole table (their row reaches over the tops of the side columns,
-   which start just below it), with their flowers and called sets on a row below; the discards fit in what's left (growPool). The sizes are
-   worked out with the end layout in place, then set from where they were, so they grow in step with the sheet. */
-let tableByHand = false;  // true while a drag (or its settle) sets the table's sizes itself, frame by frame
-function growTable(peek, apply = true) {
-  const table = $("table"), pool = $("discards"), center = document.querySelector(".center"), fab = document.querySelector(".fab");
-  const leftSeat = document.querySelector(".seat-left");
-  if (!table || !pool || !center || !leftSeat) return;
-  const rootCs = getComputedStyle(document.documentElement);
-  const base = parseFloat(rootCs.getPropertyValue("--opp")) || 18;
-  const gap = parseFloat(rootCs.getPropertyValue("--tgap")) || 2;
-  const limit = innerHeight - peek - 17 - (fab ? fab.offsetHeight : 40) - 12;  // 12px clear of the buttons
-  const VARS = ["--side-w", "--top-w", "--pull", "--drop"];
-  const was = VARS.map((v) => table.style.getPropertyValue(v)).concat(pool.style.getPropertyValue("--dw"));
-  const wasRoomy = table.classList.contains("roomy"), wasMeasuring = table.classList.contains("measuring");
-  table.classList.add("measuring", "roomy");  // no transitions while trying sizes
-  const n = table.querySelectorAll(".seat-top .backs .tile").length || 13;
-  const tableGap = parseFloat(getComputedStyle(table).columnGap) || 8;
-  // One size for all three opponents: the biggest (up to 1.6x) at which the player opposite's hidden tiles fit in one row
-  // across the whole table (over the tops of the side columns, which start just below it) and the side columns still end
-  // above the buttons.
-  const tryW = (w) => {
-    table.style.setProperty("--side-w", `${w}px`);
-    table.style.setProperty("--top-w", `${w}px`);
-    const pull = leftSeat.getBoundingClientRect().width + tableGap;
-    table.style.setProperty("--pull", `${pull}px`);
-    const backs = table.querySelector(".seat-top .backs");
-    const drop = backs ? backs.getBoundingClientRect().bottom - table.getBoundingClientRect().top + 10 : 0;
-    table.style.setProperty("--drop", `${drop}px`);
-    if (n * w + (n - 1) * gap > center.clientWidth + 2 * pull) return false;
-    const tiles = [...table.querySelectorAll(".seat-left .tile, .seat-right .tile")];
-    return !tiles.length || Math.max(...tiles.map((t) => t.getBoundingClientRect().bottom)) + scrollY <= limit;
-  };
-  let w = Math.floor(base * 1.6);
-  while (w > base && !tryW(w)) w--;
-  if (w <= base) tryW(base);
-  growPool(peek);
-  const end = VARS.map((v) => table.style.getPropertyValue(v)).concat(pool.style.getPropertyValue("--dw"));
-  // back to where they were (nothing set = the normal layout), then on to the new sizes, animated with the sheet
-  const put = (vals) => {
-    VARS.forEach((v, i) => (vals[i] ? table.style.setProperty(v, vals[i]) : table.style.removeProperty(v)));
-    vals[4] ? pool.style.setProperty("--dw", vals[4]) : pool.style.removeProperty("--dw");
-  };
-  put(was);
-  if (!apply) {  // just finding out: leave everything as it was
-    if (!wasRoomy) table.classList.remove("roomy");
-    if (!wasMeasuring) table.classList.remove("measuring");
-    return end.map((v) => parseFloat(v) || 0);
-  }
-  void table.offsetWidth;
-  table.classList.remove("measuring");
-  put(end);
-}
-
-/* While you drag the sheet, the table's sizes follow it: at 0 (open) everything is its normal size, at 1 (tucked
-   away) the sizes growTable works out, and in between in proportion. Set directly each frame (no transitions). */
-function tableRange(peek) {
-  const rootCs = getComputedStyle(document.documentElement);
-  const opp = parseFloat(rootCs.getPropertyValue("--opp")) || 18;
-  const handTile = $("hand").querySelector(".tile");
-  const dw = handTile ? handTile.getBoundingClientRect().width : opp;
-  const end = growTable(peek, false) || [opp, opp, 0, 0, dw];
-  if (!end[4]) end[4] = dw;
-  return { from: [opp, opp, 0, 0, dw], to: end };
-}
-function tableAt(range, p) {
-  const table = $("table"), pool = $("discards");
-  if (!table || !pool || !range) return;
-  p = Math.max(0, Math.min(1, p));
-  table.classList.add("measuring");
-  table.classList.toggle("roomy", p > 0.001);
-  const v = range.from.map((a, i) => a + (range.to[i] - a) * p);
-  ["--side-w", "--top-w", "--pull", "--drop"].forEach((name, i) => table.style.setProperty(name, `${v[i].toFixed(2)}px`));
-  pool.style.setProperty("--dw", `${v[4].toFixed(2)}px`);
-}
-function shrinkTable() {
-  const table = $("table");
-  table?.classList.remove("roomy");
-  ["--side-w", "--top-w", "--pull", "--drop"].forEach((v) => table?.style.removeProperty(v));
-  $("discards")?.style.removeProperty("--dw");
-}
-
-/* Bottom sheet grabber: tap to collapse/expand, or drag it down/up. */
-function setSheet(collapsed) {
-  const sheet = $("sheet");
-  sheet.classList.toggle("collapsed", collapsed);
-  $("sheetGrab").setAttribute("aria-expanded", String(!collapsed));
-  $("sheetGrab").setAttribute("aria-label", collapsed ? "Show your hand" : "Collapse your hand");
-  placeSheet();
-}
-/* The sheet follows your finger. Drag it by its grabber, by the compass at its top, or anywhere once it's tucked
-   away. Past either end it stretches a little and resists. Let go and it springs open or closed, chosen by where
-   it is and how fast it was moving (a flick is enough), carrying that speed into the spring. A tap toggles it.
-   The floating buttons (New game, Settings, the Coach) ride along with its top edge. */
-{
-  const sheet = $("sheet"), grab = $("sheetGrab");
-  const riders = () => [...document.querySelectorAll(".fab, .coach, .bubble")];
-  let lastPeek = 0;   // the tucked-away height, measured last time it was tucked away
-  let g = null;       // the drag in progress
-  let settle = null;  // the spring after a release
-  const collapsed = () => sheet.classList.contains("collapsed");
-  // how far the sheet travels down to tuck away (estimated from the open layout until it has been measured)
-  const travel = () => {
-    const peek = collapsed() ? parseFloat(sheet.style.getPropertyValue("--sheet-peek")) || lastPeek
-      : lastPeek || 36 + $("mePlate").offsetHeight + 24 + $("hand").offsetHeight + 16;
-    return Math.max(0, sheet.offsetHeight - peek);
-  };
-  const rubber = (x, max) => (x < 0 ? x * 0.3 : x > max ? max + (x - max) * 0.3 : x);
-  // draw the sheet at `pos` (0 = open, travel = tucked away); the riders sit `pos - rest` from where CSS puts them
-  const draw = (pos, rest) => {
-    sheet.style.transition = "none";
-    sheet.style.transform = `translateY(${pos}px)`;
-    riders().forEach((r) => { r.style.transition = "none"; if (r.classList.contains("fab")) r.style.translate = `0 ${pos - rest}px`; else r.style.setProperty("--ride", `${pos - rest}px`); });   // (moved up and down only: CSS keeps the coach's nudge to the left)
-  };
-  const release = () => {
-    sheet.style.transform = ""; sheet.style.transition = "";
-    riders().forEach((r) => { r.style.removeProperty("--ride"); r.style.translate = ""; r.style.transition = ""; });
-  };
-  // the table's sizes, open to tucked away, for this drag (worked out once, when it starts)
-  let range = null, rangeMax = 1;
-  const startSizing = () => {
-    if (range) return;
-    rangeMax = travel() || 1;
-    range = tableRange(sheet.offsetHeight - rangeMax);
-    tableByHand = true;
-  };
-  const sizeTo = (pos) => tableAt(range, pos / rangeMax);
-  function settleTo(toCollapsed, from, velocity) {
-    startSizing();
-    if (toCollapsed !== collapsed()) setSheet(toCollapsed);
-    if (toCollapsed) lastPeek = parseFloat(sheet.style.getPropertyValue("--sheet-peek")) || lastPeek;
-    const target = toCollapsed ? travel() : 0;
-    draw(from, target); sizeTo(from);
-    settle = spring({ from, to: target, velocity, stiffness: 420, damping: 36,
-      onUpdate: (v) => { draw(v, target); sizeTo(v); },
-      onDone: () => {
-        settle = null; release();
-        // hand the sizes back: placeSheet sets the exact end sizes (the same as where the drag left them)
-        range = null; tableByHand = false;
-        $("table").classList.remove("measuring");
-        placeSheet();
-      } });
-  }
-  const begin = (e) => {
-    if (!PHONE.matches || e.button > 0 || sheet.classList.contains("away")) return;
-    const from = settle ? settle.value : collapsed() ? travel() : 0;
-    settle?.stop(); settle = null;
-    g = { id: e.pointerId, y0: e.clientY, from, rest: from, max: travel(), moved: false, pos: from, samples: [[e.timeStamp, e.clientY]] };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-  const move = (e) => {
-    if (!g || e.pointerId !== g.id) return;
-    const dy = e.clientY - g.y0;
-    if (!g.moved && Math.abs(dy) < 6) return;
-    g.moved = true;
-    g.pos = rubber(g.from + dy, g.max);
-    g.samples.push([e.timeStamp, e.clientY]);
-    if (g.samples.length > 6) g.samples.shift();
-    draw(g.pos, g.rest);
-    startSizing(); sizeTo(g.pos);
-  };
-  const end = (e) => {
-    if (!g || e.pointerId !== g.id) return;
-    const d = g; g = null;
-    if (!d.moved) return settleTo(!collapsed(), d.from, 0);  // a tap
-    // the finger's speed over its last tenth of a second, in px per second (held still before letting go = 0)
-    d.samples.push([e.timeStamp, e.clientY]);
-    const recent = d.samples.filter(([t]) => e.timeStamp - t <= 100);
-    const [t0, y0] = recent[0], [t1, y1] = recent[recent.length - 1];
-    const v = t1 > t0 ? ((y1 - y0) / (t1 - t0)) * 1000 : 0;
-    const projected = d.pos + v * 0.2;  // where a flick would carry it
-    settleTo(projected > d.max / 2, d.pos, v);
-  };
-  [grab, sheet].forEach((el) => {
-    el.addEventListener("pointerdown", (e) => {
-      if (el === sheet && e.target.closest("#sheetGrab")) return;  // the grabber handles its own
-      // the sheet itself only drags while tucked away, or by the compass at its top
-      if (el === sheet && !collapsed() && !e.target.closest("#mePlate")) return;
-      begin(e);
-    });
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", end);
-    el.addEventListener("pointercancel", end);
-  });
-  // keyboard (Enter or Space on the grabber) still toggles it
-  grab.addEventListener("click", (e) => { if (e.detail === 0) settleTo(!collapsed(), collapsed() ? travel() : 0, 0); });
-}
-
 // a tile's 3D edge as a share of its width, read from --depth in style.css
 const DEPTH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--depth")) || 0.35;
 function fitLayout() {
@@ -729,7 +474,7 @@ function keepSayClear(bar) {
 function markPlateOverTiles() {
   const plate = $("mePlate");
   if (!plate) return;
-  if (PHONE.matches || LANDSCAPE.matches) { plate.classList.remove("on-tiles"); return; }
+  if (LANDSCAPE.matches) { plate.classList.remove("on-tiles"); return; }
   plate.classList.remove("on-tiles");
   const p = plate.getBoundingClientRect();
   const over = [...document.querySelectorAll("#hand .tile, #meExposed .tile")].some((t) => {
@@ -742,7 +487,6 @@ function markPlateOverTiles() {
 function fitLayoutInner(bar, hand, center) {
   bar.classList.remove("compact");  // measure with the centred, stacked layout
   center?.style.removeProperty("--lg-max");
-  if (PHONE.matches) return;  // phones: always stacked, in the sheet
   // sideways: your hand is pinned to the bottom and the box has a set height; stacked and centred if it fits, else one row
   if (LANDSCAPE.matches) { if (bar.scrollHeight > bar.clientHeight + 1) bar.classList.add("compact"); return; }
   // The floating buttons along the bottom (New game, Settings, You, Coach) may cover at most 20% of your tiles
@@ -801,7 +545,6 @@ function render() {
   renderCoach();
   renderPane();
   renderModal();
-  placeSheet();
   fitLayout();
   // an opponent's discard that has just come into the white box (for you to call or let go) is thrown there from
   // their hand; it leaves the box for the pile later, from wherever it then is
@@ -913,19 +656,12 @@ function flyDiscards(boxRects) {
       if (already > 1) badge.innerHTML = `<span class="dx">×</span>${already}`; else badge.style.visibility = "hidden";
     }
 
-    // Phones: a place in the pile that's under the bottom sheet. The tile flies over the sheet only while it's leaving
-    // it (from the white box); once clear of the sheet's top edge it goes behind the sheet, so it lands under the
-    // sheet's edge rather than on top of it and then vanishing.
-    const sheetTop = PHONE.matches ? $("sheet").getBoundingClientRect().top : Infinity;
-    const hidden = to.bottom + to.width * DEPTH > sheetTop;
-    let behindAt = hidden && sy + src.height / 2 < sheetTop ? 0 : null;   // (an opponent's discard starts clear of it)
     // the flight, sampled into keyframes: forward motion eases off a little; the arc is a parabola
     const N = 22, frames = [], shade = [], total = fly + slide;
     for (let i = 0; i <= N; i++) {
       const u = i / N, f = 1 - Math.pow(1 - u, 1.6), h = 4 * u * (1 - u);
       const x = sx + (lx - sx) * f, y = sy + (ly - sy) * f;
       const s = sc + (1 - sc) * f;
-      if (hidden && behindAt === null && y - lift * h + (to.height / 2 + to.width * DEPTH) * s * (1 + 0.08 * h) < sheetTop) behindAt = u * fly;
       frames.push({ offset: (u * fly) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty - lift * h).toFixed(2)}px) rotate(${(endRot * f + spin * Math.sin(Math.PI * u) * (1 - 0.25 * u)).toFixed(2)}deg) scale(${(s * (1 + 0.08 * h)).toFixed(3)})` });
       shade.push({ offset: (u * fly) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty + lift * h * 0.12).toFixed(2)}px) scale(${(s * (1 + 0.5 * h)).toFixed(3)})`, opacity: (0.9 - 0.65 * h).toFixed(3) });
     }
@@ -938,7 +674,6 @@ function flyDiscards(boxRects) {
       frames.push({ offset: (fly + u * slide) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty).toFixed(2)}px) rotate(${(endRot + wob).toFixed(2)}deg) scale(1)` });
       shade.push({ offset: (fly + u * slide) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty).toFixed(2)}px) scale(1)`, opacity: (0.9 * (1 - u)).toFixed(3) });  // the tile's own shadow takes over
     }
-    if (hidden) setTimeout(() => { ghost.style.zIndex = 19; shadow.style.zIndex = 19; }, behindAt ?? fly / 2);   // (the sheet is 20)
     ghost.style.transformOrigin = "50% 50%";
     const opts = { duration: total, easing: "linear", fill: "both" };
     ghost.animate(frames, opts).finished.then(() => {
@@ -977,8 +712,8 @@ function toggleSettings(open = $("settings").hidden) {
   document.body.classList.toggle("settings-open", open);
   if (open) { clearTimeout(bubbleTimer); hideBubble(); }   // (a coach bubble would sit over the menu)
   // the menu opens upward from the button: it never runs off the top of the screen (it scrolls instead)
-  // (phones show it as a bottom sheet instead, sized in the CSS)
-  if (open) $("settings").style.maxHeight = PHONE.matches || LANDSCAPE.matches ? "" : `${Math.max(200, $("settingsBtn").getBoundingClientRect().top - 8 - 12)}px`;
+  // (phones show it as a sheet from the bottom instead, sized in the CSS)
+  if (open) $("settings").style.maxHeight = LANDSCAPE.matches ? "" : `${Math.max(200, $("settingsBtn").getBoundingClientRect().top - 8 - 12)}px`;
   $("settingsBtn").setAttribute("aria-expanded", String(open));
 }
 
@@ -1191,7 +926,7 @@ function winSay(p, selfDraw, from, k) {
 
 function renderMe() {
   const pl = state.players[0];
-  $("mePlate").innerHTML = PHONE.matches || LANDSCAPE.matches ? compassHtml() : plateHtml(0);
+  $("mePlate").innerHTML = LANDSCAPE.matches ? compassHtml() : plateHtml(0);
   $("meExposed").innerHTML = meldsHtml(pl, "md");
   const live = myTurn();
   const hand = pl.hand.slice();
@@ -1790,18 +1525,6 @@ $("devGrow").addEventListener("input", (e) => {
   setGrow(e.target.value, true);
   if (!dev.advice) { dev.advice = true; $("devAdviceBtn").setAttribute("aria-checked", "true"); renderCoach(); }   // show it grown
 });
-// the earlier phone layout, the bottom sheet, instead of the phone layout (js/phone-layout.js): remembered on this
-// device, and the page reloads, since the layout is picked as it loads (index.html)
-{
-  const SHEET_KEY = "mahjong-coach:dev-sheet";
-  let on = false; try { on = localStorage.getItem(SHEET_KEY) === "1"; } catch {}
-  $("devSheetBtn").setAttribute("aria-checked", String(on));
-  $("devSheetBtn").addEventListener("click", () => {
-    try { if (on) localStorage.removeItem(SHEET_KEY); else localStorage.setItem(SHEET_KEY, "1"); } catch {}
-    const u = new URL(location.href); u.searchParams.delete("phone");
-    location.replace(u.href.replace(/=(?=&|$)/g, ""));   // (?sandbox stays ?sandbox, not ?sandbox=)
-  });
-}
 $("devBubbleBtn").addEventListener("click", () => {
   toggleSettings(false);
   showBubble({ id: "dev-sample", bubble: "Keep the 5 Bamboo: it fits two of your runs." });
@@ -1968,20 +1691,7 @@ $("scoresBtn").addEventListener("click", () => {
 });
 // New game starts straight away (Undo and the saved game make a stray tap cheap, so there's no confirm step)
 $("newBtn").addEventListener("click", (e) => { e.stopPropagation(); newGame(); });
-/* Phones: tuck the bottom sheet away while the pile gathers (so the animation sits in the middle of the
-   screen), and open it again just as the tiles are dealt into your hand. */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-function dealHooks() {
-  if (!PHONE.matches) return {};
-  // Phones: the sheet drops fully out of view, the tiles shuffle and deal (yours land where your hand will be),
-  // then the sheet rises up behind them; the buttons and labels fade back last.
-  const sheet = $("sheet");
-  return {
-    beforePile: async () => { sheet.classList.add("away"); setSheet(false); await sleep(380); },
-    sheetShift: () => sheet.getBoundingClientRect().top - (innerHeight - sheet.offsetHeight),
-    afterLand: async () => { sheet.classList.remove("away"); await sleep(420); },
-  };
-}
 
 /* Start new hand (from the results card): the card goes away, then the same shuffle-and-deal plays into the next hand. */
 /* The coach panel slides away first (its .45s transition) so the deal plays on a clear table. */
@@ -2006,10 +1716,9 @@ async function startNextHand() {
   await dealAnimation(() => {
     roundDone = (state.noFlowers = prefs.noFlowers, G.nextHand(state));
     history = []; moves = []; tookBack = 0;
-    resetSheetHeight();
     render();
     save();
-  }, dealHooks());
+  });
   dealing = false;
   if (roundDone) showBubble({ id: 0, bubble: Coach.say(`The wind has turned. On to the ${WIND_EN[state.prevailing]} round.`, `${WIND_EN[state.prevailing]} round now. Sit up straight.`) });
   update();
@@ -2096,31 +1805,8 @@ const flipHand = async () => {
   handDown = false;
   tiles.forEach((t) => t.getAnimations().forEach((a) => a.cancel()));
 };
-// Phones, before the coach flies from the start screen to her corner: the sheet (still out of view) is measured with
-// what it will hold (the dice step's words, if that's on) and keeps that height, so she and Settings land where they stay
-const sheetAhead = (asks) => {
-  if (!PHONE.matches) return;
-  const sheet = $("sheet"), keep = [diceBar, diceSeats];
-  let h = 0;
-  for (const [say, btn] of [[null, null], ...asks]) {
-    diceBar = say === null ? null : { say, btn, out: false, held: null, enter: false };
-    diceSeats = say === null ? null : "before";
-    sheetMinH = 0; sheet.style.minHeight = "";
-    render();
-    h = Math.max(h, sheet.offsetHeight);
-  }
-  [diceBar, diceSeats] = keep;
-  sheetFloor = h;
-  // (her corner jumps straight there, without its slide, so the flight aims at where she'll stay)
-  const corner = $("coach");
-  corner.style.transition = "none";
-  resetSheetHeight();
-  render();
-  corner.offsetHeight;
-  requestAnimationFrame(() => { corner.style.transition = ""; });
-};
 function diceHooks() {
-  return { holdBack, setDealer, diceAsk, diceFadeOut, handFaceDown, flipHand, setDiceSeats, sheetAhead, useDice: () => !!prefs.rollDealer && START !== "learn-inline" && START !== "learn",
+  return { holdBack, setDealer, diceAsk, diceFadeOut, handFaceDown, flipHand, setDiceSeats, useDice: () => !!prefs.rollDealer && START !== "learn-inline" && START !== "learn",
     walkthrough: runTour };
 }
 
@@ -2144,10 +1830,9 @@ async function newGame() {
     notes = [];
     history = [];
     moves = []; tookBack = 0;
-    resetSheetHeight();
     render();
     save();
-  }, { ...dealHooks(), ...diceHooks() });   // ("Determine dealer" on: the dice step follows the deal)
+  }, diceHooks());   // ("Determine dealer" on: the dice step follows the deal)
   dealing = false;
   update();
 }
@@ -2180,18 +1865,11 @@ if (TEST) window.__mc = { tick, get state() { return state; }, get notes() { ret
 
 if (firstVisit && !AUTO) {
   // First visit: the tiles wait face down in the middle until you press "Start new game", then get dealt.
-  // Phones: the bottom sheet starts fully off screen and only slides up as the tiles are dealt.
   dealing = true;
   // a coach at random on each visit: the one on the start screen is the one who takes you through the game
   chooseCoach(Math.random() < 0.5 ? "liqingzhao" : "grandma");
-  const sh = $("sheet");
-  sh.style.transition = "none";  // start off screen without sliding there
-  // (phones only: only the phones' deal brings it back, so on a wide window it would stay away if the window is then
-  // made narrow)
-  if (PHONE.matches) sh.classList.add("away");
   render();
-  requestAnimationFrame(() => requestAnimationFrame(() => { sh.style.transition = ""; }));
-  introDeal(() => render(), { ...dealHooks(), ...diceHooks(), start: START }).then(() => { dealing = false; sheetFloor = 0; document.body.classList.remove("from-landing"); update(); offerTourNow(); });
+  introDeal(() => render(), { ...diceHooks(), start: START }).then(() => { dealing = false; document.body.classList.remove("from-landing"); update(); offerTourNow(); });
 } else {
   update();
 }

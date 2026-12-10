@@ -890,19 +890,16 @@ body.hand-over.in-practice:not(.has-summary) .coach { opacity: 1; visibility: vi
 }
 
 
-/* ---------------- Phones: bottom sheet ----------------
-   Your part of the game (the latest move, then your flowers / hand / label) sits in a white sheet pinned
-   to the bottom; opponents and the discards stay on the grey page above it. Wider screens never show it. */
+/* ---------------- Phones: your part of the game along the bottom ----------------
+   Your part of the game (#sheet: your flowers, called sets and hand) is pinned to the bottom of the screen;
+   css/phone-layout.css lays the rest out. Wider screens never show it. */
 .sheet { display: none; }
 @media (max-width: 600px) {
   :root { --tgap: 2px; --ggap: 8px; }
   .page { padding-bottom: calc(var(--sheet-h, 480px) + 16px); }
-  /* sheet open: the page stays put (see placeSheet) */
-  html.lock-scroll, html.lock-scroll body { overflow: hidden; overscroll-behavior: none; }
   .felt { background: none; padding: 12px 12px 0; }
   .felt-div { display: none; }
   .sheet {
-    --sheet-peek: calc(24px + 76px + env(safe-area-inset-bottom));
     display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 24px;
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
     min-height: min(497px, 60vh); box-sizing: border-box;
@@ -910,25 +907,12 @@ body.hand-over.in-practice:not(.has-summary) .coach { opacity: 1; visibility: vi
     border-radius: 24px 24px 0 0; background: #fff;
     box-shadow: 0 -8px 24px rgba(0, 0, 0, .10), 0 -2px 16px rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .02);
   }
-  .sheet-div { order: 1; margin: 0; border: 0; height: 1px; background: var(--hair); }
   .sheet > .bar { order: 0; height: auto; min-height: 0; gap: 24px; padding: 0; border-radius: 0; background: none; }
   /* just an instruction (no tile, no button): it fills the space above your tiles and sits centred in it */
   .sheet > .bar.solo { flex: 1; justify-content: center; }
   .sheet > .me { order: 2; margin: 0; }
   .sheet > .me-plate { order: -1; margin: 0; align-self: center; }
-  /* grabber: tap or drag down to tuck the sheet away, leaving just the grabber above the buttons */
   .sheet { transition: transform .35s var(--ease); touch-action: none; }
-  .sheet-grab { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 96px; height: 24px; padding: 0; border: 0; background: none; cursor: grab; }
-  .sheet-grab::before { content: ""; display: block; width: 36px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: #d0d0d0; }
-  .sheet.collapsed { transform: translateY(calc(100% - var(--sheet-peek))); }
-  /* Collapsed: the grabber, the compass and a peek of your row of tiles stay in view (your tiles move up to
-     sit right under the compass; the white box and your called sets are hidden). The peek height is measured
-     in placeSheet. Tapping anywhere on the collapsed sheet opens it again. */
-  .sheet.collapsed > .bar, .sheet.collapsed > .sheet-div { visibility: hidden; transition: visibility 0s .35s; }
-  .sheet.collapsed > .me-plate { order: -2; }
-  .sheet.collapsed > .me { order: -1; margin-top: 0; pointer-events: none; }
-  .sheet.collapsed .me .exposed { display: none; }
-  .sheet.collapsed { cursor: pointer; }
   .sheet .act-left { gap: 16px; }
   .sheet .bar .say { font-size: 16px; line-height: 20px; white-space: normal; }
   .sheet .bar .say .say-more { display: block; }
@@ -955,12 +939,8 @@ body.hand-over.in-practice:not(.has-summary) .coach { opacity: 1; visibility: vi
   .seat-top { gap: 14px; }
   .seat-left .who, .seat-right .who { gap: 2px; }  /* same circle-to-name gap as the player opposite */
   .seat-top .who { flex-direction: column; gap: 2px; }
-  /* collapsed: the grabber plus your wind and "You" label stay visible (36 + 32 + 16) */
-  .sheet { --sheet-peek: calc(84px + env(safe-area-inset-bottom)); min-height: min(452px, 58vh); justify-content: space-between;
+  .sheet { min-height: min(452px, 58vh); justify-content: space-between;
     padding: 36px 24px calc(24px + env(safe-area-inset-bottom)); }
-  /* a thin divider between the white box's buttons and your tiles, sitting just above your tiles */
-  /* as wide as a full row of your tiles (they run 8px from the screen edges, past the sheet's 24px padding) */
-  .sheet-div { display: block; margin: auto -16px 0; }
   .sheet > .me { margin-top: 4px; }  /* your tiles sit 12px closer to the divider */
   /* Figma 2350:25132: the players' labels leave the seats and sit together in the sheet as a compass */
   .seat .who { display: none; }
@@ -970,16 +950,11 @@ body.hand-over.in-practice:not(.has-summary) .coach { opacity: 1; visibility: vi
   .compass .c-l { left: 0; top: 24px; } .compass .c-t { left: 28px; top: 0; }
   .compass .c-r { left: 56px; top: 24px; } .compass .c-b { left: 28px; top: 48px; }
   .compass .pname { font-size: 11px; line-height: 14px; }
-  /* collapsed: the grabber and the compass stay visible (36 + 102 + 12) */
-  .sheet { --sheet-peek: calc(150px + env(safe-area-inset-bottom)); }
-  /* first visit: no sheet at all until the deal slides it up (past its shadow too) */
-  .sheet.away, .sheet.away.collapsed { transform: translateY(calc(100% + 32px)); }
   .fab, .coach { bottom: calc(var(--sheet-h, 446px) + 17px); transition: bottom .35s var(--ease); }
   .fab { left: max(10px, env(safe-area-inset-left)); }
   .coach { right: max(10px, env(safe-area-inset-right)); }
   .bubble { right: max(10px, env(safe-area-inset-right)); bottom: calc(var(--sheet-h, 446px) + 17px + var(--bubble-lift)); transition: bottom .35s var(--ease); }
-  /* Sheet dragged down: the discards grow to fill the room it gave up (placeSheet works out the size, as big
-     as fits above the buttons) and shrink back when it comes up, in step with the sheet */
+  /* the discards' and the opponents' tile sizes ease into place when they change */
   .discards { transition: --dw .35s var(--ease); }
   .table { transition: --side-w .35s var(--ease), --top-w .35s var(--ease); }
   .seat-top, .seat-left, .seat-right { transition: margin .35s var(--ease); }
@@ -1057,7 +1032,7 @@ body.hand-over.in-practice:not(.has-summary) .coach { opacity: 1; visibility: vi
 .deal-layer .tile.flip-side { background: linear-gradient(to right, var(--tm-face-ivory-1) 0 8%, var(--tm-up-1) 8%, var(--tm-up-5) 52%, var(--tm-up-10) 100%); box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
 .deal-layer .tile.flip-side.rev { background: linear-gradient(to left, var(--tm-face-ivory-1) 0 8%, var(--tm-up-1) 8%, var(--tm-up-5) 52%, var(--tm-up-10) 100%); }
 body.dealing .fab, body.dealing .coach, body.dealing .bubble, body.dealing .who, body.dealing #bar > *,
-body.dealing .me-plate, body.dealing .sheet-grab, body.dealing .dcount, body.dealing .sheet-div {
+body.dealing .me-plate, body.dealing .dcount {
   opacity: 0; pointer-events: none; transition: opacity .25s ease;
 }
 /* (the start screen: "You" is hidden outright, not just see-through: it sits right over the middle of Start new game,
@@ -1066,18 +1041,17 @@ body.landing .me-plate { visibility: hidden; }
 /* the start screen's Coach tile has flown to her corner: the real one stays showing there through the deal */
 body.dealing.coach-here .coach { opacity: 1; transition: bottom .35s var(--ease); }
 /* after the deal: the buttons and labels fade back in, last */
-body.undealing :is(.fab, .coach, .who, #bar > *, .me-plate, .sheet-grab, .dcount, .sheet-div) { transition: opacity .4s ease; }
+body.undealing :is(.fab, .coach, .who, #bar > *, .me-plate, .dcount) { transition: opacity .4s ease; }
 body.dealing-hide #table .tile, body.dealing-hide #sheet .tile { visibility: hidden; }
 /* your tiles don't answer taps until the game starts (the deal, the dice) */
 body.dealing #hand, body.dealing #meExposed { pointer-events: none; }
-body.dealing-hide.table-ready #table .tile { visibility: visible; }  /* phones: opponents' tiles are in place before the sheet rises */
 /* the white box steps aside, and on desktop the line between the prompt and your tiles fades out with it */
 body.dealing .bar { background: transparent; box-shadow: none; transition: background .25s ease, box-shadow .25s ease; }
 body.undealing .bar { transition: box-shadow .4s ease; }
 /* first visit: "Start new game" sits under the face-down pile */
 /* the landing (Figma 2450:36099): warm background, the name in Instrument Serif, Start new game near the bottom */
 body.landing, html:has(body.landing) { background: #f4f2ec; }
-/* the landing: no bottom sheet from the very first paint (before ui.js marks it .away), so it never flashes up */
+/* the landing: your part of the game (phones) stays out of view from the very first paint, so it never flashes up */
 body.landing #sheet { visibility: hidden; transform: translateY(calc(100% + 32px)); transition: none; }
 html, body { transition: background-color .5s ease; }
 /* the words under the pile: the name, what the game is, and Start new game, in a column near the bottom */
@@ -1174,10 +1148,8 @@ body.dealing.landing .fab { opacity: 1; pointer-events: auto; }
 body.landing #newBtn { display: none; }
 /* (phones: in the bottom-left corner, as on computers: there's no sheet yet for it to sit on) */
 @media (max-width: 600px) { body.landing .fab { bottom: calc(16px + env(safe-area-inset-bottom)); } }
-/* Settings is on the start screen and in the game, so it stays through the deal rather than going and coming back
-   (phones: it waits in its corner while the sheet is away, then rides up with the sheet) */
+/* Settings is on the start screen and in the game, so it stays through the deal rather than going and coming back */
 body.dealing.from-landing .fab { opacity: 1; pointer-events: auto; }
-@media (max-width: 600px) { body.from-landing:has(#sheet.away) .fab { bottom: calc(16px + env(safe-area-inset-bottom)); } }
 /* (and Settings, without New game, which the dice screen already is) */
 body.dealing.dice-seated .fab { opacity: 1; pointer-events: auto; transition: opacity .4s ease; }
 /* New game only once a game has begun: the hand has started, or (with the dice) you have rolled them */
@@ -1341,11 +1313,6 @@ body.dealing:not(.dice-rolled) #newBtn { display: none; }
   /* the coach's card uses the full height of the screen, just left of the Coach */
   .pane { top: calc(10px + env(safe-area-inset-top)); bottom: calc(10px + env(safe-area-inset-bottom)); right: calc(var(--edge-r) + 72px); max-height: none; }
 }
-
-/* Phones: once the bottom sheet has slid fully away (the landing page, and the moment before a deal), hide it.
-   Otherwise iPhone Safari shows its white through the see-through toolbar at the bottom of the screen. It slides
-   away first, then hides; it shows again the moment it starts sliding back up. */
-.sheet.away { visibility: hidden; transition: transform .35s var(--ease), visibility 0s .35s; }
 
 /* The iPhone app (js/native-boot.js marks it .native). There's no Safari toolbar to tuck away, so the phone-sideways
    page is exactly the screen's height (no extra pixel to swipe); the notch and home bar are already kept clear by
