@@ -1334,14 +1334,6 @@ html body .pane-body h3 { font-family: "Instrument Serif", Georgia, serif; font-
 @media (max-width: 600px) { html body .pane-body h3 { font-size: 28px; line-height: 30px; } }
 @media (max-height: 500px) { html body .pane-body h3 { font-size: 24px; line-height: 26px; } }   /* short windows: it shrinks too */
 
-/* Phones, the end of a hand: a scrim over the table, under the Coach, her bubble, the buttons (New game, Settings) and
-   the bottom sheet with Start new game, so she and her summary stand out. It fades in with the end of the hand and
-   out as the next one starts. */
-@media (max-width: 600px) {
-  body::after { content: ""; position: fixed; inset: 0; z-index: 19; background: rgba(28, 28, 26, .32); opacity: 0; visibility: hidden;
-    pointer-events: none; transition: opacity .4s ease, visibility 0s .4s; }   /* (the sheet is 20) */
-  body.hand-over::after { opacity: 1; visibility: visible; transition: opacity .4s ease; }
-}
 
 
 /* ("Learn to play", ?start=learn: js/learn.js) the walkthrough before the first game: its own screen on the page's
