@@ -185,17 +185,15 @@ function place() {
   // discards and the columns' foot, and follow it as the discards grow a row)
   if (atCorner && document.documentElement.classList.contains("pm-swap")) {
     const poolBot = pool.getBoundingClientRect().bottom - felt.getBoundingClientRect().top;
-    // (the words and the tile, counting the tile's thickness under its face: 144px plus about a third of its height)
-    // (the tile in play counts at its full size, the largest seen on this screen, never as it grows in or while there's
-    // none: otherwise the words would move up and down from one step to the next)
+    // (the words and, when there is one, the tile in play under them, centred together as one group; with no tile in
+    // play, just the words. The tile counts at its full size, thickness included, the largest seen on this screen,
+    // never as it grows in, so the group doesn't creep while the tile arrives)
     const it = document.querySelector("#bar .inplay .tile"), itH = it ? it.getBoundingClientRect().height : 0;
     if (pm.inplayKey !== innerWidth + "x" + innerHeight) { pm.inplayKey = innerWidth + "x" + innerHeight; pm.inplayH = 0; }
     pm.inplayH = Math.max(pm.inplayH || 0, itH);
-    // the words themselves sit in the middle of that space (the tile in play hangs below them), moved up only as far
-    // as needed for the tile to fit above the columns' foot
     const sayEl = document.querySelector("#bar .say"), sayH = sayEl ? sayEl.offsetHeight : 44;
-    const box = sayH + 16 + 84 + (pm.inplayH ? pm.inplayH * depth : 28);
-    const bt = Math.max(Math.round(poolBot + 8), Math.round(Math.min((poolBot + footAt) / 2 - sayH / 2, footAt - box)));
+    const box = sayH + (it ? 16 + (pm.inplayH ? pm.inplayH * (1 + depth) : 84 + 28) : 0);
+    const bt = Math.max(Math.round(poolBot + 8), Math.round((poolBot + footAt) / 2 - box / 2));
     if (pm.barTop !== bt) { pm.barTop = bt; document.documentElement.style.setProperty("--bar-top", bt + "px"); }
   }
   // the player across: their whole row (called sets, flowers, hidden tiles) always fits across the table, edge to
