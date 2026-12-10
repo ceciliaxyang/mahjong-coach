@@ -74,7 +74,7 @@
   "./js/coach-art.js": "./js/coach-art.js?v=9885a55e",
   "./js/coach.js": "./js/coach.js?v=413a9a59",
   "./js/confetti.js": "./js/confetti.js?v=0905928b",
-  "./js/deal-anim.js": "./js/deal-anim.js?v=3ba48408",
+  "./js/deal-anim.js": "./js/deal-anim.js?v=b94972bd",
   "./js/dice3d.js": "./js/dice3d.js?v=a5b1b94d",
   "./js/engine.js": "./js/engine.js?v=95c7b3f7",
   "./js/game.js": "./js/game.js?v=507af7cc",
@@ -90,7 +90,7 @@
   "./js/swipe.js": "./js/swipe.js?v=d782fe84",
   "./js/tile-look3d.js": "./js/tile-look3d.js?v=17f35be2",
   "./js/tiles.js": "./js/tiles.js?v=8b4f364b",
-  "./js/tiles3d.js": "./js/tiles3d.js?v=9dee2057",
+  "./js/tiles3d.js": "./js/tiles3d.js?v=6e68643a",
   "./js/ui.js": "./js/ui.js?v=b0615d47",
   "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
   "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
@@ -109,7 +109,7 @@
 <script>
   if (new URLSearchParams(location.search).has("3d")) {
     document.documentElement.classList.add("t3");
-    import("./js/tiles3d.js?v=9dee2057");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
+    import("./js/tiles3d.js?v=6e68643a");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
     setTimeout(function () { if (!document.documentElement.classList.contains("t3ok")) document.documentElement.classList.remove("t3"); }, 8000);
   }
 </script>

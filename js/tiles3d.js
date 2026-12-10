@@ -150,12 +150,19 @@ async function start() {
     const w = el.offsetWidth, h = el.offsetHeight;
     return { cx: r.left + r.width / 2 - m.e, cy: r.top + r.height / 2 - m.f, w, h };
   }
+  // a loose tile: placed by a transform (translate, turn, scale), and squeezed or tipped while the page turns it over
+  // flat; its height (unsqueezed) gives its size and the turn its angle, so the solid one keeps its shape throughout
+  function loose(el) {
+    const r = el.getBoundingClientRect(), t = getComputedStyle(el).transform;
+    const m = new DOMMatrix(t === "none" ? undefined : t), sc = Math.hypot(m.c, m.d) || 1;
+    return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: el.offsetWidth * sc, h: el.offsetHeight * sc, rot: Math.atan2(-m.c, m.d) * 180 / Math.PI };
+  }
   // a pose: where a tile is, which way it's turned, and its size (so it fills the page's tile exactly)
   const pose = () => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(1, 1, 1) });
-  function poseOf(el, b, out) {
-    const sideways = !!el.closest(".seat-left, .seat-right"), down = el.classList.contains("back") || el.classList.contains("face-down");
+  function poseOf(el, b, out, down) {
+    const sideways = !!el.closest(".seat-left, .seat-right");
     const narrow = sideways ? b.h : b.w, thick = narrow * DEPTH / K / (TT * Math.sin(TILT));
-    const tilt = parseFloat(getComputedStyle(el).rotate) || 0;   // (a discard lies a little crooked)
+    const tilt = b.rot ?? (parseFloat(getComputedStyle(el).rotate) || 0);   // (a discard lies a little crooked; a loose tile, at any angle)
     if (sideways) { out.q.setFromAxisAngle(UP, el.closest(".seat-left") ? -Math.PI / 2 : Math.PI / 2); out.s.set(b.h / K / (TW * Math.cos(TILT)), thick, b.w / K / TL); }
     else { out.q.setFromAxisAngle(UP, -tilt * Math.PI / 180); out.s.set(b.w / K / TW, thick, b.h / K / (TL * Math.cos(TILT))); }
     if (down) out.q.multiply(FLIP);
@@ -169,10 +176,13 @@ async function start() {
   function fly(o, from, dist, flip) {
     if (REDUCED) return;
     const d = Math.max(dist, flip ? 40 : 0);
+    // (turning over, it rises at least far enough to clear the table with its long edge)
+    const room = flip ? from.s.x * TW * 0.75 : 0;
     o.fly = { from: { p: from.p.clone(), q: from.q.clone(), s: from.s.clone() }, t: 0,
       dur: Math.min(640, 300 + d * 0.5) * (0.92 + Math.random() * 0.16),
       // (a short move, like a tile making room in your hand, barely leaves the table: it slides)
       lift: (d < 90 ? d / K * 0.08 : Math.min(1.1, 0.12 + d / K * 0.22)) * (0.85 + Math.random() * 0.3),
+      ...(flip && { lift: Math.max(room, (d < 90 ? d / K * 0.08 : Math.min(1.1, 0.12 + d / K * 0.22))) }),
       spin: (6 + Math.random() * 8) * (Math.random() < .5 ? -1 : 1) * Math.PI / 180 };
   }
   const SETTLE = 170;   // ms of bouncing after touching down
@@ -199,10 +209,7 @@ async function start() {
     if (gone) return;
     requestAnimationFrame(frame);
     const ms = lastT ? Math.min(100, now - lastT) : 16; lastT = now;
-    const on = !document.body.classList.contains("landing");
-    root.classList.toggle("t3", on);
-    canvas.style.visibility = badges.style.visibility = on ? "" : "hidden";
-    if (!on) { objs.clear(); gone3 = []; return; }
+    root.classList.add("t3");
     const moved = layout();
     clips.clear();
 
@@ -214,15 +221,16 @@ async function start() {
       if (b.w < 2 || b.cy + b.h / 2 < 0 || b.cy - b.h / 2 > H) continue;
       const c = clipOf(el);
       if (c && (b.cx < c.left || b.cx > c.right || b.cy < c.top || b.cy > c.bottom)) continue;
-      const down = el.classList.contains("back") || el.classList.contains("face-down");
-      const k = el.dataset.k === undefined ? -1 : +el.dataset.k;
       let o = objs.get(el);
-      const follow = !!el.closest(".deal-layer");   // (the deal's own flight: followed as it is)
-      const to = poseOf(el, follow ? (() => { const r = el.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height }; })() : b, pose());
+      // (edge-on, halfway through the page's flat turn-over, a loose tile is still the way up it was: the solid one turns)
+      const down = el.classList.contains("flip-side") && o ? o.down : el.classList.contains("back") || el.classList.contains("face-down");
+      const k = el.dataset.k === undefined ? -1 : +el.dataset.k;
+      const follow = !!el.closest(".deal-layer");   // (loose tiles: the start screen's pile and the deal, followed as they move)
+      const to = poseOf(el, follow ? loose(el) : b, pose(), down);
       if (!o) { o = { el, k, down, to, cur: pose(), fly: null, mine: !!el.closest(MINE), follow }; fresh.push(o); }
       else {
         // (the same tile moving on the page, as a column scrolls or the hand spreads, is simply followed; turned over, it turns)
-        if (!follow && o.down !== down) fly(o, o.cur, px(o.cur, to), true);
+        if (o.down !== down) fly(o, o.cur, px(o.cur, to), true);
         o.to = to; o.down = down; o.k = k;
       }
       els.push(o);

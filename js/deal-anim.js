@@ -80,8 +80,9 @@ async function flip(g, html, back, delay = 0) {
   ], { duration: 260, fill: "forwards" }).finished;
 }
 
-function makeGhost(layer, p, html, back) {
+function makeGhost(layer, p, html, back, k) {
   const el = document.createElement("span");
+  if (k !== undefined) el.dataset.k = k;   // (its kind, for the 3D tiles: js/tiles3d.js)
   el.className = back ? "tile back" : "tile";
   el.innerHTML = back ? "" : html;
   layer.appendChild(el);
@@ -551,7 +552,7 @@ async function dealFromPile(layer, ghosts, pile, startNew, hooks) {
       : Promise.resolve()).then(() => g.el.remove())),
   ]);
   const mine = new Set([...document.querySelectorAll("#hand .tile, #meExposed .tile")]);
-  await Promise.all(targets.map((t, i) => (mine.has(t) && !t.classList.contains("back") ? flip(ghosts[i], t.innerHTML, false, i % 14 * 25) : null)));
+  await Promise.all(targets.map((t, i) => (mine.has(t) && !t.classList.contains("back") ? (ghosts[i].el.dataset.k = t.dataset.k, flip(ghosts[i], t.innerHTML, false, i % 14 * 25)) : null)));
   body.classList.remove("dealing-hide", "table-ready");
   layer.remove(); mineLayer.remove();
   // (stand-ins for your old hand fly in the other layer, which stays up until the dice are done: they go now too,
@@ -583,7 +584,7 @@ export async function dealAnimation(startNew, hooks = {}) {
   const ghosts = visibleTiles().map((t) => {
     const back = t.classList.contains("back") || t.classList.contains("face-down");
     const mine = !!sheet?.contains(t);
-    return { g: makeGhost(mine ? top : layer, place(t), t.innerHTML, back), back, mine };
+    return { g: makeGhost(mine ? top : layer, place(t), t.innerHTML, back, t.dataset.k), back, mine };
   });
   body.classList.add("dealing-hide");
   await wait(280);
@@ -758,7 +759,7 @@ export async function introDeal(startNew, hooks = {}) {
   }
   // the tiles start face up, like a set just tipped out of its box (a fair random mix of the 136 playable tiles)
   const kinds = shuffle(Array.from({ length: 136 }, (_, i) => i >> 2));
-  const ghosts = pile.slots.map((p, i) => makeGhost(layer, { x: p.x, y: p.y, w: pile.w, rot: p.rot }, faceSvg(kinds[i]), false));
+  const ghosts = pile.slots.map((p, i) => makeGhost(layer, { x: p.x, y: p.y, w: pile.w, rot: p.rot }, faceSvg(kinds[i]), false, kinds[i]));
   ghosts.forEach((g, i) => g.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: i * 6, fill: "backwards" }));
   // the Coach tile in the bottom right corner, where she lives during the game (on phones, above the name)
   const coach = document.createElement("div");
