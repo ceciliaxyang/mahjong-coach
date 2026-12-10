@@ -120,8 +120,15 @@ async function start() {
   tex.needsUpdate = true;
   await renderer.compileAsync(scene, camera);
 
-  /* ── each frame: where the page has put every tile ── */
-  const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), clips = new Map();
+  /* ── each frame: where the page has put every tile, and how each solid tile gets there ──
+     The page's own little tricks for movement (a tile slid up the screen to look lifted, squeezed thin to look turned)
+     are left out: each element's resting place is read instead (rest), and the solid tile makes the move for real.
+     A tile that's new on the page comes from the one that just left it: the same kind (your discard, from the white
+     box to the pile), or else a face-down tile that left (another player's throw or call, turned over on the way),
+     or else the wall (a tile drawn). It rises off the table in an arc that's higher the further it goes, turns a
+     little in the air, turns over if it lands the other way up, and lands with a small bounce. Its shadow moves with it. */
+  const M = new THREE.Matrix4(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), clips = new Map();
+  const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function clipOf(el) {   // the box a tile's cut off at (a scrolling column), if any
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
       if (clips.has(p)) return clips.get(p);
@@ -131,40 +138,136 @@ async function start() {
     return null;
   }
   const seen = (el) => !el.checkVisibility || el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-  let last = "", badgeKey = "";
-  function frame() {
+  // a discard the page holds back while its own (flat) throw plays: it's there for the solid tile
+  const held = (el) => el.style.visibility === "hidden" && !!el.closest("#discards");
+  // where an element rests: without the moves the page plays on it by script (a throw's arc, the hand's turn-over),
+  // but with its own state (a tile you've lifted stays lifted)
+  function rest(el) {
+    const r = el.getBoundingClientRect();
+    const scripted = el.getAnimations().some((a) => a.playState === "running" && !(a instanceof CSSTransition) && !(a instanceof CSSAnimation));
+    if (!scripted) return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height };
+    const m = new DOMMatrix(getComputedStyle(el).transform === "none" ? undefined : getComputedStyle(el).transform);
+    const w = el.offsetWidth, h = el.offsetHeight;
+    return { cx: r.left + r.width / 2 - m.e, cy: r.top + r.height / 2 - m.f, w, h };
+  }
+  // a pose: where a tile is, which way it's turned, and its size (so it fills the page's tile exactly)
+  const pose = () => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(1, 1, 1) });
+  function poseOf(el, b, out) {
+    const sideways = !!el.closest(".seat-left, .seat-right"), down = el.classList.contains("back") || el.classList.contains("face-down");
+    const narrow = sideways ? b.h : b.w, thick = narrow * DEPTH / K / (TT * Math.sin(TILT));
+    const tilt = parseFloat(getComputedStyle(el).rotate) || 0;   // (a discard lies a little crooked)
+    if (sideways) { out.q.setFromAxisAngle(UP, el.closest(".seat-left") ? -Math.PI / 2 : Math.PI / 2); out.s.set(b.h / K / (TW * Math.cos(TILT)), thick, b.w / K / TL); }
+    else { out.q.setFromAxisAngle(UP, -tilt * Math.PI / 180); out.s.set(b.w / K / TW, thick, b.h / K / (TL * Math.cos(TILT))); }
+    if (down) out.q.multiply(FLIP);
+    at(b.cx, b.cy, TT * thick, out.p); out.p.y -= TT * thick / 2;
+    return out;
+  }
+  const px = (a, b) => Math.hypot(a.p.x - b.p.x, (a.p.z - b.p.z) * Math.cos(TILT)) * K;   // how far apart, in px on the screen
+
+  let objs = new Map(), gone3 = [], badgeKey = "", still = 0;
+  // a move from where the tile is now to its place (re-aimed every frame, as the page's place can still move)
+  function fly(o, from, dist, flip) {
+    if (REDUCED) return;
+    const d = Math.max(dist, flip ? 40 : 0);
+    o.fly = { from: { p: from.p.clone(), q: from.q.clone(), s: from.s.clone() }, t: 0,
+      dur: Math.min(640, 300 + d * 0.5) * (0.92 + Math.random() * 0.16),
+      // (a short move, like a tile making room in your hand, barely leaves the table: it slides)
+      lift: (d < 90 ? d / K * 0.08 : Math.min(1.1, 0.12 + d / K * 0.22)) * (0.85 + Math.random() * 0.3),
+      spin: (6 + Math.random() * 8) * (Math.random() < .5 ? -1 : 1) * Math.PI / 180 };
+  }
+  const SETTLE = 170;   // ms of bouncing after touching down
+  function step(o, ms) {
+    const f = o.fly, cur = o.cur;
+    if (!f) { cur.p.copy(o.to.p); cur.q.copy(o.to.q); cur.s.copy(o.to.s); return false; }
+    f.t += ms;
+    const u = Math.min(1, f.t / f.dur), e = 1 - Math.pow(1 - u, 2.2), h = 4 * u * (1 - u);
+    cur.p.lerpVectors(f.from.p, o.to.p, e); cur.s.lerpVectors(f.from.s, o.to.s, e);
+    // turning: the shortest way from how it was to how it lands, plus a little turn in the air that unwinds
+    Q1.copy(f.from.q); if (Q1.dot(o.to.q) < 0) Q1.set(-Q1.x, -Q1.y, -Q1.z, -Q1.w);
+    cur.q.slerpQuaternions(Q1, o.to.q, e).premultiply(Q2.setFromAxisAngle(UP, f.spin * Math.sin(Math.PI * u) * (1 - .3 * u)));
+    cur.p.y += f.lift * h;
+    if (u >= 1) {   // touched down: a small bounce, dying away
+      const b = (f.t - f.dur) / SETTLE;
+      if (b >= 1) { o.fly = null; cur.p.copy(o.to.p); cur.q.copy(o.to.q); return false; }
+      cur.p.y += f.lift * 0.07 * Math.abs(Math.sin(b * Math.PI * 2)) * (1 - b);
+    }
+    return true;
+  }
+
+  let lastT = 0, last = "";
+  function frame(now) {
     if (gone) return;
     requestAnimationFrame(frame);
+    const ms = lastT ? Math.min(100, now - lastT) : 16; lastT = now;
     const on = !document.body.classList.contains("landing");
     root.classList.toggle("t3", on);
     canvas.style.visibility = badges.style.visibility = on ? "" : "hidden";
-    if (!on) return;
+    if (!on) { objs.clear(); gone3 = []; return; }
     const moved = layout();
     clips.clear();
-    const n = [0, 0], key = [];
+
+    // every tile on the page now, and where it rests
+    const els = [], fresh = [];
     for (const el of $$(TILES)) {
-      if (el.closest(SKIP) || !seen(el)) continue;
-      const r = el.getBoundingClientRect();
-      if (r.width < 2 || r.bottom < 0 || r.top > H) continue;
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2, c = clipOf(el);
-      if (c && (cx < c.left || cx > c.right || cy < c.top || cy > c.bottom)) continue;
-      const mine = !!el.closest(MINE), s = sets[+mine], i = n[+mine]++;
+      if (el.closest(SKIP) || !(seen(el) || held(el))) continue;
+      const b = rest(el);
+      if (b.w < 2 || b.cy + b.h / 2 < 0 || b.cy - b.h / 2 > H) continue;
+      const c = clipOf(el);
+      if (c && (b.cx < c.left || b.cx > c.right || b.cy < c.top || b.cy > c.bottom)) continue;
+      const down = el.classList.contains("back") || el.classList.contains("face-down");
+      const k = el.dataset.k === undefined ? -1 : +el.dataset.k;
+      let o = objs.get(el);
+      const follow = !!el.closest(".deal-layer");   // (the deal's own flight: followed as it is)
+      const to = poseOf(el, follow ? (() => { const r = el.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height }; })() : b, pose());
+      if (!o) { o = { el, k, down, to, cur: pose(), fly: null, mine: !!el.closest(MINE), follow }; fresh.push(o); }
+      else {
+        // (the same tile moving on the page, as a column scrolls or the hand spreads, is simply followed; turned over, it turns)
+        if (!follow && o.down !== down) fly(o, o.cur, px(o.cur, to), true);
+        o.to = to; o.down = down; o.k = k;
+      }
+      els.push(o);
+    }
+    // the ones that just left: each new tile takes over the nearest of them (the same kind first, then a face-down one)
+    const live = new Set(els.map((o) => o.el));
+    for (const [el, o] of objs) if (!live.has(el)) gone3.push({ ...o, left: now });
+    gone3 = gone3.filter((g) => now - g.left < 900);
+    const take = (o, ok) => {
+      let best = null, bd = Infinity;
+      for (const g of gone3) { if (!ok(g)) continue; const d = px(g.cur, o.to); if (d < bd) { bd = d; best = g; } }
+      if (best) gone3.splice(gone3.indexOf(best), 1);
+      return best && { g: best, d: bd };
+    };
+    const wall = els.find((o) => o.el.closest(".wall"));
+    for (const pass of [0, 1, 2]) {
+      for (const o of fresh) {
+        if (o.done) continue;
+        const m = pass === 0 ? take(o, (g) => g.k === o.k && g.down === o.down)
+          : pass === 1 ? take(o, (g) => g.k === o.k || g.k === -1 || o.k === -1) : null;
+        if (pass < 2 && !m) continue;
+        o.done = true;
+        if (m) { o.cur = m.g.cur; if (m.g.fly) { o.fly = m.g.fly; } if (m.d > 6 || m.g.down !== o.down) fly(o, m.g.cur, m.d, m.g.down !== o.down); o.mine = o.mine || m.g.mine; o.from = m.g.mine; }
+        else if (!o.follow && wall && wall !== o && objs.size) fly(o, wall.to, px(wall.to, o.to), wall.down !== o.down);   // (drawn from the wall)
+      }
+    }
+    objs = new Map(els.map((o) => [o.el, o]));
+    window.tiles3d = { flying: () => els.filter((o) => o.fly).map((o) => ({ k: o.k, h: +(o.cur.p.y - o.to.p.y).toFixed(3), left: Math.round(px(o.cur, o.to)), turned: o.down })) };   // (for checking)
+
+    // draw: your tiles (and any tile on its way from or to you) over the others'
+    const n = [0, 0], key = [];
+    let busy = false;
+    for (const o of els) {
+      busy = step(o, ms) || busy;
+      const layer = o.mine || (o.fly && o.from) ? 1 : 0, s = sets[layer], i = n[layer]++;
       if (i >= MAX) continue;
-      const sideways = !!el.closest(".seat-left, .seat-right"), down = el.classList.contains("back") || el.classList.contains("face-down");
-      const narrow = sideways ? r.height : r.width, thick = narrow * DEPTH / K / (TT * Math.sin(TILT));
-      if (sideways) { Q.setFromAxisAngle(UP, el.closest(".seat-left") ? -Math.PI / 2 : Math.PI / 2); S.set(r.height / K / (TW * Math.cos(TILT)), thick, r.width / K / TL); }
-      else { Q.identity(); S.set(r.width / K / TW, thick, r.height / K / (TL * Math.cos(TILT))); }
-      if (down) Q.multiply(FLIP);
-      at(cx, cy, TT * thick, P); P.y -= TT * thick / 2;
-      s.bodies.setMatrixAt(i, M.compose(P, Q, S));
-      const k = +el.dataset.k || 0;
+      s.bodies.setMatrixAt(i, M.compose(o.cur.p, o.cur.q, o.cur.s));
+      const k = Math.max(0, o.k);
       s.cells.setXY(i, k % COLS, ROWS - 1 - Math.floor(k / COLS));
-      key.push(`${+mine}${k}${down ? "d" : ""}${sideways ? "s" : ""}:${r.left.toFixed(1)},${r.top.toFixed(1)},${r.width.toFixed(1)},${r.height.toFixed(1)}`);
+      if (!busy) key.push(`${layer}${k}${o.down ? "d" : ""}:${o.cur.p.x.toFixed(3)},${o.cur.p.z.toFixed(3)},${o.cur.s.x.toFixed(3)},${o.cur.q.y.toFixed(3)}`);
     }
     placeBadges();
-    const now = key.join("|");
-    if (now === last && !moved) return;
-    last = now;
+    const sig = busy ? "" : key.join("|");
+    if (!busy && sig === last && !moved) return;
+    last = sig;
     sets.forEach((s, j) => { s.bodies.count = s.faces.count = Math.min(n[j], MAX); s.bodies.instanceMatrix.needsUpdate = true; s.cells.needsUpdate = true; });
     renderer.clear();
     sets[0].show(true); sets[1].show(false); renderer.render(scene, camera);
@@ -183,7 +286,7 @@ async function start() {
       return c;
     }));
   }
-  frame();
+  requestAnimationFrame(frame);
 }
 
 const style = document.createElement("style");
