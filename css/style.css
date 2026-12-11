@@ -1544,3 +1544,7 @@ body.in-practice { background: linear-gradient(#d8241e, rgba(222, 60, 52, .55) 3
 @keyframes practice-in { from { opacity: 0; } }
 @keyframes practice-dot { from { opacity: .45; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .practice-tag, .practice-tag > span::before { animation: none; } }
+
+/* the Coach's speech bubbles are hidden for now (2026-12-10), on every screen; Settings → Developer → Speech bubbles
+   (or ?bubbles) brings them back (js/ui.js). She still has her tips when you tap her. */
+html:not(.bubbles-on) #bubble { display: none !important; }

@@ -9,7 +9,7 @@
   // and before every stylesheet and the game.
   (function () {
     var mq = matchMedia("(max-width: 600px)"), picked = mq.matches;
-    if (picked) document.write('<script src="js/phone-layout.js?v=a16e84b9"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=22f82d9c">');
+    if (picked) document.write('<script src="js/phone-layout.js?v=a16e84b9"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=46cccb3b">');
     // (the layout is picked as the page loads, so crossing 600px reloads it: once the window has stopped changing
     // size, so dragging a window's edge back and forth reloads it once, at the end, not partway through and again
     // later. Never twice within a few seconds either, in case a browser reports the width late and it would go round
@@ -91,7 +91,7 @@
   "./js/tile-look3d.js": "./js/tile-look3d.js?v=17f35be2",
   "./js/tiles.js": "./js/tiles.js?v=8b4f364b",
   "./js/tiles3d.js": "./js/tiles3d.js?v=1f0e03ab",
-  "./js/ui.js": "./js/ui.js?v=64fc3595",
+  "./js/ui.js": "./js/ui.js?v=680ea140",
   "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
   "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
   "./js/lib/three.module.min.js": "./js/lib/three.module.min.js?v=282d1087"
@@ -116,7 +116,7 @@
     setTimeout(function () { if (!document.documentElement.classList.contains("t3ok")) document.documentElement.classList.remove("t3"); }, 8000);
   }
 </script>
-<link rel="stylesheet" href="css/style.css?v=b6b3c244">
+<link rel="stylesheet" href="css/style.css?v=2f3f3028">
 </head>
 <body>
 <script>
@@ -240,6 +240,7 @@
                   <button type="button" class="set-row set-toggle" id="devAdviceBtn" role="switch" aria-checked="false"><span class="set-text"><b>Coach has advice</b><small>Her advice pose, without a real note</small></span><span class="switch" aria-hidden="true"></span></button>
                   <button type="button" class="set-row" id="devAdviceReplayBtn"><span class="set-text"><b>Replay her advice move</b><small>Back to rest, then into advice again</small></span></button>
                   <label class="set-row set-range"><span class="set-text"><b>Coach grows with advice</b><small id="devGrowVal">1.6× her resting size</small></span><input type="range" id="devGrow" min="1" max="2.6" step="0.05" value="1.6"></label>
+                  <button type="button" class="set-row set-toggle" id="devBubblesBtn" role="switch" aria-checked="false"><span class="set-text"><b>Speech bubbles</b><small>Her tips beside the Coach tile (hidden for now)</small></span><span class="switch" aria-hidden="true"></span></button>
                   <button type="button" class="set-row" id="devBubbleBtn"><span class="set-text"><b>Show a coach bubble</b><small>A sample tip beside the Coach tile</small></span></button>
                 </div>
               </div>
@@ -266,6 +267,6 @@
     <div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div>
   </div>
 
-  <script type="module" src="js/ui.js?v=64fc3595"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
+  <script type="module" src="js/ui.js?v=680ea140"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
 </body>
 </html>

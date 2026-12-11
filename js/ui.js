@@ -1527,8 +1527,19 @@ $("devGrow").addEventListener("input", (e) => {
   setGrow(e.target.value, true);
   if (!dev.advice) { dev.advice = true; $("devAdviceBtn").setAttribute("aria-checked", "true"); renderCoach(); }   // show it grown
 });
+// the Coach's speech bubbles: hidden for now (2026-12-10), on every screen, to see how the game plays without
+// them. Settings → Developer → Speech bubbles (remembered on this device), or ?bubbles in the address, brings them back.
+const BUBBLES_KEY = "mahjong-coach:dev-bubbles";
+const setBubbles = (on, save) => {
+  document.documentElement.classList.toggle("bubbles-on", on);
+  $("devBubblesBtn").setAttribute("aria-checked", String(on));
+  if (save) try { localStorage.setItem(BUBBLES_KEY, on ? "1" : "0"); } catch {}
+};
+{ let b = null; try { b = localStorage.getItem(BUBBLES_KEY); } catch {} setBubbles(QS.has("bubbles") || b === "1", false); }
+$("devBubblesBtn").addEventListener("click", () => setBubbles(!document.documentElement.classList.contains("bubbles-on"), true));
 $("devBubbleBtn").addEventListener("click", () => {
   toggleSettings(false);
+  setBubbles(true, true);   // (a sample needs the bubbles on to be seen)
   showBubble({ id: "dev-sample", bubble: "Keep the 5 Bamboo: it fits two of your runs." });
 });
 // Learning: the walkthrough, over the table
