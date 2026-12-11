@@ -1118,6 +1118,8 @@ function renderCoach() {
   const u = unread();
   // opened while she had advice, she stays large until the sheet closes, then shrinks back
   c.classList.toggle("has-note", u > 0 || dev.advice || (pane.open && pane.held));
+  // (with the speech bubbles hidden, a red dot on her tile says she has a tip you haven't read: css/style.css)
+  c.classList.toggle("has-unread", u > 0);
   $("coach").setAttribute("aria-label", u ? `Coach: ${u} new note${u > 1 ? "s" : ""}` : "Open coach");
 }
 
