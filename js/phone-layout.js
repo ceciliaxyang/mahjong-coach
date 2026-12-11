@@ -10,6 +10,9 @@ document.documentElement.classList.add("pm", "pm2");
 // start screen, the deal) still sees a phone.
 // What this file works out (where the compass goes, how far your tiles are tucked, ...), kept between runs of place()
 const pm = {};
+// (a style value set only when it changes: setting one, even to what it already was, makes the browser lay the
+// whole page out again at the next measurement, and this runs many times a second)
+const setVar = (el, name, v) => { if (el.style.getPropertyValue(name) !== v) el.style.setProperty(name, v); };
 function place() {
   const sheet = document.getElementById("sheet"), plate = document.getElementById("mePlate"), me = document.getElementById("me"),
     felt = document.querySelector(".felt"), bar = document.getElementById("bar");
@@ -21,11 +24,11 @@ function place() {
   // at the bottom lined up with those edges too
   const colL = document.querySelector(".seat-left .tile"), colR = document.querySelector(".seat-right .tile");
   const edgeL = colL ? Math.round(colL.getBoundingClientRect().left) : 14, edgeR = colR ? Math.round(innerWidth - colR.getBoundingClientRect().right) : 14;
-  document.documentElement.style.setProperty("--pm-edge-l", edgeL + "px");
-  document.documentElement.style.setProperty("--pm-edge-r", edgeR + "px");
+  setVar(document.documentElement, "--pm-edge-l", edgeL + "px");
+  setVar(document.documentElement, "--pm-edge-r", edgeR + "px");
   const most = Math.max(2, document.querySelectorAll("#hand .tile").length);
   const w = Math.min(44, Math.floor(((innerWidth - edgeL - edgeR - (most - 1) * 2) / most) * 10) / 10);
-  document.documentElement.style.setProperty("--hand-w", w + "px");
+  setVar(document.documentElement, "--hand-w", w + "px");
   // The compass's spot: the group (compass 102 + 29 + two lines 44 + 16 + tile in play 84 = 275) centred on the side
   // columns, or a little lower if that leaves no room for one row of full-size discards above it (24px tiles, 46 tall,
   // + 12). Worked out once per screen size, so called sets lengthening a column never move it.
@@ -165,18 +168,29 @@ function place() {
     pool.style.transition = "none";
     // (as big as the opponents' tiles where there's room, never smaller than 20px)
     const oppW = Math.round(document.querySelector(".seat-top .backs .tile")?.getBoundingClientRect().width || 24);
-    for (let dw = Math.max(24, oppW); dw >= 20; dw--) {
+    // (the largest size that fits, from 20px up to that; tried from the size that fitted last time, which usually
+    // still does, rather than from the top: each try lays the page out again)
+    const hi = Math.max(24, oppW);
+    let tried = 0;
+    const fits = (dw) => {
+      tried = dw;
       pool.style.setProperty("--dw", dw + "px");
       if (atCorner) {
         const top = fitFoot - pool.offsetHeight;
         document.documentElement.style.setProperty("--disc-top", top + "px");
-        if (top >= pm.barTop + 144 + 8) break;
-      } else if (pool.getBoundingClientRect().bottom <= limit) break;
-    }
+        return top >= pm.barTop + 144 + 8;
+      }
+      return pool.getBoundingClientRect().bottom <= limit;
+    };
+    let dw = Math.min(hi, Math.max(20, pm.fitDw || hi));
+    if (fits(dw)) { while (dw < hi && fits(dw + 1)) dw++; }
+    else { while (dw > 20 && !fits(dw - 1)) dw--; if (dw > 20) dw--; }
+    if (tried !== dw) fits(dw);
+    pm.fitDw = dw;
     // (the discards and your called sets trade sizes, so your called sets get the size the
     // discards would have had, and the discards get your called sets' 20px)
     if (document.documentElement.classList.contains("pm-swap")) {
-      document.documentElement.style.setProperty("--pm-swap-w", pool.style.getPropertyValue("--dw"));
+      setVar(document.documentElement, "--pm-swap-w", pool.style.getPropertyValue("--dw"));
       pool.style.setProperty("--dw", "20px");
       if (atCorner) document.documentElement.style.setProperty("--disc-top", fitFoot - pool.offsetHeight + "px");
     }
@@ -214,7 +228,7 @@ function place() {
       }
     }
   }
-  document.documentElement.style.setProperty("--sheet-h", sheet.offsetHeight + "px");
+  setVar(document.documentElement, "--sheet-h", sheet.offsetHeight + "px");
   // before the dice say who is East, the compass waits out of sight (a class here, not :has(), which Safari
   // doesn't always recheck when the compass is redrawn)
   document.documentElement.classList.toggle("pm-held", !!document.querySelector("#mePlate .pname.held"));

@@ -132,12 +132,14 @@ async function start() {
   const M = new THREE.Matrix4(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), clips = new Map();
   const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function clipOf(el) {   // the box a tile's cut off at (a scrolling column), if any
-    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-      if (clips.has(p)) return clips.get(p);
-      const o = getComputedStyle(p).overflow;
-      if (o !== "visible") { const r = p.getBoundingClientRect(); clips.set(p, r); return r; }
-    }
-    return null;
+    // (remembered for every box on the way up, not only the ones that cut: otherwise each tile looked up every box
+    // above it again, every frame)
+    const p = el.parentElement;
+    if (!p || p === document.body) return null;
+    if (clips.has(p)) return clips.get(p);
+    const r = getComputedStyle(p).overflow !== "visible" ? p.getBoundingClientRect() : clipOf(p);
+    clips.set(p, r);
+    return r;
   }
   const seen = (el) => !el.checkVisibility || el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   // a discard the page holds back while its own (flat) throw plays: it's there for the solid tile
@@ -237,8 +239,9 @@ async function start() {
       if (el.closest(SKIP) || !(shown || (keep && root.classList.contains("pm-can-slide")))) continue;
       const b = rest(el);
       if (b.w < 2 || (!keep && (b.cy + b.h / 2 < 0 || b.cy - b.h / 2 > H))) continue;
-      const c = clipOf(el);
-      if (c && (b.cx < c.left || b.cx > c.right || b.cy < c.top || b.cy > c.bottom)) continue;
+      // (a tile cut off by its box, as a side player's column scrolls or is cut shorter, is kept track of but not drawn:
+      // when more of the column shows it simply appears, instead of flying in from the wall as if just drawn)
+      const c = clipOf(el), cut = !!c && (b.cx < c.left || b.cx > c.right || b.cy < c.top || b.cy > c.bottom);
       let o = objs.get(el);
       // (edge-on, halfway through the page's flat turn-over, a loose tile is still the way up it was: the solid one turns)
       const down = el.classList.contains("flip-side") && o ? o.down : el.classList.contains("back") || el.classList.contains("face-down");
@@ -249,14 +252,17 @@ async function start() {
       // tile goes to the box (its place in your hand stays open, to tap and put it back), and comes back down if you do
       const away = el.matches("#hand .tile:is(.sel, .picked)");
       const region = regionOf(el);
-      if (!o) { o = { el, k, down, to, cur: pose(), fly: null, mine: !!el.closest(MINE), follow, away, region }; fresh.push(o); }
+      if (!o) {
+        o = { el, k, down, to, cur: pose(), fly: null, mine: !!el.closest(MINE), follow, away, region };
+        if (!cut) fresh.push(o);
+      }
       else {
         // (the same tile moving on the page, as a column scrolls or the hand spreads, is simply followed; turned over, it turns)
         if (o.down !== down) fly(o, o.cur, px(o.cur, to), true);
         if (o.away && !away) { o.done = false; o.back = true; fresh.push(o); }
         o.to = to; o.down = down; o.k = k; o.away = away; o.region = region;
       }
-      o.hidden = !shown;
+      o.hidden = !shown || cut;
       els.push(o);
     }
     // the ones that just left: each new tile takes over the nearest of them (the same kind first, then a face-down one)
@@ -376,9 +382,15 @@ async function start() {
     root.classList.add("t3ok");
   }
   // the discards' count badges sat on the page's tiles: copies of them ride on top of the solid ones
+  // (a copy is kept while there's a badge showing the same number at the same size, and only moved as the pile
+  // moves: the page draws the pile afresh often, and dressing a copy reads and sets every one of its styles, too slow
+  // to do for them all each time)
+  let copies = new Map();   // "number@size" → the copies wearing it
   function placeBadges() {
     // (one the page holds back until its tile lands is left out; its number changing redraws it)
-    const els = $$(".dcount").filter((b) => b.closest(".table, #sheet") && b.style.visibility !== "hidden" && seen(b.parentElement) && b.textContent.trim()), key = els.map((b) => { const r = b.getBoundingClientRect(); return `${b.innerHTML}@${r.left.toFixed(1)},${r.top.toFixed(1)}`; }).join("|");
+    const els = $$(".dcount").filter((b) => b.closest(".table, #sheet") && b.style.visibility !== "hidden" && seen(b.parentElement) && b.textContent.trim());
+    const rects = els.map((b) => b.getBoundingClientRect());
+    const key = els.map((b, i) => `${b.innerHTML}@${rects[i].left.toFixed(1)},${rects[i].top.toFixed(1)}`).join("|");
     if (key === badgeKey) return;
     badgeKey = key;
     // each a copy wearing exactly the styles the page gives the real one where it is (the phone layout's plain
@@ -388,13 +400,23 @@ async function start() {
       for (let i = 0; i < cs.length; i++) to.style.setProperty(cs[i], cs.getPropertyValue(cs[i]));
       [...from.children].forEach((ch, i) => to.children[i] && dress(ch, to.children[i]));
     };
-    badges.replaceChildren(...els.map((b) => {
-      const r = b.getBoundingClientRect(), c = b.cloneNode(true);
-      dress(b, c);
-      Object.assign(c.style, { position: "fixed", left: `${r.left}px`, top: `${r.top}px`, right: "auto", bottom: "auto", margin: "0", width: `${r.width}px`, height: `${r.height}px`, visibility: "visible", transform: "none" });
-      [c, ...c.querySelectorAll("*")].forEach((e) => e.style.setProperty("visibility", "visible"));   // (the real one's hidden under the solid tile)
+    const next = new Map();
+    const list = els.map((b, i) => {
+      const r = rects[i], look = `${b.className}|${b.innerHTML}@${Math.round(r.width * 2)},${Math.round(r.height * 2)}`;
+      let c = copies.get(look)?.pop();
+      if (!c) {
+        c = b.cloneNode(true);
+        dress(b, c);
+        Object.assign(c.style, { position: "fixed", right: "auto", bottom: "auto", margin: "0", width: `${r.width}px`, height: `${r.height}px`, visibility: "visible", transform: "none" });
+        [c, ...c.querySelectorAll("*")].forEach((x) => x.style.setProperty("visibility", "visible"));   // (the real one's hidden under the solid tile)
+      }
+      c.style.left = `${r.left}px`; c.style.top = `${r.top}px`;
+      if (!next.has(look)) next.set(look, []);
+      next.get(look).push(c);
       return c;
-    }));
+    });
+    copies = next;
+    if (list.length !== badges.children.length || list.some((c, i) => badges.children[i] !== c)) badges.replaceChildren(...list);
   }
   requestAnimationFrame(frame);
 }
