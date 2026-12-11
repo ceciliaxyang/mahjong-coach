@@ -872,7 +872,7 @@ async function diceStart(layer, startNew, hooks) {
 /* (the new game's hands, before the dice: everyone holds 13 until East is known, yours face down, and the players
    are shown by name (computers) or as You, 1, 2, 3 (phones) rather than by wind) */
 // (the dice step's first words in the white box)
-const DICE_LINE = `<b>Everyone rolls the dice to determine who goes first.</b>`;
+const DICE_LINE = `<b>Roll the dice to determine who goes first.</b>`;
 
 function diceSetup(hooks) {
   if (hooks.holdBack) hooks.holdBack();
