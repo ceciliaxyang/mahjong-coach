@@ -426,6 +426,11 @@ const style = document.createElement("style");
 style.textContent = `
   .t3d { position: fixed; left: 0; top: 0; z-index: 18; pointer-events: none; }
   .t3d-badges { position: fixed; inset: 0; z-index: 18; pointer-events: none; }
+  /* (as on phones: an opponent's row doesn't change when they draw, so the solid tiles don't slide half a tile and
+     back on every turn; the tile they just drew, their 14th, or 11th, 8th… after calls, isn't shown) */
+  html.t3 .seat .backs .tile.back:last-child:nth-child(3n + 2) { display: none; }
+  /* (and the tile before it ends the column, as the last one does, so the side columns keep their length) */
+  html.t3 :is(.seat-left, .seat-right) .backs > .tile:has(+ .tile.back:last-child:nth-child(3n + 2)) { margin-bottom: calc(var(--dd) + 1px); }
 `;   // (the page's own tiles are made see-through by index.html, from the first paint: html.t3)
 document.head.append(style);
 start().catch((e) => { console.error("3D tiles couldn't start; the page's own tiles carry on", e); document.documentElement.classList.remove("t3"); });
