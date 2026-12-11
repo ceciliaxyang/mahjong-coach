@@ -9,7 +9,8 @@ import { PICK, tileMaterial, artMaterial, shadowOf } from "./tile-look3d.js";
 
 const K = 100;                    // px to one of the scene's units
 const TW = 0.3, TL = 0.45, TT = 0.235;   // a tile's size, as in Mahjong Setup
-const TILT = 32 * Math.PI / 180;  // how far from straight down we look: enough to see each tile's near side
+const TILT = 10 * Math.PI / 180;  // how far from straight down we look: almost a bird's-eye view, the same everywhere, with a sliver of each tile's near side
+const SIDE = 32 * Math.PI / 180;  // (how thick a tile is: as thick as shows DEPTH of its width seen from 32°, so a little of it shows from here)
 const DEPTH = 0.35;               // how thick a tile looks, as a share of its width (the page's --depth)
 const COLS = 7, ROWS = 6, FS = 4, MAX = 220;
 // the tiles drawn here: on the table, in hands and in the air; not in the coach's panels, cards, buttons or words
@@ -165,7 +166,7 @@ async function start() {
   const pose = () => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(1, 1, 1) });
   function poseOf(el, b, out, down) {
     const sideways = !!el.closest(".seat-left, .seat-right");
-    const narrow = sideways ? b.h : b.w, thick = narrow * DEPTH / K / (TT * Math.sin(TILT));
+    const narrow = sideways ? b.h : b.w, thick = narrow * DEPTH / K / (TT * Math.sin(SIDE));
     const tilt = b.rot ?? (parseFloat(getComputedStyle(el).rotate) || 0);   // (a discard lies a little crooked; a loose tile, at any angle)
     if (sideways) { out.q.setFromAxisAngle(UP, el.closest(".seat-left") ? -Math.PI / 2 : Math.PI / 2); out.s.set(b.h / K / (TW * Math.cos(TILT)), thick, b.w / K / TL); }
     else { out.q.setFromAxisAngle(UP, -tilt * Math.PI / 180); out.s.set(b.w / K / TW, thick, b.h / K / (TL * Math.cos(TILT))); }
@@ -360,7 +361,7 @@ async function start() {
       // (her size on the screen: whatever grows or shrinks her, her own tile or the whole of her as she flies to her corner)
       const ang = Math.atan2(-m.c, m.d), rot = ang * 180 / Math.PI, ow = face.offsetWidth, oh = face.offsetHeight;
       const sc = r.height / (oh * Math.abs(Math.cos(ang)) + ow * Math.abs(Math.sin(ang))) || 1, w = ow * sc, h = oh * sc;
-      const thick = w * DEPTH / K / (TT * Math.sin(TILT)), hover = w / K * 0.55 + Math.max(0, -m.f) / K / Math.sin(TILT);
+      const thick = w * DEPTH / K / (TT * Math.sin(SIDE)), hover = w / K * 0.55 + Math.max(0, -m.f) / K / Math.sin(SIDE);
       const sx = w / K / TW, sz = h / K / (TL * Math.cos(TILT));
       // (turning over: the page's own picture is narrower, so the tile turns about its long side by as much; past
       // edge-on it shows her other side, face up again)
