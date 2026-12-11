@@ -55,6 +55,8 @@ html.pm.pm2 .bar .act-right .btn { flex: 1; height: 40px; }
 html.pm.pm2 .sheet { padding: 36px 0 calc(env(safe-area-inset-bottom) + 20px + 40px + 22px); }
 /* the table (and so the move's buttons drawn down in the sheet) in front of the sheet; the table itself ends above it */
 html.pm.pm2 .table { z-index: 22; }
+/* ...but not on the start screen: there the (still empty) table would sit over Start new game and take its taps */
+html.pm.pm2 body.landing .table { pointer-events: none; }
 /* Layout 2 has no sheet: your hand and the move's buttons sit straight on the table, no white panel */
 html.pm.pm2 .sheet { background: none !important; box-shadow: none !important; border-radius: 0; }
 html.pm.pm2 .sheet::before { display: none; }
