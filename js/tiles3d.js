@@ -229,9 +229,14 @@ async function start() {
     // every tile on the page now, and where it rests
     const els = [], fresh = [];
     for (const el of $$(TILES)) {
-      if (el.closest(SKIP) || !(seen(el) || held(el))) continue;
+      // (your own tiles, once known, are kept track of while they're out of sight: slid down past the bottom of the
+      // screen, or your called sets faded out while your tiles are slid down. Dropped, they'd fly in again as new
+      // tiles when they came back)
+      const keep = objs.has(el) && !!el.closest("#hand, #meExposed");
+      const shown = seen(el) || held(el);
+      if (el.closest(SKIP) || !(shown || (keep && root.classList.contains("pm-can-slide")))) continue;
       const b = rest(el);
-      if (b.w < 2 || b.cy + b.h / 2 < 0 || b.cy - b.h / 2 > H) continue;
+      if (b.w < 2 || (!keep && (b.cy + b.h / 2 < 0 || b.cy - b.h / 2 > H))) continue;
       const c = clipOf(el);
       if (c && (b.cx < c.left || b.cx > c.right || b.cy < c.top || b.cy > c.bottom)) continue;
       let o = objs.get(el);
@@ -251,6 +256,7 @@ async function start() {
         if (o.away && !away) { o.done = false; o.back = true; fresh.push(o); }
         o.to = to; o.down = down; o.k = k; o.away = away; o.region = region;
       }
+      o.hidden = !shown;
       els.push(o);
     }
     // the ones that just left: each new tile takes over the nearest of them (the same kind first, then a face-down one)
@@ -326,7 +332,7 @@ async function start() {
     let busy = false;
     for (const o of els) {
       busy = step(o, ms) || busy;
-      if (o.away) continue;
+      if (o.away || o.hidden) continue;
       const layer = o.mine || (o.fly && o.from) ? 1 : 0, s = sets[layer], i = n[layer]++;
       if (i >= MAX) continue;
       s.bodies.setMatrixAt(i, M.compose(o.cur.p, o.cur.q, o.cur.s));
