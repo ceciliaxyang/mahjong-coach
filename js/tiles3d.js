@@ -302,9 +302,23 @@ async function start() {
     // elsewhere: a called set's copies there simply drop in.
     const allowed = (g, o) => g.region === o.region || (o.region !== "box" && (g.region !== "hand" || o.region === "mine"));
     const sameKind = (g, o) => g.k === o.k && g.down === o.down;
-    for (const pass of [-1, 0, 1, 2, 3]) {
+    // the end of the deal: the page swaps each dealt stand-in for the real tile in the same place. The solid tile may
+    // still be on its way there, so the real tile takes over the stand-in that was headed for its own spot (not
+    // whichever is nearest in the air) and simply finishes that flight: no second scramble once the rows are laid
+    const dealt = (o) => {
+      let best = null, bd = 8;
+      for (const g of gone3) { if (g.region !== "deal" || g.down !== o.down) continue; const d = px(g.to, o.to); if (d < bd) { bd = d; best = g; } }
+      if (best) gone3.splice(gone3.indexOf(best), 1);
+      return best;
+    };
+    for (const pass of [-2, -1, 0, 1, 2, 3]) {
       for (const o of fresh) {
         if (o.done) continue;
+        if (pass === -2) {
+          const g = dealt(o);
+          if (g) { o.done = true; o.cur = g.cur; o.fly = g.fly || null; o.mine = o.mine || g.mine; o.from = g.mine; }
+          continue;
+        }
         if (pass === -1) {
           const m = take(o, (g) => g.region === o.region && sameKind(g, o));
           if (!m) continue;
