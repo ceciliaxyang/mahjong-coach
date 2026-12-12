@@ -904,8 +904,9 @@ body.hand-over.in-practice:not(.has-summary) .coach { opacity: 1; visibility: vi
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
     min-height: min(497px, 60vh); box-sizing: border-box;
     padding: 20px 24px calc(76px + env(safe-area-inset-bottom));
-    border-radius: 24px 24px 0 0; background: #fff;
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, .10), 0 -2px 16px rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .02);
+    /* (no white panel: your hand sits straight on the table. The white bottom sheet is gone for good; it used to show
+       for a moment here when a computer's window was narrowed, before the phone layout loaded) */
+    background: none;
   }
   .sheet > .bar { order: 0; height: auto; min-height: 0; gap: 24px; padding: 0; border-radius: 0; background: none; }
   /* just an instruction (no tile, no button): it fills the space above your tiles and sits centred in it */
@@ -966,13 +967,6 @@ body.hand-over.in-practice:not(.has-summary) .coach { opacity: 1; visibility: vi
   .table.roomy .seat-left, .table.roomy .seat-right { margin-top: var(--drop, 0px); }
   .table.roomy .seat-top .line { flex-wrap: wrap; justify-content: center; row-gap: 8px; }
   .table.roomy .seat-top .backs { order: -1; flex: 0 0 100%; justify-content: center; }
-  /* The sheet is a thick material: 80% white, blurring whatever passes behind it. The material is its own layer
-     (::before). The sheet itself has a solid colour that's never seen (clipped to its text, under the words), because
-     iPhone Safari fills the area under its toolbar with the colour of the solid fixed element at the bottom edge;
-     see-through ones are skipped, and it falls back to body's beige. */
-  .sheet { background: #fdfcfa; -webkit-background-clip: text; background-clip: text; }
-  .sheet::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-    background: rgba(255, 255, 255, .8); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); }
 }
 
 /* New-game transition (deal-anim.js): labels and buttons fade, real tiles hide under flying stand-ins */

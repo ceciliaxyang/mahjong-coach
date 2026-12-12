@@ -4,6 +4,7 @@
 //   - the practice hand ("Learn to play") is rigged the same way every time, and still ends in your win
 //   - whole games between four bots play to the end, with no tile lost or doubled
 import { execFileSync } from "child_process";
+import { readFileSync } from "fs";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 import * as G from "../js/game.js";
@@ -28,6 +29,35 @@ const noDoubles = (s, msg) => { const a = allTiles(s); assert(new Set(a).size ==
 check("index.html's version stamps are up to date (else: node scripts/stamp.mjs)", () => {
   try { execFileSync("node", [join(root, "scripts/stamp.mjs"), "--check"], { stdio: "pipe" }); }
   catch (e) { throw new Error(String(e.stdout || e.stderr || e.message).trim()); }
+});
+
+// The standing rules (RULES.md) that can be checked from the files alone
+const read = (f) => readFileSync(join(root, f), "utf8");
+check("rule 1: the Coach tile is drawn last, over every tile (3D), and sits above the 3D canvas (page)", () => {
+  const t = read("js/tiles3d.js"), lastDraw = t.slice(t.lastIndexOf("renderer.clearDepth()"));
+  assert(/sets\[0\]\.show\(false\)[\s\S]*sets\[1\]\.show\(false\); coachSet\.show\(true\); renderer\.render/.test(t.slice(t.indexOf("renderer.clearDepth()"))) && !/sets\[\d\]\.show\(true\)/.test(lastDraw),
+    "js/tiles3d.js: the last thing drawn must be the Coach tile alone, after the depth is cleared");
+  const canvasZ = +t.match(/\.t3d \{[^}]*z-index: (\d+)/)[1], coachZ = Math.min(...[...read("css/style.css").matchAll(/^\.coach \{[^}]*z-index: (\d+)/gm)].map((m) => +m[1]));
+  assert(coachZ > canvasZ, `the Coach (z-index ${coachZ}) must sit above the 3D tiles (z-index ${canvasZ})`);
+});
+check("rule 2: on phones your own tiles (#sheet) sit above the table", () => {
+  const c = read("css/phone-layout.css");
+  const z = (sel) => Math.max(...[...c.matchAll(new RegExp("^html\\.pm\\.pm2 " + sel + " \\{[^}]*z-index: (\\d+)", "gm"))].map((m) => +m[1]));
+  assert(z("\\.sheet") > z("\\.table"), `#sheet (z-index ${z("\\.sheet")}) must be above .table (z-index ${z("\\.table")})`);
+});
+check("rule 3: there is no white bottom sheet", () => {
+  const c = read("css/style.css");
+  assert(!/\.sheet::(before|after)/.test(c), "css/style.css: .sheet must have no ::before/::after panel");
+  for (const m of c.matchAll(/(^|[\s,}])\.sheet\s*\{([^}]*)\}/g))
+    assert(!/background(-color)?:(?!\s*none)|box-shadow|border-radius|backdrop-filter/.test(m[2]), `css/style.css: .sheet must stay a plain container, found: ${m[2].trim().slice(0, 90)}`);
+});
+check("rule 4: every phone-layout rule applies only to the phone layout (html.pm)", () => {
+  const c = read("css/phone-layout.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const m of c.matchAll(/(^|\})\s*([^{}@]+)\{/g))
+    for (const sel of m[2].split(",")) assert(/^\s*(html\.pm|from|to|\d+%)|[.#]pm/.test(sel), `css/phone-layout.css: "${sel.trim().slice(0, 80)}" must start with html.pm (or name a piece only the phone layout makes: .pm-…, #pm…)`);
+});
+check("rule 8: in 3D the page's flat thrown tile is hidden", () => {
+  assert(/html\.t3 body > \.tile, html\.t3 body > \.fly-shadow \{ visibility: hidden !important; \}/.test(read("index.html")), "index.html: the flat flying tile and its shadow must be hidden in 3D");
 });
 
 check("the practice hand is rigged: your 13, and the 14th on top of the wall", () => {

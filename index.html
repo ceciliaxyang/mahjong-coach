@@ -90,7 +90,7 @@
   "./js/swipe.js": "./js/swipe.js?v=d782fe84",
   "./js/tile-look3d.js": "./js/tile-look3d.js?v=17f35be2",
   "./js/tiles.js": "./js/tiles.js?v=8b4f364b",
-  "./js/tiles3d.js": "./js/tiles3d.js?v=b0be10bc",
+  "./js/tiles3d.js": "./js/tiles3d.js?v=4e44a7ba",
   "./js/ui.js": "./js/ui.js?v=8096db12",
   "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
   "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
@@ -105,6 +105,9 @@
   html.t3 :is(.table, #sheet, .deal-layer) .tile:not(:is(.modal-card, .pane, .coach, .nux, .btn, .say, .landing-intro) .tile) { background: none !important; box-shadow: none !important; }
   html.t3 :is(.table, #sheet, .deal-layer) .tile:not(:is(.modal-card, .pane, .coach, .nux, .btn, .say, .landing-intro) .tile) svg { visibility: hidden !important; }
   html.t3 :is(.table, #sheet) .dcount { visibility: hidden; }
+  /* (the page's own flat tile thrown onto the pile, and its shadow: the solid tile makes that flight, so the flat one
+     never shows on top of it, thicker, and then vanishes as it lands) */
+  html.t3 body > .tile, html.t3 body > .fly-shadow { visibility: hidden !important; }
   /* the Coach tile: her drawing stays, on the solid tile's top; its drawn side and shadow go */
   html.t3.t3ok :is(.coach, .landing-coach) :is(.ct-rim, .ct-edge, .ct-shadow) { visibility: hidden; }
   html.t3.t3ok :is(.coach, .landing-coach) .ct-face { background: none; box-shadow: none; }
@@ -112,11 +115,11 @@
 <script>
   if (new URLSearchParams(location.search).has("3d")) {
     document.documentElement.classList.add("t3");
-    import("./js/tiles3d.js?v=b0be10bc");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
+    import("./js/tiles3d.js?v=4e44a7ba");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
     setTimeout(function () { if (!document.documentElement.classList.contains("t3ok")) document.documentElement.classList.remove("t3"); }, 8000);
   }
 </script>
-<link rel="stylesheet" href="css/style.css?v=68eaf5ba">
+<link rel="stylesheet" href="css/style.css?v=7baa9c79">
 </head>
 <body>
 <script>

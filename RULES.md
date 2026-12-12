@@ -1,0 +1,47 @@
+# Mahjong Coach: standing rules
+
+Rules Cecilia has set. Every change must keep them. Read this before changing layout, layers, tiles or motion, and
+add a rule here (with a check in `tests/run.mjs` where one can be automated) whenever she sets a new one.
+`node tests/run.mjs` checks the ones marked ✓ automatically.
+
+## Layers (what draws on top of what)
+
+1. ✓ **The Coach tile is never behind a tile.** She draws over every tile, flat or 3D, resting or flying.
+   (3D: she is the last thing drawn, in a pass of her own, `js/tiles3d.js`. Page: `.coach` sits above the 3D canvas.)
+2. ✓ **Your own tiles always sit above opponents' tiles** (hand, called sets, and their stand-ins while dealing).
+   (Phone layout: `#sheet` above `.table`. 3D: your set is drawn after the table's.)
+
+## Phone layout
+
+3. ✓ **There is no white bottom sheet.** Your hand sits straight on the table. `#sheet` is only the container your
+   hand sits in: it never has a background, shadow, rounded top or blurred panel, at any width, with or without the
+   phone layout loaded.
+4. ✓ **Phone layout work never changes the desktop layout.** Every rule in `css/phone-layout.css` starts with
+   `html.pm`. The desktop layout stays as it is on the live site.
+5. **All three opponents' tiles look about the same size**, in every layout.
+6. **The words on the table stay centred** between the discards and the foot of the side columns; discards are as
+   big as fits (up to 28px), never the old fixed 20px.
+
+## Tiles
+
+7. **Never clip tiles.** No box that holds tiles cuts off their edges, thickness or shadows (in Figma too).
+8. ✓ **In 3D, only the solid tile shows.** The page's flat tiles (including the flat one it throws onto the pile)
+   are hidden, so a tile never changes thickness or looks cut off as it lands.
+9. **Opponents' tiles hold still** unless something real happens to them (a call, a new deal). Their just-drawn tile
+   isn't shown, so a row never shifts on a draw or discard.
+10. **One view everywhere in 3D**: almost bird's-eye, the same on every screen. Only the Coach tile is tipped a
+    little more, so she reads as seen from a slightly different angle.
+
+## Motion
+
+11. **On a screen change, anything on both screens moves or stays.** It never vanishes and comes back. Things that
+    belong only to the next screen wait until that screen has truly started.
+
+## Coach
+
+12. **No redundant text.** Her sentences never repeat what a card's boxes already show.
+13. New coach art updates the button, the panel and the icon, not the link preview.
+
+## Publishing
+
+14. Work goes to `preview`. To live only when asked, and only that thread's commits (cherry-pick).
