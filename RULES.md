@@ -27,8 +27,9 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
 7. **Never clip tiles.** No box that holds tiles cuts off their edges, thickness or shadows (in Figma too).
 8. ✓ **In 3D, only the solid tile shows.** The page's flat tiles (including the flat one it throws onto the pile)
    are hidden, so a tile never changes thickness or looks cut off as it lands.
-9. **Opponents' tiles hold still** unless something real happens to them (a call, a new deal). Their just-drawn tile
-   isn't shown, so a row never shifts on a draw or discard.
+9. ✓ **Opponents' tiles never move or redraw** unless that player lays down a set (chow, peng) or a kong, or it's a
+   new deal. Their row only gets longer on a kong (13 tiles to 14). Their draws from the wall are never shown: no
+   tile flies to them, their just-drawn tile isn't displayed, and a row never shifts on a draw or discard.
 10. **One view everywhere in 3D**: almost bird's-eye, the same on every screen. Only the Coach tile is tipped a
     little more, so she reads as seen from a slightly different angle.
 

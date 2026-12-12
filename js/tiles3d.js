@@ -221,7 +221,8 @@ async function start() {
     o.cur = { p: from.p.clone(), q: from.q.clone(), s: from.s.clone() };
     fly(o, from, 0, false); if (o.fly) { o.fly.lift = 0; o.fly.dur = 260; o.fly.spin *= .3; }
   }
-  let lastT = 0, last = "";
+  let lastT = 0, last = "", dealtAt = -1e9;
+  const laidDown = new Map();   // each opponent: how many tiles they've laid down in sets, and when that last changed
   function frame(now) {
     if (gone) return;
     requestAnimationFrame(frame);
@@ -327,13 +328,26 @@ async function start() {
         o.done = true;
         if (m) { o.cur = m.g.cur; if (m.g.fly) { o.fly = m.g.fly; } if (m.d > 6 || m.g.down !== o.down) fly(o, m.g.cur, m.d, m.g.down !== o.down); o.mine = o.mine || m.g.mine; o.from = m.g.mine; }
         else if (o.region === "box" && objs.size) drop(o);   // (a called set's copy in the white box)
-        else if ((o.region === "hand" || o.region.startsWith("seat")) && !o.back && !o.away && wall && objs.size) fly(o, wall.to, px(wall.to, o.to), wall.down !== o.down);   // (drawn from the wall)
+        else if (o.region === "hand" && !o.back && !o.away && wall && objs.size) fly(o, wall.to, px(wall.to, o.to), wall.down !== o.down);   // (drawn from the wall: only your own draws are shown, never an opponent's)
       }
+    }
+    // RULES.md 9: an opponent's face-down tiles never move unless that player has just laid down a set or a kong
+    // (or it's a new deal). The page rebuilds their row on every draw and discard; whatever that looks like to the
+    // matching above (a tile "drawn from the wall", one sliding into a neighbour's place), it isn't shown.
+    if (document.body.classList.contains("dealing") || els.some((o) => o.region === "deal") || gone3.some((g) => g.region === "deal")) dealtAt = now;
+    for (const seat of $$(".seat[data-p]")) {
+      const laid = seat.querySelectorAll(".meld .tile").length, was = laidDown.get(seat.dataset.p);
+      if (!was || was.n !== laid) laidDown.set(seat.dataset.p, { n: laid, at: was ? now : -1e9 });
+    }
+    for (const o of fresh) {
+      if (!o.down || !o.region.startsWith("seat") || !o.el.closest(".backs")) continue;
+      if (now - dealtAt < 1200 || now - (laidDown.get(o.region.slice(4))?.at ?? -1e9) < 1200) continue;
+      o.fly = null; o.cur = { p: o.to.p.clone(), q: o.to.q.clone(), s: o.to.s.clone() };
     }
     fresh.forEach((o) => { o.fresh = false; o.back = false; });
     picked.forEach((a) => { a.used = false; });
     objs = new Map(els.map((o) => [o.el, o]));
-    window.tiles3d = { flying: () => els.filter((o) => o.fly).map((o) => ({ k: o.k, h: +(o.cur.p.y - o.to.p.y).toFixed(3), left: Math.round(px(o.cur, o.to)), turned: o.down, from: [Math.round(o.fly.from.p.x * K), Math.round(o.fly.from.p.z * Math.cos(TILT) * K)], to: [Math.round(o.to.p.x * K), Math.round(o.to.p.z * Math.cos(TILT) * K)] })) };   // (for checking)
+    window.tiles3d = { flying: () => els.filter((o) => o.fly).map((o) => ({ k: o.k, region: o.region, h: +(o.cur.p.y - o.to.p.y).toFixed(3), left: Math.round(px(o.cur, o.to)), turned: o.down, from: [Math.round(o.fly.from.p.x * K), Math.round(o.fly.from.p.z * Math.cos(TILT) * K)], to: [Math.round(o.to.p.x * K), Math.round(o.to.p.z * Math.cos(TILT) * K)] })) };   // (for checking)
 
     // draw: your tiles (and any tile on its way from or to you) over the others'
     const n = [0, 0], key = [];

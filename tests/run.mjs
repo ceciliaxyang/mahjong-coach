@@ -60,6 +60,13 @@ check("rule 8: in 3D the page's flat thrown tile is hidden", () => {
   assert(/html\.t3 body > \.tile, html\.t3 body > \.fly-shadow \{ visibility: hidden !important; \}/.test(read("index.html")), "index.html: the flat flying tile and its shadow must be hidden in 3D");
 });
 
+check("rule 9: opponents' draws are never shown, and their face-down tiles only move on a set, a kong or a deal", () => {
+  const t = read("js/tiles3d.js");
+  assert(!/startsWith\("seat"\)[^\n]*fly\(o, wall\.to/.test(t), "js/tiles3d.js: an opponent's tile must never fly in from the wall");
+  assert(/RULES\.md 9[\s\S]*laidDown[\s\S]*o\.fly = null/.test(t), "js/tiles3d.js: the guard that holds opponents' face-down tiles still is missing");
+  assert(/html\.t3 \.seat \.backs \.tile\.back:last-child:nth-child\(3n \+ 2\) \{ display: none; \}/.test(t) && /html\.pm\.pm2 \.seat \.backs \.tile\.back:last-child:nth-child\(3n \+ 2\) \{ display: none; \}/.test(read("css/phone-layout.css")), "an opponent's just-drawn tile must stay hidden (3D and phone layout)");
+});
+
 check("the practice hand is rigged: your 13, and the 14th on top of the wall", () => {
   for (let n = 0; n < 50; n++) {
     const s = held(G.createGame());
