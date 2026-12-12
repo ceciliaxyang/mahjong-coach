@@ -219,7 +219,9 @@ function place() {
     if (pm.inplayKey !== innerWidth + "x" + innerHeight) { pm.inplayKey = innerWidth + "x" + innerHeight; pm.inplayH = 0; }
     pm.inplayH = Math.max(pm.inplayH || 0, itH);
     const sayEl = document.querySelector("#bar .say"), sayH = sayEl ? sayEl.offsetHeight : 44;
-    const box = sayH + (it ? 16 + (pm.inplayH ? pm.inplayH * (1 + depth) : 84 + 28) : 0);
+    // (the dice count too: once thrown, the words and the dice under them are centred together)
+    const spot = document.querySelector("#bar.dice-bar .dice-spot"), spotH = spot ? spot.offsetHeight : 0;
+    const box = sayH + (it ? 16 + (pm.inplayH ? pm.inplayH * (1 + depth) : 84 + 28) : spotH ? 16 + spotH : 0);
     const bt = Math.max(Math.round(poolBot + 8), Math.round((poolBot + footAt) / 2 - box / 2));
     if (pm.pool20Bot != null) pm.barTop20 = Math.max(Math.round(pm.pool20Bot + 8), Math.round((pm.pool20Bot + footAt) / 2 - box / 2));
     if (pm.barTop !== bt) { pm.barTop = bt; document.documentElement.style.setProperty("--bar-top", bt + "px"); }
