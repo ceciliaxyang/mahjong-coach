@@ -1706,6 +1706,15 @@ $("scoresBtn").addEventListener("click", () => {
 });
 // New game starts straight away (Undo and the saved game make a stray tap cheap, so there's no confirm step)
 $("newBtn").addEventListener("click", (e) => { e.stopPropagation(); newGame(); });
+// (phones: New game is also the first row of Settings; css decides where it shows instead of the button)
+if (!$("pmNewRow")) {
+  document.querySelector("#settings .settings-head")?.insertAdjacentHTML("afterend", '<button type="button" class="set-row" id="pmNewRow"><svg class="set-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 2.5v11M2.5 8h11"/></svg><span class="set-text"><b>New game</b></span></button><hr class="set-sep" id="pmNewSep">');
+  $("pmNewRow")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!$("settings").hidden) $("settingsClose").click();
+    $("newBtn").click();
+  });
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* Start new hand (from the results card): the card goes away, then the same shuffle-and-deal plays into the next hand. */

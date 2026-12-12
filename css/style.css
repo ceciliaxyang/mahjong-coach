@@ -1225,6 +1225,14 @@ body.dealing:not(.dice-rolled) #newBtn { display: none; }
    - New game and Settings sit top left, the compass of winds (as on a phone held upright) floats top right,
      the Coach stays bottom right; all three just inside the side players' tiles.
    - Your hand is pinned to the bottom of the screen; the discards and the white box fill the middle. */
+/* New game as the first row of Settings: on phones only (the upright phone layout shows it itself, css/phone-layout.css;
+   a phone held sideways, below). Everywhere else New game stays a button and the row isn't there. */
+html:not(.pm) #pmNewRow, html:not(.pm) #pmNewSep { display: none; }
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) {
+  html:not(.pm) #pmNewRow { display: flex; }
+  html:not(.pm) #pmNewSep { display: block; }
+  html:not(.pm) .fab #newBtn { display: none; }
+}
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) {
   /* a hair taller than the whole screen, so a swipe scrolls it and Safari tucks its address bar and tabs away (it only does that
      when the page is taller than the screen without them); the table then fills the freed space */
