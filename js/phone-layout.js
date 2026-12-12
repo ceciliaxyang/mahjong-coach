@@ -35,7 +35,9 @@ function place() {
   // (compass at the top of the page: only the words and the tile in play, 44 + 16 + 84 = 144, centred there)
   // (compass in the corner: the same group 16px above the columns' middle, the discards along the table's bottom)
   const atTop = document.documentElement.classList.contains("pm-top"), atCorner = document.documentElement.classList.contains("pm-corner");
-  const size = innerWidth + "x" + innerHeight + (atTop ? "t" : atCorner ? "c" : ""), L = document.querySelectorAll(".seat-left .tile");
+  const size = innerWidth + "x" + innerHeight + (atTop ? "t" : atCorner ? "c" : ""), L = [...document.querySelectorAll(".seat-left .tile")].filter((t) => t.getClientRects().length);
+  // (only the tiles that show: the left player's just-drawn tile is hidden, and measuring from it put the column's
+  // foot above the table, which sent the words up under the discards and shrank the discards)
   // (and again whenever the side players' tile size changes, as it does while their size eases in)
   // (corner layout: also once your hand has settled, which decides how high the table goes)
   const handReady = atCorner && document.querySelectorAll("#hand .tile").length >= 13 && !document.body.classList.contains("dealing");
