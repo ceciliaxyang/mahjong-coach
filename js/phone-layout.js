@@ -178,7 +178,7 @@ function place() {
       if (atCorner) {
         const top = fitFoot - pool.offsetHeight;
         document.documentElement.style.setProperty("--disc-top", top + "px");
-        return top >= pm.barTop + 144 + 8;
+        return top >= (pm.barTop20 ?? pm.barTop) + 144 + 8;
       }
       return pool.getBoundingClientRect().bottom <= limit;
     };
@@ -191,7 +191,18 @@ function place() {
     // discards would have had, and the discards get your called sets' 20px)
     if (document.documentElement.classList.contains("pm-swap")) {
       setVar(document.documentElement, "--pm-swap-w", pool.style.getPropertyValue("--dw"));
+      // (...though on a phone 20px was hard to read, so the discards take the largest size, up to 28px, that still
+      // leaves room under them for the words and the tile in play above the columns' foot)
+      const feltTop = felt.getBoundingClientRect().top, group = 44 + 16 + 112 + 16;
+      // (your called sets keep the size they had: it's still worked out as if the discards were 20px)
       pool.style.setProperty("--dw", "20px");
+      pm.pool20Bot = pool.getBoundingClientRect().bottom - feltTop;
+      let sw = 28;
+      for (; sw > 20; sw--) {
+        pool.style.setProperty("--dw", sw + "px");
+        if (pool.getBoundingClientRect().bottom - feltTop + group <= footAt) break;
+      }
+      pool.style.setProperty("--dw", sw + "px");
       if (atCorner) document.documentElement.style.setProperty("--disc-top", fitFoot - pool.offsetHeight + "px");
     }
   }
@@ -208,6 +219,7 @@ function place() {
     const sayEl = document.querySelector("#bar .say"), sayH = sayEl ? sayEl.offsetHeight : 44;
     const box = sayH + (it ? 16 + (pm.inplayH ? pm.inplayH * (1 + depth) : 84 + 28) : 0);
     const bt = Math.max(Math.round(poolBot + 8), Math.round((poolBot + footAt) / 2 - box / 2));
+    if (pm.pool20Bot != null) pm.barTop20 = Math.max(Math.round(pm.pool20Bot + 8), Math.round((pm.pool20Bot + footAt) / 2 - box / 2));
     if (pm.barTop !== bt) { pm.barTop = bt; document.documentElement.style.setProperty("--bar-top", bt + "px"); }
   }
   // the player across: their whole row (called sets, flowers, hidden tiles) always fits across the table, edge to
