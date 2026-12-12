@@ -272,8 +272,20 @@ setInterval(() => { if (!timer) place(); }, 1000);
 function fillCta() {
   const r = document.querySelector("#bar .act-right");
   if (r && !r.children.length && !document.body.classList.contains("landing"))
-    r.innerHTML = '<button type="button" class="btn pm-cta-off" disabled aria-disabled="true">Discard</button>';
+    r.innerHTML = '<button type="button" class="btn pm-cta-off" aria-disabled="true">Discard</button>';
 }
+// tapping the greyed Discard on your turn: your tiles jiggle, to say "tap one of these first"
+// (so the button isn't `disabled`, which would swallow the tap; it's only marked as disabled)
+document.addEventListener("click", (e) => {
+  if (!e.target.closest?.(".pm-cta-off")) return;
+  const hand = document.getElementById("hand");
+  if (!hand || !hand.querySelector('.tile[aria-disabled="false"]')) return;
+  // (the class goes on the page, not the hand: the game rewrites the hand's own classes whenever it redraws)
+  const root = document.documentElement;
+  root.classList.remove("pm-jiggle"); void hand.offsetWidth; root.classList.add("pm-jiggle");
+  navigator.vibrate?.(8);
+  clearTimeout(pm.jiggleT); pm.jiggleT = setTimeout(() => root.classList.remove("pm-jiggle"), 600);
+});
 // where the compass goes, picked for the screen: the corner on an iPhone 15 Pro Max's height (932) or shorter, at
 // the top when the screen is taller, with room for it. (The compass on the table is gone; windows wider than 600px
 // get the desktop game.)
