@@ -382,12 +382,16 @@ async function start() {
     let nc = 0;
     for (const face of $$(".coach .ct-face, .landing-coach .lc-front .ct-face")) {
       const r = face.getBoundingClientRect();
-      if (r.width < 2 || !seen(face.closest(".coach-tile"))) continue;
+      // (edge-on as she turns over, the page's drawing has no width, but she's still there)
+      if (r.height < 2 || (r.width < 2 && !face.closest(".lc-spin")) || !seen(face.closest(".coach-tile"))) continue;
       const spin = face.closest(".lc-spin"), sm = spin && getComputedStyle(spin).transform !== "none" ? new DOMMatrix(getComputedStyle(spin).transform) : null;
       // (a turn flat on the table, as she spins out of the start screen's pile, is added to her lean below; anything
       // else is her turning over)
       const flat = sm && Math.abs(sm.m33 - 1) < 1e-6 && Math.abs(sm.m13) < 1e-6 ? Math.atan2(sm.b, sm.a) : 0;
-      const turn = sm && !flat ? Math.acos(Math.max(-1, Math.min(1, sm.m11))) : 0, backSide = turn > Math.PI / 2;
+      // (with no second side of her own on the page, she really turns over: her green back shows, and her drawing is
+      // laid onto the solid tile's top the whole way round: lay, below)
+      const real = !!sm && !flat && !spin.querySelector(".lc-back");
+      const turn = sm && !flat && !real ? Math.acos(Math.max(-1, Math.min(1, sm.m11))) : 0, backSide = turn > Math.PI / 2;
       const side = backSide ? face.closest(".lc-spin").querySelector(".lc-back .ct-face") || face : face;
       const body = side.closest(".ct-body"), bt = getComputedStyle(body).transform, m = new DOMMatrix(bt === "none" ? undefined : bt);
       // (her size on the screen: whatever grows or shrinks her, her own tile or the whole of her as she flies to her corner)
@@ -397,13 +401,16 @@ async function start() {
       const sx = w / K / TW, sz = h / K / (TL * Math.cos(TILT + COACH_TIP));   // (tipped, her top still fills her drawing)
       // (turning over: the page's own picture is narrower, so the tile turns about its long side by as much; past
       // edge-on it shows her other side, face up again)
-      const tilt = backSide ? Math.PI - turn : turn;
+      const tilt = real ? Math.atan2(sm.m31, sm.m11) : backSide ? Math.PI - turn : turn;
       Q1.setFromAxisAngle(UP, -rot * Math.PI / 180).multiply(Q2.setFromAxisAngle(new THREE.Vector3(0, 0, 1), tilt));
       Q1.premultiply(Q2.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -COACH_TIP));   // (tipped towards you: more of her near side shows)
       // (the middle of her top is where her drawing's middle is; the tile's own middle is half its thickness under that, along its own tipped axis)
-      const P = new THREE.Vector3(); at(r.left + r.width / 2, r.top + r.height / 2, TT * thick + hover, P); P.addScaledVector(V.set(0, 1, 0).applyQuaternion(Q1), -TT * thick / 2);
+      const P = new THREE.Vector3(); at(r.left + r.width / 2, r.top + r.height / 2, TT * thick + hover, P);
+      lay(face, real && Math.abs(tilt) > 1e-3 ? { C: P, q: Q1, hw: TW * sx / 2, hl: TL * sz / 2, ow, oh } : null);
+      P.addScaledVector(V.set(0, 1, 0).applyQuaternion(Q1), -TT * thick / 2);
       coachSet.bodies.setMatrixAt(nc++, M.compose(P, Q1, new THREE.Vector3(sx * (backSide || turn ? 1 : 1), thick, sz)));
     }
+    for (const [f, c] of laid) if (!f.isConnected) { c.remove(); laid.delete(f); }
     if (nc) busy = true;   // (she's always bobbing)
     const sig = busy ? "" : key.join("|");
     if (!busy && sig === last && !moved) return;
@@ -418,6 +425,33 @@ async function start() {
     renderer.clearDepth();
     sets[1].show(false); coachSet.show(true); renderer.render(scene, camera);
     root.classList.add("t3ok");
+  }
+  // the Coach tile turning over: the page's flat drawing can't tip with the solid tile, so while she turns a copy of
+  // it is laid exactly onto the tile's top (its corners worked out from the tile itself), and hidden while that
+  // side faces away and her green back shows. Once she's flat again the page's own drawing is back.
+  const laid = new Map(), E1 = new THREE.Vector3(), E2 = new THREE.Vector3(), C0 = new THREE.Vector3();
+  function lay(face, on) {
+    let c = laid.get(face);
+    if (!on) { if (c) { c.remove(); laid.delete(face); face.style.visibility = ""; } return; }
+    if (!c) {
+      const tile = face.closest(".coach-tile").cloneNode(true);
+      tile.querySelectorAll(".ct-glow, .ct-shadow, .ct-rim, .ct-edge, .ct-label").forEach((x) => x.remove());
+      tile.style.setProperty("--w", `${on.ow}px`);
+      Object.assign(tile.style, { margin: "0", position: "relative" });
+      Object.assign(tile.querySelector(".ct-body").style, { animation: "none", transform: "none", filter: "none" });
+      Object.assign(tile.querySelector(".ct-face").style, { background: "none", boxShadow: "none" });
+      c = document.createElement("div"); c.setAttribute("aria-hidden", "true");
+      Object.assign(c.style, { position: "fixed", left: "0", top: "0", zIndex: "61", pointerEvents: "none", transformOrigin: "0 0" });
+      c.append(tile); document.body.append(c); laid.set(face, c);
+      face.style.visibility = "hidden";
+    }
+    // the top's corners on the screen: top left, top right, bottom left (her drawing's top is the tile's far end)
+    const px = (v) => { V.copy(v).project(camera); return [(V.x + 1) / 2 * W, (1 - V.y) / 2 * H]; };
+    E1.set(1, 0, 0).applyQuaternion(on.q).multiplyScalar(on.hw); E2.set(0, 0, 1).applyQuaternion(on.q).multiplyScalar(on.hl);
+    const p0 = px(C0.copy(on.C).sub(E1).sub(E2)), p1 = px(C0.copy(on.C).add(E1).sub(E2)), p3 = px(C0.copy(on.C).sub(E1).add(E2));
+    const a = (p1[0] - p0[0]) / on.ow, b = (p1[1] - p0[1]) / on.ow, cc = (p3[0] - p0[0]) / on.oh, d = (p3[1] - p0[1]) / on.oh;
+    c.style.transform = `matrix(${a}, ${b}, ${cc}, ${d}, ${p0[0]}, ${p0[1]})`;
+    c.style.visibility = a * d - b * cc > 0 ? "visible" : "hidden";
   }
   // the discards' count badges sat on the page's tiles: copies of them ride on top of the solid ones
   // (a copy is kept while there's a badge showing the same number at the same size, and only moved as the pile

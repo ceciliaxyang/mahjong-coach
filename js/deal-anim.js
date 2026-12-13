@@ -792,7 +792,9 @@ export async function introDeal(startNew, hooks = {}) {
     // the coach who'll take you through the game (ui.js picks one of the two at random on each visit), bobbing
     coach.className = "landing-coach";
     coach.innerHTML = `<span class="coach-tile lc-shadow"><span class="ct-shadow"></span></span><span class="lc-spin">
-      <span class="lc-side lc-front">${coachTileHtml()}</span></span>`;
+      <span class="lc-side lc-front">${coachTileHtml()}</span>${coachSlot && !document.documentElement.classList.contains("t3") ? `<span class="lc-side lc-back">${coachTileHtml()}</span>` : ""}</span>`;
+    // (the phone layout: she turns over on her way out of the pile. With the solid 3D tiles she has one side, and
+    // her green back shows as she turns; drawn flat, the page gives her a second side so she's never missing)
     document.body.append(coach);   // (not in the deal layer: she stays in front of the sheet, the hand and the tiles)
     // phones: she stands centred just above the name (in the corner she'd cover the words and the button); placed
     // again whenever the window changes size, until the game starts
@@ -826,15 +828,15 @@ export async function introDeal(startNew, hooks = {}) {
     if (coachSlot) coach.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 200, fill: "backwards" });
     else coach.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 350, easing: "ease-out", fill: "backwards" });
   }
-  // (the phone layout) a moment in the pile, then she spins out of it to the lower right of the screen, turning once
-  // on the way, flat on the table (so her picture stays on her tile: the 3D tile turns with it). Start pressed before that: she comes out at once, and the game waits for her to land
+  // (the phone layout) a moment in the pile, then she spins out of it to the lower right of the screen, turning over
+  // once on the way (her drawing stays on her tile: js/tiles3d.js, lay). Start pressed before that: she comes out at once, and the game waits for her to land
   const comeOut = () => (coachOut ||= (async () => {
     if (!coachSlot) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches, t = { duration: still ? 1 : 900, easing: "cubic-bezier(.3, .1, .2, 1)" };
     const from = coachIn;
     coach.style.transform = "none";
     const fly = coach.animate([{ transform: from }, { transform: "none" }], t);
-    if (!still) coach.querySelector(".lc-spin").animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], t);
+    if (!still) coach.querySelector(".lc-spin").animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(360deg)" }], t);
     await fly.finished;
   })());
   if (coachSlot) Promise.race([wait(1500), started]).then(comeOut);
