@@ -56,6 +56,39 @@ check("rule 4: every phone-layout rule applies only to the phone layout (html.pm
   for (const m of c.matchAll(/(^|\})\s*([^{}@]+)\{/g))
     for (const sel of m[2].split(",")) assert(/^\s*(html\.pm|from|to|\d+%)|[.#]pm/.test(sel), `css/phone-layout.css: "${sel.trim().slice(0, 80)}" must start with html.pm (or name a piece only the phone layout makes: .pm-…, #pm…)`);
 });
+const noComments = (c) => c.replace(/\/\*[\s\S]*?\*\//g, "");
+const decls = (c, prop) => [...noComments(c).matchAll(new RegExp("(?<![\\w-])" + prop + ":\\s*([^;}]+)", "g"))].map((m) => m[1].trim());
+check("rule 5: all three opponents' tiles are set to one size, in every layout", () => {
+  const c = read("css/style.css"), ph = read("css/phone-layout.css");
+  for (const prop of ["--top-w", "--side-w"]) {
+    for (const v of decls(c, prop)) assert(v === "var(--opp)", `css/style.css: ${prop} must be var(--opp) (the one size for every opponent), found "${v}"`);
+  }
+  assert(decls(ph, "--top-w").every((v) => v === "var(--opp-top)") && decls(ph, "--side-w").every((v) => v === "var(--opp-side)"),
+    "css/phone-layout.css: --top-w / --side-w must come from --opp-top / --opp-side");
+  assert(/^html\.pm\.pm2 \{ --opp-side: var\(--opp-top\); \}/m.test(ph), "css/phone-layout.css: the side players' size must be the top player's (html.pm.pm2 { --opp-side: var(--opp-top); })");
+  assert(decls(ph, "--opp-side").filter((v) => v !== "var(--opp-top)").length <= 1, "css/phone-layout.css: --opp-side is given a size of its own in more than the one base line");
+  for (const f of ["js/phone-layout.js", "js/ui.js", "js/deal-anim.js"])
+    assert(!/["'`]--(top-w|side-w|opp-side)["'`]/.test(read(f)), `${f}: must not size one opponent's tiles on its own`);
+});
+check("rule 6: on phones the discards take the largest size that fits, up to 28px, not a fixed 20px", () => {
+  const j = read("js/phone-layout.js");
+  assert(/let sw = 28;\s*for \(; sw > 20; sw--\)/.test(j), "js/phone-layout.js: the discards must try sizes from 28px down, stopping at the first that fits");
+});
+check("rule 7: no box that holds tiles clips them", () => {
+  const HOLDS = /(^|[^\w-])(\.(hand|exposed|discards|dstack|seat|seat-\w+|line|sheet|table|felt|center|me|melds|flowers|wall|page)|#(hand|sheet|table|discards|meExposed))(?![\w-])/;
+  // (a phone side column that scrolls when a row is too long for the screen; and your part of the phone screen while
+  // it can slide down to tuck your called sets away: its clip starts well outside the box)
+  const ALLOWED = ["html.pm .seat.pm-scroll .line", "html.pm.pm-can-slide .sheet > .me"];
+  for (const f of ["css/style.css", "css/phone-layout.css", "index.html"]) {
+    for (const m of noComments(read(f)).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/(^|[;\s])(overflow(-[xy])?:\s*(hidden|auto|scroll|clip)|clip-path:(?!\s*none)|contain:\s*[^;]*paint)/.test(m[2])) continue;
+      for (const sel of m[1].split(",").map((x) => x.trim())) {
+        const subject = sel.split(/[\s>+~]+/).pop();   // (the box the rule styles, not what it sits inside)
+        assert(!HOLDS.test(subject) || ALLOWED.includes(sel), `${f}: "${sel.slice(0, 80)}" holds tiles and must not clip them (overflow / clip-path)`);
+      }
+    }
+  }
+});
 check("rule 8: in 3D the page's flat thrown tile is hidden", () => {
   assert(/html\.t3 body > \.tile, html\.t3 body > \.fly-shadow \{ visibility: hidden !important; \}/.test(read("index.html")), "index.html: the flat flying tile and its shadow must be hidden in 3D");
 });

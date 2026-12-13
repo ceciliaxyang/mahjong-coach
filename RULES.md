@@ -20,20 +20,25 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
    `html.pm`. The desktop layout stays as it is on the live site.
    (One change she asked for herself, 2026-12-13: the desktop start screen has the name, the line and Start new game
    at the top and the pile below, with the Coach tile in it, as on phones.)
-5. **All three opponents' tiles look about the same size**, in every layout.
-6. **The words on the table stay centred** between the discards and the foot of the side columns; discards are as
+5. ✓ **All three opponents' tiles look about the same size**, in every layout.
+6. ✓ **The words on the table stay centred** between the discards and the foot of the side columns; discards are as
    big as fits (up to 28px), never the old fixed 20px.
+   (The automatic check covers the discard size only; the centring is checked by eye.)
 
 ## Tiles
 
-7. **Never clip tiles.** No box that holds tiles cuts off their edges, thickness or shadows (in Figma too).
+7. ✓ **Never clip tiles.** No box that holds tiles cuts off their edges, thickness or shadows (in Figma too).
+   (Checked in the game's styles. Two boxes are allowed to: the whole-screen layer the dealt tiles fly in, a phone
+   side column that scrolls when a player's row is too long for the screen, and your part of the phone screen while
+   it slides down to tuck your called sets away. Figma is checked by eye.)
 8. ✓ **In 3D, only the solid tile shows.** The page's flat tiles (including the flat one it throws onto the pile)
    are hidden, so a tile never changes thickness or looks cut off as it lands.
 9. ✓ **Opponents' tiles never move or redraw** unless that player lays down a set (chow, peng) or a kong, or it's a
    new deal. Their row only gets longer on a kong (13 tiles to 14). Their draws from the wall are never shown: no
    tile flies to them, their just-drawn tile isn't displayed, and a row never shifts on a draw or discard.
-10. **One view everywhere in 3D**: almost bird's-eye, the same on every screen. Only the Coach tile is tipped a
-    little more, so she reads as seen from a slightly different angle.
+10. **One view everywhere in 3D**: from above and a little in front (30°), the same on every screen. The Coach tile
+    is seen from that same angle in the game, so she has the other tiles' proportions and never looks like a
+    sticker. Only on the start screen, once she's out of the pile, is she turned to face you (rule 18).
 
 ## Motion
 
