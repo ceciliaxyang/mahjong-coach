@@ -89,9 +89,10 @@
   "./js/strategy.js": "./js/strategy.js?v=7b5f8ce7",
   "./js/swipe.js": "./js/swipe.js?v=d782fe84",
   "./js/tile-look3d.js": "./js/tile-look3d.js?v=17f35be2",
+  "./js/tile-style.js": "./js/tile-style.js?v=3a5342a8",
   "./js/tiles.js": "./js/tiles.js?v=8b4f364b",
-  "./js/tiles3d.js": "./js/tiles3d.js?v=22c99144",
-  "./js/ui.js": "./js/ui.js?v=0c26e236",
+  "./js/tiles3d.js": "./js/tiles3d.js?v=cbbb1275",
+  "./js/ui.js": "./js/ui.js?v=5c97a277",
   "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
   "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
   "./js/lib/three.module.min.js": "./js/lib/three.module.min.js?v=282d1087"
@@ -115,7 +116,7 @@
 <script>
   if (new URLSearchParams(location.search).has("3d")) {
     document.documentElement.classList.add("t3");
-    import("./js/tiles3d.js?v=22c99144");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
+    import("./js/tiles3d.js?v=cbbb1275");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
     setTimeout(function () { if (!document.documentElement.classList.contains("t3ok")) document.documentElement.classList.remove("t3"); }, 8000);
   }
 </script>
@@ -127,7 +128,7 @@
   // landing pile appears. ui.js / deal-anim.js take over these classes once they load (same check as ui.js load())
   (function () {
     var q = new URLSearchParams(location.search);
-    if (q.has("autoplay")) return;
+    if (q.has("autoplay") || q.has("style")) return;   // (?style: a table in play, js/tile-style.js)
     var key = q.has("sandbox") || q.has("start") ? "mahjong-coach:test" : "mahjong-coach:v1", s = null;
     try { s = JSON.parse(localStorage.getItem(key)); } catch (e) { /* storage unavailable */ }
     if (q.has("start") || !(s && s.version === 1 && s.players)) document.body.classList.add("dealing", "dealing-hide", "landing");
@@ -270,6 +271,6 @@
     <div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div>
   </div>
 
-  <script type="module" src="js/ui.js?v=0c26e236"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
+  <script type="module" src="js/ui.js?v=5c97a277"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
 </body>
 </html>

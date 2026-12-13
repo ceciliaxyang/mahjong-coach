@@ -30,7 +30,7 @@ const FEATURES = { learn: PREVIEW || QS.has("learn") };
 // laid out as on a phone held sideways (the move stays on the table, with the phone's compass), not in the bottom sheet
 const NEW_PHONE = document.documentElement.classList.contains("pm");
 const dev = { advice: false };   // Developer settings (Settings → Developer): states forced for checking how they look
-const TEST = QS.has("autoplay") || QS.has("sandbox") || START !== null;   // (?start=…: trying start screens, js/deal-anim.js)
+const TEST = QS.has("autoplay") || QS.has("sandbox") || QS.has("style") || START !== null;   // (?start=…: trying start screens, js/deal-anim.js)
 const KEY = TEST ? "mahjong-coach:test" : "mahjong-coach:v1";
 const $ = (id) => document.getElementById(id);
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -52,6 +52,8 @@ setLang(prefs.lang);
 // never been here (or ?start=offer): at the table's first step (the dice, if there are dice) the coach offers to teach you
 // (not in the phone layout yet: the walkthrough was made for the bottom sheet. Decided 9 Dec 2026)
 let offerTour = FEATURES.learn && (START === "offer" || START === "offer-page" || (START === null && !NEW_PHONE && !savedPrefs.learnTaken && !load()));   // (she keeps offering, each new start with no saved game, until you open the walkthrough)
+// ?style (trying tile looks, js/tile-style.js): always the same table in play, on the test save (your game is untouched)
+if (QS.has("style")) try { localStorage.setItem(KEY, await (await fetch("lab/phones-game-called.json")).text()); } catch { /* the usual start instead */ }
 const firstVisit = !load() || START !== null;  // no saved game: start with the face-down pile and a "Start new game" button (?start=…: every time, on the test save)
 let state = (START === null && load()) || G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });   // (?start=…: always a fresh game)
 state.points = prefs.showScores;  // Scores on = playing with points (a win needs points); off = any complete hand wins

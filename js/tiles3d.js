@@ -5,14 +5,14 @@
    other players' (memory: your tiles always above opponents'). The start screen, the coach's panels and cards keep the
    page's drawn tiles. If 3D can't start, or the phone takes it away, the page's own tiles simply come back. */
 import { faceSvg } from "./tiles.js";
-import { PICK, tileMaterial, artMaterial, shadowOf } from "./tile-look3d.js";
+import { PICK, LOOKS, tileMaterial, artMaterial, shadowOf } from "./tile-look3d.js";
 
 const K = 100;                    // px to one of the scene's units
 const TW = 0.3, TL = 0.45, TT = 0.235;   // a tile's size, as in Mahjong Setup
-const TILT = 10 * Math.PI / 180;  // how far from straight down we look: almost a bird's-eye view, the same everywhere, with a sliver of each tile's near side
+let TILT = 10 * Math.PI / 180;  // how far from straight down we look: almost a bird's-eye view, the same everywhere, with a sliver of each tile's near side
 const SIDE = 32 * Math.PI / 180;  // (how thick a tile is: as thick as shows DEPTH of its width seen from 32°, so a little of it shows from here)
 const COACH_TIP = 16 * Math.PI / 180;   // the Coach tile is tipped towards you by this much more than the table's tiles, so she reads as seen from a slightly different angle
-const DEPTH = 0.35;               // how thick a tile looks, as a share of its width (the page's --depth)
+let DEPTH = 0.35;               // how thick a tile looks, as a share of its width (the page's --depth)
 const COLS = 7, ROWS = 6, FS = 4, MAX = 220;
 // the tiles drawn here: on the table, in hands and in the air; not in the coach's panels, cards, buttons or words
 const TILES = ":is(.table, #sheet, .deal-layer) .tile";
@@ -122,6 +122,14 @@ async function start() {
   // the Coach tile: a solid tile with no face of its own (her drawing, on the page, lies on its top), drawn with yours
   const coachSet = set(); coachSet.show = (v) => { coachSet.bodies.visible = v; coachSet.faces.visible = false; };
   tex.needsUpdate = true;
+  // ?style: a panel for trying other looks on the table (js/tile-style.js). tall: a tile's height as a share of its
+  // width; tilt: how far from straight down we look, in degrees
+  if (new URLSearchParams(location.search).has("style")) import("./tile-style.js").then((m) => m.panel({ LOOKS, now: { ...PICK, tall: +(DEPTH / Math.sin(SIDE)).toFixed(2), tilt: 10 },
+    apply(o) {
+      stuff.set(o); const sh = shadowOf(THREE, o); ground.material.opacity = sh.opacity; ground.material.color.copy(sh.color);
+      DEPTH = o.tall * Math.sin(SIDE); TILT = o.tilt * Math.PI / 180;
+      LOOK.set(0, -Math.cos(TILT), -Math.sin(TILT)); camera.rotation.set(-(Math.PI / 2 - TILT), 0, 0); size = "";
+    } }));
   await renderer.compileAsync(scene, camera);
 
   /* ── each frame: where the page has put every tile, and how each solid tile gets there ──
