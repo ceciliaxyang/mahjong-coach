@@ -91,7 +91,7 @@
   "./js/tile-look3d.js": "./js/tile-look3d.js?v=17f35be2",
   "./js/tile-style.js": "./js/tile-style.js?v=8d3367be",
   "./js/tiles.js": "./js/tiles.js?v=8b4f364b",
-  "./js/tiles3d.js": "./js/tiles3d.js?v=7a754d98",
+  "./js/tiles3d.js": "./js/tiles3d.js?v=e27578c7",
   "./js/ui.js": "./js/ui.js?v=5c97a277",
   "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
   "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
@@ -111,12 +111,12 @@
   html.t3 body > .tile, html.t3 body > .fly-shadow { visibility: hidden !important; }
   /* the Coach tile: her drawing stays, on the solid tile's top; its drawn side and shadow go */
   html.t3.t3ok :is(.coach, .landing-coach) :is(.ct-rim, .ct-edge, .ct-shadow) { visibility: hidden; }
-  html.t3.t3ok :is(.coach, .landing-coach) .ct-face { background: none; box-shadow: none; }
+  html.t3.t3ok :is(.coach, .landing-coach) .ct-face { background: none; box-shadow: none; opacity: 0; }   /* (her drawing is painted into the solid tile) */
 </style>
 <script>
   if (new URLSearchParams(location.search).has("3d")) {
     document.documentElement.classList.add("t3");
-    import("./js/tiles3d.js?v=7a754d98");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
+    import("./js/tiles3d.js?v=e27578c7");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
     setTimeout(function () { if (!document.documentElement.classList.contains("t3ok")) document.documentElement.classList.remove("t3"); }, 8000);
   }
 </script>

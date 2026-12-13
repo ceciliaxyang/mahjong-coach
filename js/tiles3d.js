@@ -109,18 +109,56 @@ async function start() {
   const stuff = tileMaterial(THREE, { TW, TT, TL, sun: new THREE.Vector3(0, 1, 0) }); stuff.set(PICK);
   const tex = new THREE.CanvasTexture(sheet); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const art = artMaterial(THREE, { tex, COLS, ROWS, U: stuff.U });
-  function set() {
+  function set(mat = art, fw = TW * 0.86, fl = fw * 4 / 3) {
     const body = new RoundedBoxGeometry(TW, TT, TL, 3, 0.022); body.setAttribute("tone", new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1));
     const bodies = new THREE.InstancedMesh(body, stuff.mat, MAX); bodies.castShadow = true; bodies.frustumCulled = false;
-    const face = new THREE.PlaneGeometry(TW * 0.86, TW * 0.86 * 4 / 3); face.rotateX(-Math.PI / 2); face.translate(0, TT / 2 + 0.0015, 0);
+    const face = new THREE.PlaneGeometry(fw, fl); face.rotateX(-Math.PI / 2); face.translate(0, TT / 2 + 0.0015, 0);
     const cells = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 2), 2); face.setAttribute("cell", cells);
-    const faces = new THREE.InstancedMesh(face, art, MAX); faces.instanceMatrix = bodies.instanceMatrix; faces.frustumCulled = false; faces.renderOrder = 2;
+    const faces = new THREE.InstancedMesh(face, mat, MAX); faces.instanceMatrix = bodies.instanceMatrix; faces.frustumCulled = false; faces.renderOrder = 2;
     scene.add(bodies, faces);
     return { bodies, faces, cells, show(v) { bodies.visible = faces.visible = v; } };
   }
   const sets = [set(), set()];
-  // the Coach tile: a solid tile with no face of its own (her drawing, on the page, lies on its top), drawn with yours
-  const coachSet = set(); coachSet.show = (v) => { coachSet.bodies.visible = v; coachSet.faces.visible = false; };
+  // the Coach tile: her drawing is painted into the tile as the other tiles' art is (carved in, lit with the tile),
+  // from the page's own pictures of her, piece by piece as the page has them posed (so she still moves); a little
+  // smaller than the tile's top and fading out towards its edges, like ink on it and not a sticker. Drawn with yours.
+  const cc = Object.assign(document.createElement("canvas"), { width: 256, height: 384 }), cg = cc.getContext("2d");
+  cg.fillStyle = "#fff"; cg.fillRect(0, 0, cc.width, cc.height);
+  const coachTex = new THREE.CanvasTexture(cc); coachTex.colorSpace = THREE.SRGBColorSpace; coachTex.anisotropy = 4;
+  const coachArt = artMaterial(THREE, { tex: coachTex, COLS: 1, ROWS: 1, U: stuff.U });
+  coachArt.customProgramCacheKey = () => "coach-art";   // (its own program: the sheet's is built for 7 x 6 pictures)
+  const coachSet = set(coachArt, TW, TL);
+  let coachKey = "";
+  function paintCoach(face) {
+    const parts = []; let key = `${face.offsetWidth}`;
+    for (const im of face.querySelectorAll("img")) {
+      if (!im.complete || !im.naturalWidth) return;
+      const chain = []; let a = 1;
+      for (let e = im; e !== face; e = e.parentElement) { const cs = getComputedStyle(e); a *= +cs.opacity; chain.unshift([e, cs.transform, cs.transformOrigin]); }
+      key += `|${im.src.slice(-24)},${a.toFixed(2)},${chain.map((c) => c[1]).join(";")}`;
+      parts.push({ im, a, chain });
+    }
+    if (!parts.length || key === coachKey) return;
+    coachKey = key;
+    const IN = 0.88, k = cc.width / face.offsetWidth * IN, w = cc.width, h = cc.height;
+    cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalAlpha = 1; cg.fillStyle = "#fff"; cg.fillRect(0, 0, w, h);
+    for (const p of parts) {
+      if (p.a < .01) continue;
+      cg.setTransform(k, 0, 0, k, w * (1 - IN) / 2, h * (1 - IN) / 2); cg.globalAlpha = p.a;
+      for (const [e, t, o] of p.chain) {
+        const [ox, oy] = o.split(" ").map(parseFloat);
+        cg.translate(e.offsetLeft + ox, e.offsetTop + oy);
+        if (t !== "none") { const m = new DOMMatrix(t); cg.transform(m.a, m.b, m.c, m.d, m.e, m.f); }
+        cg.translate(-ox, -oy);
+      }
+      cg.drawImage(p.im, 0, 0, p.im.offsetWidth, p.im.offsetHeight);
+    }
+    // (fading to bare tile before each edge)
+    cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalAlpha = 1;
+    const fade = (x0, y0, x1, y1) => { const g = cg.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, "#fff"); g.addColorStop(.3, "#fff"); g.addColorStop(1, "rgba(255,255,255,0)"); cg.fillStyle = g; cg.fillRect(0, 0, w, h); };
+    const m = w * .15; fade(0, 0, m, 0); fade(w, 0, w - m, 0); fade(0, 0, 0, m); fade(0, h, 0, h - m);
+    coachTex.needsUpdate = true;
+  }
   tex.needsUpdate = true;
   // ?style: a panel for trying other looks on the table (js/tile-style.js). tall: a tile's height as a share of its
   // width; tilt: how far from straight down we look, in degrees
@@ -397,7 +435,7 @@ async function start() {
       // else is her turning over)
       const flat = sm && Math.abs(sm.m33 - 1) < 1e-6 && Math.abs(sm.m13) < 1e-6 ? Math.atan2(sm.b, sm.a) : 0;
       // (with no second side of her own on the page, she really turns over: her green back shows, and her drawing is
-      // laid onto the solid tile's top the whole way round: lay, below)
+      // part of the tile, so it turns with it)
       const real = !!sm && !flat && !spin.querySelector(".lc-back");
       const turn = sm && !flat && !real ? Math.acos(Math.max(-1, Math.min(1, sm.m11))) : 0, backSide = turn > Math.PI / 2;
       const side = backSide ? face.closest(".lc-spin").querySelector(".lc-back .ct-face") || face : face;
@@ -418,17 +456,16 @@ async function start() {
       Q1.premultiply(Q2.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -tip));   // (tipped towards you: more of her near side shows)
       // (the middle of her top is where her drawing's middle is; the tile's own middle is half its thickness under that, along its own tipped axis)
       const P = new THREE.Vector3(); at(r.left + r.width / 2, r.top + r.height / 2, TT * thick + hover, P);
-      lay(face, real && Math.abs(tilt) > 1e-3 ? { C: P, q: Q1, hw: TW * sx / 2, hl: TL * sz / 2, ow, oh } : null);
+      if (!nc) paintCoach(face);
       P.addScaledVector(V.set(0, 1, 0).applyQuaternion(Q1), -TT * thick / 2);
       coachSet.bodies.setMatrixAt(nc++, M.compose(P, Q1, new THREE.Vector3(sx * (backSide || turn ? 1 : 1), thick, sz)));
     }
-    for (const [f, c] of laid) if (!f.isConnected) { c.remove(); laid.delete(f); }
     if (nc) busy = true;   // (she's always bobbing)
     const sig = busy ? "" : key.join("|");
     if (!busy && sig === last && !moved) return;
     last = sig;
     sets.forEach((s, j) => { s.bodies.count = s.faces.count = Math.min(n[j], MAX); s.bodies.instanceMatrix.needsUpdate = true; s.cells.needsUpdate = true; });
-    coachSet.bodies.count = nc; coachSet.bodies.instanceMatrix.needsUpdate = true;
+    coachSet.bodies.count = coachSet.faces.count = nc; coachSet.bodies.instanceMatrix.needsUpdate = true;
     renderer.clear();
     sets[0].show(true); sets[1].show(false); coachSet.show(false); renderer.render(scene, camera);
     renderer.clearDepth();
@@ -437,33 +474,6 @@ async function start() {
     renderer.clearDepth();
     sets[1].show(false); coachSet.show(true); renderer.render(scene, camera);
     root.classList.add("t3ok");
-  }
-  // the Coach tile turning over: the page's flat drawing can't tip with the solid tile, so while she turns a copy of
-  // it is laid exactly onto the tile's top (its corners worked out from the tile itself), and hidden while that
-  // side faces away and her green back shows. Once she's flat again the page's own drawing is back.
-  const laid = new Map(), E1 = new THREE.Vector3(), E2 = new THREE.Vector3(), C0 = new THREE.Vector3();
-  function lay(face, on) {
-    let c = laid.get(face);
-    if (!on) { if (c) { c.remove(); laid.delete(face); face.style.visibility = ""; } return; }
-    if (!c) {
-      const tile = face.closest(".coach-tile").cloneNode(true);
-      tile.querySelectorAll(".ct-glow, .ct-shadow, .ct-rim, .ct-edge, .ct-label").forEach((x) => x.remove());
-      tile.style.setProperty("--w", `${on.ow}px`);
-      Object.assign(tile.style, { margin: "0", position: "relative" });
-      Object.assign(tile.querySelector(".ct-body").style, { animation: "none", transform: "none", filter: "none" });
-      Object.assign(tile.querySelector(".ct-face").style, { background: "none", boxShadow: "none" });
-      c = document.createElement("div"); c.setAttribute("aria-hidden", "true");
-      Object.assign(c.style, { position: "fixed", left: "0", top: "0", zIndex: "61", pointerEvents: "none", transformOrigin: "0 0" });
-      c.append(tile); document.body.append(c); laid.set(face, c);
-      face.style.visibility = "hidden";
-    }
-    // the top's corners on the screen: top left, top right, bottom left (her drawing's top is the tile's far end)
-    const px = (v) => { V.copy(v).project(camera); return [(V.x + 1) / 2 * W, (1 - V.y) / 2 * H]; };
-    E1.set(1, 0, 0).applyQuaternion(on.q).multiplyScalar(on.hw); E2.set(0, 0, 1).applyQuaternion(on.q).multiplyScalar(on.hl);
-    const p0 = px(C0.copy(on.C).sub(E1).sub(E2)), p1 = px(C0.copy(on.C).add(E1).sub(E2)), p3 = px(C0.copy(on.C).sub(E1).add(E2));
-    const a = (p1[0] - p0[0]) / on.ow, b = (p1[1] - p0[1]) / on.ow, cc = (p3[0] - p0[0]) / on.oh, d = (p3[1] - p0[1]) / on.oh;
-    c.style.transform = `matrix(${a}, ${b}, ${cc}, ${d}, ${p0[0]}, ${p0[1]})`;
-    c.style.visibility = a * d - b * cc > 0 ? "visible" : "hidden";
   }
   // the discards' count badges sat on the page's tiles: copies of them ride on top of the solid ones
   // (a copy is kept while there's a badge showing the same number at the same size, and only moved as the pile
