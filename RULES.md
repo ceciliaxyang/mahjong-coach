@@ -25,7 +25,7 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
    big as fits (up to 28px), never the old fixed 20px.
    (The automatic check covers the discard size only; the centring is checked by eye.)
 
-19. ✓ **On phones, Start new game sits exactly where the game's own bottom buttons do** (Roll the dice, Discard):
+19. ✓ **On phones, Start new game sits exactly where the game's own bottom buttons do** (Start game, Discard):
     the same side edges, height and distance from the bottom. On Start it stays there and fades (it doesn't slide up
     with the name and the line).
 
@@ -60,6 +60,10 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
 
 ## Game
 
+21. ✓ **The dice roll on their own.** Once the table is set up, "Rolling the dice to see who goes first" shows for
+    about a second and the dice are thrown, with no button to press. (A little longer, about five seconds, while the
+    Coach's first-visit offer to teach is up; while her walkthrough is open they wait.) Start game, after the result,
+    is still a button.
 15. ✓ **Dice only for a brand new game.** After a hand ends (someone wins, or the wall runs out), Start new game
     deals the next hand with no dice: the result decides the dealer (the dealer stays on their own win or a draw,
     otherwise the deal passes to the next player).

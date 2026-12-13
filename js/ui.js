@@ -791,7 +791,7 @@ function compassHtml() {
   const name = who === 0 ? "You" : state.players[who].name, corner = document.documentElement.classList.contains("pm-corner");
   // (and "Roll the dice" already while the tiles are dealt, before the dice come in)
   const b = document.body.classList, preDice = !diceSeats && !noDice && prefs.rollDealer && b.contains("dealing") && !b.contains("dice-rolled");
-  const label = !corner ? name : diceSeats === "before" || preDice ? "Roll the dice" : diceSeats === "after" ? "Get started"
+  const label = !corner ? name : diceSeats === "before" || preDice ? "Rolling the dice" : diceSeats === "after" ? "Get started"
     : turnHolder() == null ? name : who === 0 ? "Your turn" : `${name}'s turn`;
   // (the dice start screen: no name under the circles until the roll, as they already say who's who; the corner
   // layout's title always shows)
@@ -1225,7 +1225,7 @@ function renderPane() {
   const action = h?.win ? `<button type="button" class="btn red" data-pane-mahjong>Mahjong</button>` : `<button type="button" class="btn" data-close>Got it</button>`;
   const suggestion = h ? `<h3>${h.title}</h3>${pickCard}${h.html}${foot(h.pick?.k ?? null)}<div class="pane-actions">${action}</div>` : "";
   // not your move: one quiet line so the panel isn't empty
-  body.innerHTML = h ? suggestion : `<p class="empty">${diceBar ? "Roll the dice first. Once the game starts, I'm here for every move." : "It's not your turn yet. I'll speak up if I spot something."}</p>${diceBar ? "" : foot()}`;
+  body.innerHTML = h ? suggestion : `<p class="empty">${diceBar ? "The dice are rolling. Once the game starts, I'm here for every move." : "It's not your turn yet. I'll speak up if I spot something."}</p>${diceBar ? "" : foot()}`;
 }
 
 /* The walkthrough (js/learn.js). Finishing it turns Extra help on. `midGame`: from her sheet, back to the game after. */
@@ -1236,8 +1236,11 @@ const loadTour = () => (tourModule ||= import("./learn.js"));
 async function runTour(midGame = false) {
   offerOpen = false;
   if (!prefs.learnTaken) { prefs.learnTaken = true; savePrefs(); }   // (opened once: her first-visit offer stops)
+  const go = diceGo;   // (the dice wait while it's open)
+  diceHold?.();
   const m = await loadTour();
   const how = await m.walkthrough({ midGame });
+  if (how !== "done" && diceSkip) go?.();
   // finished: back at the table with no dice to roll: your hand face up, and your turn to throw a tile away
   if (how === "done" && diceSkip) {
     // (said once the hand is face up)
@@ -1476,7 +1479,7 @@ function toggleDiceBubble() {
   // (before the roll: roll first; once rolled: Start game)
   const rolled = document.body.classList.contains("dice-rolled");
   showBubble({ id: "dice", bubble: rolled ? "Tap Start game when you're ready. Once it starts, I'm here for every move."
-    : "Roll the dice first. Once the game starts, I'm here for every move." });
+    : "The dice are rolling. Once the game starts, I'm here for every move." });
 }
 $("paneClose").addEventListener("click", closePane);
 // phones: swipe either sheet down to close it
@@ -1776,16 +1779,43 @@ const setDealer = (dealer) => {
 // result then rises in, with Start game
 let practiceNext = false;   // (the next new game is the practice hand: see runTour)
 let diceSkip = null;   // (set while Roll the dice waits: skips the dice, see runTour)
+let diceHold = null, diceGo = null;   // (pause and restart the automatic roll: while the walkthrough is open)
 let diceOff = null;   // (stops listening for the last button, if it's still waiting: a new ask replaces it)
+// (Roll the dice isn't a button any more: the dice roll on their own a moment after the table is set up, RULES.md 21)
+const AUTO_ROLL_MS = 1100;
 const diceAsk = (say, btn = null) => {
   diceOff?.(); diceOff = null;
+  const auto = btn === "Roll the dice";
+  if (auto) btn = null;
   const prev = diceBar;
   const out = !!(prev?.out && prev.say === say && !btn);
   diceBar = say === null ? null : { say, btn, out, held: out ? prev.held : null, enter: !!(prev?.out && !out && say) };
   document.body.classList.toggle("dice-asking", !!diceBar);
   render();
-  if (btn && diceSeats === "before") { offerTourNow(); sayHelpLine(); }
+  if ((btn || auto) && diceSeats === "before") { offerTourNow(); sayHelpLine(); }
   if (diceBar?.enter) setTimeout(() => { if (diceBar) diceBar.enter = false; }, 0);   // (it rises in once, not on every render)
+  if (auto) return new Promise((resolve) => {
+    const roll = () => {
+      diceSkip = null; diceOff = null; diceHold = diceGo = null;
+      if (offerOpen) { offerOpen = false; if ($("bubble").dataset.id === "offer") hideBubble(); }   // (rolled: her offer goes)
+      if (diceSeats !== "before" || !diceBar) return resolve();
+      diceBar.out = true;   // (the words fade out as the dice come in, their room kept)
+      $("bar").classList.add("dice-leaving");
+      setTimeout(resolve, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220);
+    };
+    // (a little longer while her first-visit offer is up, so there's time to take it)
+    let timer = setTimeout(roll, offerOpen ? 5000 : AUTO_ROLL_MS);
+    diceHold = () => clearTimeout(timer);
+    diceGo = () => { clearTimeout(timer); timer = setTimeout(roll, AUTO_ROLL_MS); };
+    // (the walkthrough, finished: no dice, straight to your hand and your turn)
+    diceSkip = () => { diceSkip = null; diceHold = diceGo = null; clearTimeout(timer); resolve("skip"); };
+    diceOff = () => { diceHold = diceGo = null; clearTimeout(timer); };
+    if (practiceNext) {   // (the walkthrough, finished from Settings: this new game is the practice hand)
+      practiceNext = false;
+      helpLinePending = "In every round, you need to discard a tile you don't want. If you need help picking a tile, tap me.";
+      Practice.start(state); diceSkip();
+    }
+  });
   if (!btn) return Promise.resolve();
   return new Promise((resolve) => {
     // (the walkthrough, finished: no dice, straight to your hand and your turn)

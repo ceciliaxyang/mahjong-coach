@@ -78,6 +78,11 @@ check("rule 20: on phones the discards never shrink below 80% of the opponents' 
   const j = read("js/phone-layout.js");
   assert(/const lo = Math\.max\(20, Math\.ceil\(oppW \* 0\.8\)\);[\s\S]{0,80}for \(; sw > lo; sw--\)/.test(j), "js/phone-layout.js: the discards' smallest size must be 80% of the opponents' tiles (lo), not a flat 20px");
 });
+check("rule 21: the dice roll on their own, with no Roll the dice button", () => {
+  const u = read("js/ui.js");
+  assert(/const auto = btn === "Roll the dice";\s*if \(auto\) btn = null;/.test(u), "js/ui.js: diceAsk must turn Roll the dice into an automatic roll (no button)");
+  assert(/setTimeout\(roll, offerOpen \? 5000 : AUTO_ROLL_MS\)/.test(u) && /const AUTO_ROLL_MS = (\d+);/.test(u) && +u.match(/const AUTO_ROLL_MS = (\d+);/)[1] <= 2000, "js/ui.js: the dice must roll by themselves about a second after the table is set up");
+});
 check("rule 7: no box that holds tiles clips them", () => {
   const HOLDS = /(^|[^\w-])(\.(hand|exposed|discards|dstack|seat|seat-\w+|line|sheet|table|felt|center|me|melds|flowers|wall|page)|#(hand|sheet|table|discards|meExposed))(?![\w-])/;
   // (a phone side column that scrolls when a row is too long for the screen; and your part of the phone screen while
