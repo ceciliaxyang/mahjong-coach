@@ -81,6 +81,8 @@ check("rule 17: Start new game listens from the moment it shows (before anything
   assert(made > 0, "the start screen has no Start new game button");
   const rest = d.slice(made), listen = rest.indexOf('btn.addEventListener("click"'), firstWait = rest.indexOf("await ");
   assert(listen > 0 && listen < firstWait, "the button must take its click before the first await after it's made");
+  assert(/body\.landing \.table, body\.landing \.table \* \{ pointer-events: none !important; \}/.test(read("css/style.css")),
+    "the hidden table under the start screen must not take taps (it once covered the button)");
 });
 check("the practice hand is rigged: your 13, and the 14th on top of the wall", () => {
   for (let n = 0; n < 50; n++) {

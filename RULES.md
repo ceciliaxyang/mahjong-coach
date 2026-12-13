@@ -58,5 +58,6 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
 14. Work goes to `preview`. To live only when asked, and only that thread's commits (cherry-pick).
 17. ✓ **Every deploy, Start new game must work.** Before each publish (preview or live), open the start screen
     (`?start`, and `?3d&start`) at phone and computer size, press Start new game, and see the table dealt with no
-    errors. Then press it once more on the published site. (The automatic check only covers that the button listens
-    from the moment it shows; the press itself is done by hand in the browser.)
+    errors. Then press it once more on the published site. Press it with a real click at the button's place (not
+    a scripted `.click()`, which skips anything lying on top of it), at more than one window size. (The automatic check only covers that the button listens
+    from the moment it shows and that the hidden table under the start screen takes no taps; the press itself is done by hand in the browser.)
