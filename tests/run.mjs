@@ -78,7 +78,7 @@ check("rule 7: no box that holds tiles clips them", () => {
   const HOLDS = /(^|[^\w-])(\.(hand|exposed|discards|dstack|seat|seat-\w+|line|sheet|table|felt|center|me|melds|flowers|wall|page)|#(hand|sheet|table|discards|meExposed))(?![\w-])/;
   // (a phone side column that scrolls when a row is too long for the screen; and your part of the phone screen while
   // it can slide down to tuck your called sets away: its clip starts well outside the box)
-  const ALLOWED = ["html.pm .seat.pm-scroll .line", "html.pm.pm-can-slide .sheet > .me"];
+  const ALLOWED = ["html.pm .seat.pm-scroll .line", "html.pm.pm-can-slide .sheet > .me", "html.pm.pm-tucked .sheet > .me"];
   for (const f of ["css/style.css", "css/phone-layout.css", "index.html"]) {
     for (const m of noComments(read(f)).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       if (!/(^|[;\s])(overflow(-[xy])?:\s*(hidden|auto|scroll|clip)|clip-path:(?!\s*none)|contain:\s*[^;]*paint)/.test(m[2])) continue;
