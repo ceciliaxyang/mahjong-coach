@@ -629,6 +629,10 @@ export async function introDeal(startNew, hooks = {}) {
   // tile resting against it, then the name, what the game is, and Start new game)
   const START = hooks.start ?? null;   // (ui.js: only on the preview site)
   let started, pile, words;
+  // (the phone layout's start screen: see below)
+  const PM = document.documentElement.classList.contains("pm");
+  let coachIn = "none", coachOut = null;   // (her place in the pile as a move from her own spot; her way out, once begun)
+  let coachSlot = null;   // where the Coach tile lies in the pile, until she comes out of it
   if (START === "tip") {
     // ("tip") the coach's first tip as the start screen: the name, a small hand with the coach pointing out the
     // tile to throw away, three short lines on what the game is, and Start new game. The pile only appears on Start.
@@ -744,6 +748,26 @@ export async function introDeal(startNew, hooks = {}) {
     started = new Promise((resolve) => btn.addEventListener("click", resolve, { once: true }));
     try { await document.fonts.load('200px "Instrument Serif"'); } catch { /* fine without it */ }
     const tTop = title.getBoundingClientRect().top;
+    if (PM) {
+      // the phone layout: the name and the line under it near the top, the pile (face up, the Coach tile in it)
+      // filling the space between them and Start new game. Laid out at half size and doubled about its middle, so
+      // the tiles are big enough to read and the pile runs off the sides
+      title.style.bottom = sub.style.bottom = "auto";
+      title.style.top = `${72 + safeTop()}px`;
+      sub.style.top = `${title.getBoundingClientRect().bottom + 12}px`;
+      const k = 2, y0 = sub.getBoundingClientRect().bottom + 44, y1 = btn.getBoundingClientRect().top - 24;
+      const ox = innerWidth / 2, oy = (y0 + y1) / 2, w = innerWidth * 1.2 / k, h = Math.max(120, y1 - y0) / k;
+      pile = pileLayout(60, true, { left: ox - w / 1.8, top: oy - h / 2, width: w / 0.9, height: h });
+      const at = (x, y) => ({ x: ox + (x - ox) * k, y: oy + (y - oy) * k });
+      pile = { ...pile, ...at(pile.cx, pile.cy), rx: pile.rx * k, ry: pile.ry * k, w: pile.w * k,
+        slots: pile.slots.map((p) => ({ ...p, ...at(p.x, p.y), s: p.s * k })) };
+      pile.cx = pile.x; pile.cy = pile.y;
+      // the Coach tile takes the place of the tile nearest the pile's middle that's wholly on the screen
+      const near = (p) => Math.hypot(p.x - ox, p.y - oy);
+      const mid = pile.slots.reduce((best, p) => (near(p) < near(best) ? p : best));
+      pile.slots.splice(pile.slots.indexOf(mid), 1);
+      coachSlot = { x: mid.x, y: mid.y, w: pile.w * 1.2 };   // (a little larger than the rest: she's drawn finer)
+    } else {
     // the pile fills the space above the name, starting a little above the top of the screen
     pile = pileLayout(60, true, { left: 0, top: -0.04 * innerHeight, width: innerWidth, height: tTop + 0.04 * innerHeight - 8 });
     // phones (Figma 2454:37387): the same pile at twice the size about the middle of the screen, so the tiles
@@ -754,6 +778,7 @@ export async function introDeal(startNew, hooks = {}) {
       pile = { ...pile, ...at(pile.cx, pile.cy), rx: pile.rx * k, ry: pile.ry * k, w: pile.w * k,
         slots: pile.slots.map((p) => ({ ...p, ...at(p.x, p.y), s: p.s * k })) };
       pile.cx = pile.x; pile.cy = pile.y;
+    }
     }
     words = [title, sub, btn];
   }
@@ -767,12 +792,24 @@ export async function introDeal(startNew, hooks = {}) {
     // the coach who'll take you through the game (ui.js picks one of the two at random on each visit), bobbing
     coach.className = "landing-coach";
     coach.innerHTML = `<span class="coach-tile lc-shadow"><span class="ct-shadow"></span></span><span class="lc-spin">
-      <span class="lc-side lc-front">${coachTileHtml()}</span></span>`;
+      <span class="lc-side lc-front">${coachTileHtml()}</span>${coachSlot ? `<span class="lc-side lc-back">${coachTileHtml()}</span>` : ""}</span>`;
     document.body.append(coach);   // (not in the deal layer: she stays in front of the sheet, the hand and the tiles)
     // phones: she stands centred just above the name (in the corner she'd cover the words and the button); placed
     // again whenever the window changes size, until the game starts
     const name = words?.find((w) => w.classList?.contains("landing-title"));
     const place = () => {
+      if (coachSlot) {
+        // the phone layout: her place is the lower right of the screen, beside Start new game; while she's still in
+        // the pile she's held at her tile's spot there, at the pile's size
+        const W = 64;
+        coach.style.setProperty("--lc-w", `${W}px`);
+        const gw = document.querySelector("#coach .coach-tile")?.getBoundingClientRect().width || 40;
+        coach.style.setProperty("--lc-k", `${W / gw}`);
+        Object.assign(coach.style, { left: "auto", right: "16px", bottom: "calc(44px + env(safe-area-inset-bottom))", transform: "none" });
+        const r = coach.getBoundingClientRect();
+        coach.style.transform = coachIn = coachOut ? "none" : `translate(${coachSlot.x - (r.left + r.width / 2)}px, ${coachSlot.y - (r.top + r.height / 2)}px) scale(${coachSlot.w / W})`;
+        return;
+      }
       const phone = matchMedia("(max-width: 600px)").matches;
       coach.style.setProperty("--lc-w", `${phone ? 96 : 120}px`);
       // her shadow is the game's Coach tile's shadow at this size, so as she flies there and shrinks it becomes that one
@@ -786,10 +823,24 @@ export async function introDeal(startNew, hooks = {}) {
     addEventListener("resize", place);
     started.then(() => removeEventListener("resize", place));
     // she's in her place from the start, floating, and fades in with the pile
-    coach.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 350, easing: "ease-out", fill: "backwards" });
+    if (coachSlot) coach.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 200, fill: "backwards" });
+    else coach.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 350, easing: "ease-out", fill: "backwards" });
   }
+  // (the phone layout) a moment in the pile, then she spins out of it to the lower right of the screen, turning over
+  // once on the way. Start pressed before that: she comes out at once, and the game waits for her to land
+  const comeOut = () => (coachOut ||= (async () => {
+    if (!coachSlot) return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches, t = { duration: still ? 1 : 900, easing: "cubic-bezier(.3, .1, .2, 1)" };
+    const from = coachIn;
+    coach.style.transform = "none";
+    const fly = coach.animate([{ transform: from }, { transform: "none" }], t);
+    if (!still) coach.querySelector(".lc-spin").animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(360deg)" }], t);
+    await fly.finished;
+  })());
+  if (coachSlot) Promise.race([wait(1500), started]).then(comeOut);
   // a moment face up, then the pile is turned face down in a wave and hands start mixing it, as at a real table
-  const idle = matchMedia("(prefers-reduced-motion: reduce)").matches ? { stop: async () => {} } : (() => {
+  // (the phone layout: the pile stays face up, as it was tipped out, until Start)
+  const idle = PM && coachSlot || matchMedia("(prefers-reduced-motion: reduce)").matches ? { stop: async () => {} } : (() => {
     let mixing = null, stopping = false;
     const ready = (async () => {
       await wait(1300);
@@ -802,7 +853,7 @@ export async function introDeal(startNew, hooks = {}) {
     return { stop: async () => { stopping = true; await ready; if (mixing) await mixing.stop(); } };
   })();
   await started;
-  await idle.stop();
+  await Promise.all([idle.stop(), comeOut()]);
   words.forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => el.remove()));
   // the Coach tile goes to her corner, where she waits for the game (the real one fades in after the deal)
   if (coach) {
