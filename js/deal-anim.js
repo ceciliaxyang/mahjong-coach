@@ -527,6 +527,7 @@ function newLayer() {
 async function dealFromPile(layer, ghosts, pile, startNew, hooks) {
   const body = document.body;
   const dice = !!hooks.useDice?.();   // ("Determine dealer" on: everyone is dealt 13, face down, then the dice)
+  body.classList.remove("words-out");
   startNew();
   if (dice) diceSetup(hooks);
   await frame();
@@ -634,6 +635,12 @@ export async function introDeal(startNew, hooks = {}) {
   // (the phone layout's start screen: see below)
   const PM = document.documentElement.classList.contains("pm");
   try { CSS.registerProperty({ name: "--lc-lift", syntax: "<number>", inherits: true, initialValue: "1" }); } catch { /* registered already, or not supported: she lifts in one step */ }
+  // (how far she's turned to face you, once out of the pile: 0 lying as the table's tiles do, 1 face up to you: js/tiles3d.js)
+  try { CSS.registerProperty({ name: "--lc-face", syntax: "<number>", inherits: true, initialValue: "0" }); } catch { /* as above */ }
+  // she never lies upside down in the pile: her tile's angle there, taken the right way up (a tile turned half round
+  // fills the same place), and the place is one where that's no more than this far off upright
+  const upright = (rot) => { const r = ((rot % 360) + 540) % 360 - 180; return Math.abs(r) > 90 ? r - 180 * Math.sign(r) : r; };
+  const pickSlot = (slots, near) => { const by = slots.slice().sort((a, b) => near(a) - near(b)); return by.slice(0, 12).find((p) => Math.abs(upright(p.rot)) <= 40) || by[0]; };
   let coachIn = () => "none", coachOut = null;   // (her place in the pile as a move from her own spot; her way out, once begun)
   let coachSlot = null, keepOut = null;   // where the Coach tile lies in the pile, until she comes out of it
   if (START === "tip") {
@@ -767,9 +774,9 @@ export async function introDeal(startNew, hooks = {}) {
       pile.cx = pile.x; pile.cy = pile.y;
       // the Coach tile takes the place of the tile nearest the pile's middle that's wholly on the screen
       const near = (p) => Math.hypot(p.x - ox, p.y - oy);
-      const mid = pile.slots.reduce((best, p) => (near(p) < near(best) ? p : best));
+      const mid = pickSlot(pile.slots.filter((p) => p.x > pile.w && p.x < innerWidth - pile.w), near);
       pile.slots.splice(pile.slots.indexOf(mid), 1);
-      coachSlot = { x: mid.x, y: mid.y, w: pile.w, rot: mid.rot };   // (one of the pile's tiles: its size, its angle)
+      coachSlot = { x: mid.x, y: mid.y, w: pile.w, rot: upright(mid.rot) };   // (one of the pile's tiles: its size, its angle)
     } else if (matchMedia("(min-width: 761px)").matches) {
       // computers: the name at the top, the line and Start new game under it, and the pile filling the screen below,
       // round the button and off the sides and the bottom. The Coach tile lies in it, as on phones
@@ -791,9 +798,9 @@ export async function introDeal(startNew, hooks = {}) {
       pile.slots = pile.slots.filter((p) => !keepOut(p));
       // the Coach tile takes the place of a tile in the middle of what shows of the pile
       const ox = innerWidth / 2, oy = (yb + innerHeight) / 2, near = (p) => Math.hypot(p.x - ox, p.y - oy);
-      const mid = pile.slots.reduce((best, p) => (near(p) < near(best) ? p : best));
+      const mid = pickSlot(pile.slots.filter((p) => p.y < innerHeight - pile.w), near);
       pile.slots.splice(pile.slots.indexOf(mid), 1);
-      coachSlot = { x: mid.x, y: mid.y, w: pile.w, rot: mid.rot };
+      coachSlot = { x: mid.x, y: mid.y, w: pile.w, rot: upright(mid.rot) };
     } else {
     // the pile fills the space above the name, starting a little above the top of the screen
     pile = pileLayout(60, true, { left: 0, top: -0.04 * innerHeight, width: innerWidth, height: tTop + 0.04 * innerHeight - 8 });
@@ -846,6 +853,7 @@ export async function introDeal(startNew, hooks = {}) {
         coach.classList.toggle("lc-in", !coachOut);
         // (how far out of the pile she is: 0 lying in it, flat on the table like the rest; 1 out, floating)
         coach.style.setProperty("--lc-lift", coachOut ? 1 : 0);
+        coach.style.setProperty("--lc-face", coachOut ? 1 : 0);
         return;
       }
       const phone = matchMedia("(max-width: 600px)").matches;
@@ -873,13 +881,16 @@ export async function introDeal(startNew, hooks = {}) {
     coach.classList.remove("lc-in");
     coach.style.transform = "none";
     coach.style.setProperty("--lc-lift", 1);
+    coach.style.setProperty("--lc-face", 1);
+    coach.animate([{ "--lc-face": 0 }, { "--lc-face": 0, offset: 0.3 }, { "--lc-face": 1 }], { duration: t.duration, easing: "ease-in-out" });
     // (she lifts off the table first, then goes)
     coach.animate([{ "--lc-lift": 0 }, { "--lc-lift": 1, offset: 0.3 }, { "--lc-lift": 1 }], { duration: t.duration });
     const fly = coach.animate([{ transform: from }, { transform: from, offset: 0.12 }, { transform: "none" }], t);
     if (!still) coach.querySelector(".lc-spin").animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(360deg)" }], t);
     await fly.finished;
   })());
-  if (coachSlot) Promise.race([wait(1500), started]).then(comeOut);
+  // (a good few seconds in the pile first, so you find her there)
+  const left = coachSlot ? Promise.race([wait(3200), started]).then(comeOut) : null;
   // a moment face up, then the pile is turned face down in a wave and hands start mixing it, as at a real table
   // (the phone layout: the pile stays face up, as it was tipped out, until Start)
   const idle = PM && coachSlot || matchMedia("(prefers-reduced-motion: reduce)").matches ? { stop: async () => {} } : (() => {
@@ -889,6 +900,7 @@ export async function introDeal(startNew, hooks = {}) {
       await Promise.all(ghosts.map((g, i) => flip(g, "", true, Math.min(i * 6, 360))));
       // hand the tiles back from the flip's animation to their own position, so the mixing can move them
       ghosts.forEach((g) => { setPlace(g); g.el.getAnimations().forEach((a) => a.cancel()); });
+      if (left) await left;   // (the mixing waits until she's out of the pile, so nothing is pushed onto her)
       if (!stopping) mixing = pushShuffle(ghosts, pile, keepOut);
     })();
     // Start pressed: let a flip in progress finish, and the pushes already going land
@@ -900,9 +912,9 @@ export async function introDeal(startNew, hooks = {}) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const up = Math.max(...words.map((el) => el.getBoundingClientRect().bottom)) + 24;
   body.classList.add("words-out");   // (the game's own top row waits until they've gone: css)
-  setTimeout(() => body.classList.remove("words-out"), still ? 250 : 520);
   words.forEach((el) => el.animate(still ? [{ opacity: 1 }, { opacity: 0 }] : [{ translate: "0 0" }, { translate: `0 ${-up}px` }],
-    { duration: still ? 250 : 520, easing: still ? "linear" : "cubic-bezier(.5, 0, .75, .4)", fill: "forwards" }).finished.then(() => el.remove()));
+    { duration: still ? 250 : 520, easing: still ? "linear" : "cubic-bezier(.5, 0, .75, .4)", fill: "forwards" }).finished.then(() => { el.remove(); body.classList.remove("words-out"); }));
+  setTimeout(() => body.classList.remove("words-out"), 900);   // (and for certain, whatever becomes of the slide)
   // the Coach tile goes to her corner, where she waits for the game (the real one fades in after the deal)
   if (coach) {
     coach.style.zIndex = "70";   // (over everything while she flies to her corner)
@@ -914,6 +926,7 @@ export async function introDeal(startNew, hooks = {}) {
     const from = coach.getBoundingClientRect(), to = document.querySelector("#coach .coach-tile")?.getBoundingClientRect();
     if (pm && real) { void real.offsetHeight; real.style.transition = ""; }
     const move = to && to.width ? `translate(${to.left - from.left + (to.width - from.width) / 2}px, ${to.top - from.top + (to.height - from.height) / 2}px) scale(${to.width / from.width})` : "translateY(12px)";
+    coach.animate([{ "--lc-face": 1 }, { "--lc-face": 0 }], { duration: 520, fill: "forwards" });   // (back to the game's angle on the way)
     coach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
       .finished.then(() => coachArrived(coach));
   }

@@ -11,6 +11,7 @@ const K = 100;                    // px to one of the scene's units
 const TW = 0.3, TL = 0.45, TT = 0.235;   // a tile's size, as in Mahjong Setup
 let TILT = 30 * Math.PI / 180;  // how far from straight down we look: almost a bird's-eye view, the same everywhere, with a sliver of each tile's near side
 const SIDE = 32 * Math.PI / 180;  // (how thick a tile is: as thick as shows DEPTH of its width seen from 32°, so a little of it shows from here)
+const COACH_FACE = 22 * Math.PI / 180;   // on the start screen, out of the pile, she is turned this far towards face-on (of the view's 30°)
 const COACH_TIP = 0;   // (no longer tipped: at the table's 30° she already shows as much of her side as the rest; was 16° more)  // the Coach tile is tipped towards you by this much more than the table's tiles, so she reads as seen from a slightly different angle
 let DEPTH = 0.9 * Math.sin(SIDE);               // how thick a tile looks, as a share of its width (the page's --depth)
 const COLS = 7, ROWS = 6, FS = 4, MAX = 220;
@@ -444,7 +445,9 @@ async function start() {
       // (the start screen: while she lies in the pile she's turned as her tile there is, flat on the table like the
       // rest, with no hover or tip; --lc-lift goes from 0 to 1 as she comes out of it: deal-anim.js)
       const lc = face.closest(".landing-coach"), ls = lc && getComputedStyle(lc), lm = ls && ls.transform !== "none" ? new DOMMatrix(ls.transform) : null;
-      const lv = ls ? parseFloat(ls.getPropertyValue("--lc-lift")) : 1, lift = lv >= 0 && lv <= 1 ? lv : 1, tip = COACH_TIP * lift;
+      const lv = ls ? parseFloat(ls.getPropertyValue("--lc-lift")) : 1, lift = lv >= 0 && lv <= 1 ? lv : 1;
+      // (out of the start screen's pile she turns to face you, like a tile held face up: --lc-face, deal-anim.js)
+      const fv = ls ? parseFloat(ls.getPropertyValue("--lc-face")) : 0, tip = COACH_TIP * lift - COACH_FACE * (fv >= 0 && fv <= 1 ? fv : 0);
       const ang = Math.atan2(-m.c, m.d) + flat + (lm ? Math.atan2(lm.b, lm.a) : 0), rot = ang * 180 / Math.PI, ow = face.offsetWidth, oh = face.offsetHeight;
       const sc = r.height / (oh * Math.abs(Math.cos(ang)) + ow * Math.abs(Math.sin(ang))) || 1, w = ow * sc, h = oh * sc;
       const thick = w * DEPTH / K / (TT * Math.sin(SIDE)), hover = lift * (w / K * 0.3 + Math.max(0, -m.f) / K / Math.sin(SIDE));
