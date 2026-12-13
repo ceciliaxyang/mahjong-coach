@@ -65,6 +65,7 @@ let selected = null;       // tile id raised in your hand
 let extra = [];            // more of the same tile raised with it, to set down four of a kind as a kong
 let dealing = false;       // the shuffle-and-deal animation is playing: nothing else moves
 let diceBar = null;        // the dice start screen's words in the white box: { say, btn }
+let noDice = false;         // the next hand of the same game is being dealt: no dice follow it
 let diceSeats = null;      // the dice start screen: the circles say You, 1, 2, 3 ("before" the roll; "after": the dealer's is red)
 let handDown = false;      // the dice start screen: your tiles lie face down until the game starts
 /* Sound during play (the user's choice): only your pung, chow or kong (the tiles snapping together: three quick clacks)
@@ -787,7 +788,7 @@ function compassHtml() {
   // (with the dice: "Roll the dice" before the roll, "Get started" once they've landed, then whose turn it is)
   const name = who === 0 ? "You" : state.players[who].name, corner = document.documentElement.classList.contains("pm-corner");
   // (and "Roll the dice" already while the tiles are dealt, before the dice come in)
-  const b = document.body.classList, preDice = !diceSeats && prefs.rollDealer && b.contains("dealing") && !b.contains("dice-rolled");
+  const b = document.body.classList, preDice = !diceSeats && !noDice && prefs.rollDealer && b.contains("dealing") && !b.contains("dice-rolled");
   const label = !corner ? name : diceSeats === "before" || preDice ? "Roll the dice" : diceSeats === "after" ? "Get started"
     : turnHolder() == null ? name : who === 0 ? "Your turn" : `${name}'s turn`;
   // (the dice start screen: no name under the circles until the roll, as they already say who's who; the corner
@@ -1315,7 +1316,7 @@ function resultHtml() {
   const delta = r.delta || [0, 0, 0, 0];
   const scores = state.players.map((pl, i) => `<div class="score-cell"><b>${pl.name}</b>${prefs.showScores ? `<span>${pl.score}</span>` : ""}
     <em class="${delta[i] > 0 ? "up" : delta[i] < 0 ? "down" : ""}">${delta[i] > 0 ? "+" : ""}${delta[i] || "–"}</em></div>`).join("");
-  // for now a finished hand always leads to a fresh game (a "next hand" that carries scores on may come later)
+  // (after a finished hand, Start new game deals the next hand: see newGame)
   return `<button type="button" class="icon-btn modal-close" data-close-result aria-label="Close">${CLOSE_ICON}</button>
     <h2>${head}</h2><p class="lede">${lede}</p>${body}${prefs.showScores ? `<div class="scores">${scores}</div>` : ""}
     <div class="btns">
@@ -1737,13 +1738,14 @@ async function startNextHand() {
   resultAsked = false;
   $("modal").hidden = true;
   let roundDone = false;
+  noDice = true;
   await dealAnimation(() => {
     roundDone = (state.noFlowers = prefs.noFlowers, G.nextHand(state));
     history = []; moves = []; tookBack = 0;
     render();
     save();
   });
-  dealing = false;
+  dealing = false; noDice = false;
   if (roundDone) showBubble({ id: 0, bubble: Coach.say(`The wind has turned. On to the ${WIND_EN[state.prevailing]} round.`, `${WIND_EN[state.prevailing]} round now. Sit up straight.`) });
   update();
 }
@@ -1836,6 +1838,9 @@ function diceHooks() {
 
 /* A new game plays the shuffle-and-deal transition first (see deal-anim.js); the bots wait until it's done. */
 async function newGame() {
+  // a hand that's over (a win, or the wall ran out) leads to the next hand of the same game: who deals follows from
+  // how it ended, so no dice. The dice are only for a brand new game (a first visit, Start over, or New game mid-hand)
+  if (!dealing && !practiceNext && !Practice.on() && state.phase === "over" && state.result) return startNextHand();
   Practice.end();   // (practice mode ends here: Start new game)
   // after the dice are rolled (New game shows then): back to "Roll the dice", the same tiles, no new deal
   if (dealing) { cancelDice(); return; }

@@ -38,6 +38,12 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
 11. **On a screen change, anything on both screens moves or stays.** It never vanishes and comes back. Things that
     belong only to the next screen wait until that screen has truly started.
 
+## Game
+
+15. ✓ **Dice only for a brand new game.** After a hand ends (someone wins, or the wall runs out), Start new game
+    deals the next hand with no dice: the result decides the dealer (the dealer stays on their own win or a draw,
+    otherwise the deal passes to the next player).
+
 ## Coach
 
 12. **No redundant text.** Her sentences never repeat what a card's boxes already show.

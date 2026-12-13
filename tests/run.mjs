@@ -67,6 +67,15 @@ check("rule 9: opponents' draws are never shown, and their face-down tiles only 
   assert(/html\.t3 \.seat \.backs \.tile\.back:last-child:nth-child\(3n \+ 2\) \{ display: none; \}/.test(t) && /html\.pm\.pm2 \.seat \.backs \.tile\.back:last-child:nth-child\(3n \+ 2\) \{ display: none; \}/.test(read("css/phone-layout.css")), "an opponent's just-drawn tile must stay hidden (3D and phone layout)");
 });
 
+check("rule 15: after a finished hand the next one is dealt with no dice, and the result picks the dealer", () => {
+  assert(/async function newGame\(\) \{[^}]*state\.phase === "over" && state\.result\) return startNextHand\(\);/.test(read("js/ui.js")), "js/ui.js: newGame must hand a finished hand on to startNextHand (no dice)");
+  const body = read("js/ui.js").match(/async function startNextHand\(\) \{[\s\S]*?\n\}/)[0];
+  assert(!/diceHooks/.test(body), "js/ui.js: startNextHand must not play the dice step");
+  const next = (dealer, result) => { const s = G.createGame({}); s.dealer = dealer; s.roundStartDealer = 0; s.result = result; G.nextHand(s); return s.dealer; };
+  assert(next(1, { type: "win", winner: 1 }) === 1, "the dealer keeps the deal on their own win");
+  assert(next(1, { type: "draw" }) === 1, "the dealer keeps the deal on a draw");
+  assert(next(1, { type: "win", winner: 3 }) === 2, "the deal passes on when someone else wins");
+});
 check("the practice hand is rigged: your 13, and the 14th on top of the wall", () => {
   for (let n = 0; n < 50; n++) {
     const s = held(G.createGame());
