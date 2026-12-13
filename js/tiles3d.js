@@ -395,15 +395,19 @@ async function start() {
       const side = backSide ? face.closest(".lc-spin").querySelector(".lc-back .ct-face") || face : face;
       const body = side.closest(".ct-body"), bt = getComputedStyle(body).transform, m = new DOMMatrix(bt === "none" ? undefined : bt);
       // (her size on the screen: whatever grows or shrinks her, her own tile or the whole of her as she flies to her corner)
-      const ang = Math.atan2(-m.c, m.d) + flat, rot = ang * 180 / Math.PI, ow = face.offsetWidth, oh = face.offsetHeight;
+      // (the start screen: while she lies in the pile she's turned as her tile there is, flat on the table like the
+      // rest, with no hover or tip; --lc-lift goes from 0 to 1 as she comes out of it: deal-anim.js)
+      const lc = face.closest(".landing-coach"), ls = lc && getComputedStyle(lc), lm = ls && ls.transform !== "none" ? new DOMMatrix(ls.transform) : null;
+      const lv = ls ? parseFloat(ls.getPropertyValue("--lc-lift")) : 1, lift = lv >= 0 && lv <= 1 ? lv : 1, tip = COACH_TIP * lift;
+      const ang = Math.atan2(-m.c, m.d) + flat + (lm ? Math.atan2(lm.b, lm.a) : 0), rot = ang * 180 / Math.PI, ow = face.offsetWidth, oh = face.offsetHeight;
       const sc = r.height / (oh * Math.abs(Math.cos(ang)) + ow * Math.abs(Math.sin(ang))) || 1, w = ow * sc, h = oh * sc;
-      const thick = w * DEPTH / K / (TT * Math.sin(SIDE)), hover = w / K * 0.55 + Math.max(0, -m.f) / K / Math.sin(SIDE);
-      const sx = w / K / TW, sz = h / K / (TL * Math.cos(TILT + COACH_TIP));   // (tipped, her top still fills her drawing)
+      const thick = w * DEPTH / K / (TT * Math.sin(SIDE)), hover = lift * (w / K * 0.55 + Math.max(0, -m.f) / K / Math.sin(SIDE));
+      const sx = w / K / TW, sz = h / K / (TL * Math.cos(TILT + tip));   // (tipped, her top still fills her drawing)
       // (turning over: the page's own picture is narrower, so the tile turns about its long side by as much; past
       // edge-on it shows her other side, face up again)
       const tilt = real ? Math.atan2(sm.m31, sm.m11) : backSide ? Math.PI - turn : turn;
       Q1.setFromAxisAngle(UP, -rot * Math.PI / 180).multiply(Q2.setFromAxisAngle(new THREE.Vector3(0, 0, 1), tilt));
-      Q1.premultiply(Q2.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -COACH_TIP));   // (tipped towards you: more of her near side shows)
+      Q1.premultiply(Q2.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -tip));   // (tipped towards you: more of her near side shows)
       // (the middle of her top is where her drawing's middle is; the tile's own middle is half its thickness under that, along its own tipped axis)
       const P = new THREE.Vector3(); at(r.left + r.width / 2, r.top + r.height / 2, TT * thick + hover, P);
       lay(face, real && Math.abs(tilt) > 1e-3 ? { C: P, q: Q1, hw: TW * sx / 2, hl: TL * sz / 2, ow, oh } : null);

@@ -204,3 +204,6 @@ html.pm.pm-jiggle #hand .tile:nth-child(even) { animation-delay: .06s; }
 html.pm.pm-jiggle #hand .tile.new { animation: rise .45s var(--spring), pm-jiggle .42s ease-out; }
 html.pm.pm-jiggle #hand .tile.new:nth-child(even) { animation-delay: 0s, .06s; }
 @media (prefers-reduced-motion: reduce) { html.pm.pm-jiggle #hand .tile:not(.new) { animation: none; } html.pm.pm-jiggle #hand .tile.new { animation: rise .45s var(--spring); } }
+/* the start screen's Coach tile lying in the pile (--lc-lift 0: deal-anim.js): no shadow of a floating tile, no bobbing */
+html.pm .landing-coach .lc-shadow { opacity: var(--lc-lift, 1); }
+html.pm .landing-coach.lc-in .ct-body { animation: none; transform: none; }

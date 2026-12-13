@@ -631,7 +631,8 @@ export async function introDeal(startNew, hooks = {}) {
   let started, pile, words;
   // (the phone layout's start screen: see below)
   const PM = document.documentElement.classList.contains("pm");
-  let coachIn = "none", coachOut = null;   // (her place in the pile as a move from her own spot; her way out, once begun)
+  try { CSS.registerProperty({ name: "--lc-lift", syntax: "<number>", inherits: true, initialValue: "1" }); } catch { /* registered already, or not supported: she lifts in one step */ }
+  let coachIn = () => "none", coachOut = null;   // (her place in the pile as a move from her own spot; her way out, once begun)
   let coachSlot = null;   // where the Coach tile lies in the pile, until she comes out of it
   if (START === "tip") {
     // ("tip") the coach's first tip as the start screen: the name, a small hand with the coach pointing out the
@@ -766,7 +767,7 @@ export async function introDeal(startNew, hooks = {}) {
       const near = (p) => Math.hypot(p.x - ox, p.y - oy);
       const mid = pile.slots.reduce((best, p) => (near(p) < near(best) ? p : best));
       pile.slots.splice(pile.slots.indexOf(mid), 1);
-      coachSlot = { x: mid.x, y: mid.y, w: pile.w * 1.2 };   // (a little larger than the rest: she's drawn finer)
+      coachSlot = { x: mid.x, y: mid.y, w: pile.w, rot: mid.rot };   // (one of the pile's tiles: its size, its angle)
     } else {
     // the pile fills the space above the name, starting a little above the top of the screen
     pile = pileLayout(60, true, { left: 0, top: -0.04 * innerHeight, width: innerWidth, height: tTop + 0.04 * innerHeight - 8 });
@@ -809,7 +810,12 @@ export async function introDeal(startNew, hooks = {}) {
         coach.style.setProperty("--lc-k", `${W / gw}`);
         Object.assign(coach.style, { left: "auto", right: "16px", bottom: "calc(44px + env(safe-area-inset-bottom))", transform: "none" });
         const r = coach.getBoundingClientRect();
-        coach.style.transform = coachIn = coachOut ? "none" : `translate(${coachSlot.x - (r.left + r.width / 2)}px, ${coachSlot.y - (r.top + r.height / 2)}px) scale(${coachSlot.w / W})`;
+        // (lean: her own 5° lean, which she only has once she floats, taken off so she doesn't jump as it comes on)
+        coachIn = (lean) => `translate(${coachSlot.x - (r.left + r.width / 2)}px, ${coachSlot.y - (r.top + r.height / 2)}px) rotate(${coachSlot.rot + lean}deg) scale(${coachSlot.w / W})`;
+        coach.style.transform = coachOut ? "none" : coachIn(0);
+        coach.classList.toggle("lc-in", !coachOut);
+        // (how far out of the pile she is: 0 lying in it, flat on the table like the rest; 1 out, floating)
+        coach.style.setProperty("--lc-lift", coachOut ? 1 : 0);
         return;
       }
       const phone = matchMedia("(max-width: 600px)").matches;
@@ -833,9 +839,13 @@ export async function introDeal(startNew, hooks = {}) {
   const comeOut = () => (coachOut ||= (async () => {
     if (!coachSlot) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches, t = { duration: still ? 1 : 900, easing: "cubic-bezier(.3, .1, .2, 1)" };
-    const from = coachIn;
+    const from = coachIn(5);
+    coach.classList.remove("lc-in");
     coach.style.transform = "none";
-    const fly = coach.animate([{ transform: from }, { transform: "none" }], t);
+    coach.style.setProperty("--lc-lift", 1);
+    // (she lifts off the table first, then goes)
+    coach.animate([{ "--lc-lift": 0 }, { "--lc-lift": 1, offset: 0.3 }, { "--lc-lift": 1 }], { duration: t.duration });
+    const fly = coach.animate([{ transform: from }, { transform: from, offset: 0.12 }, { transform: "none" }], t);
     if (!still) coach.querySelector(".lc-spin").animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(360deg)" }], t);
     await fly.finished;
   })());
