@@ -76,6 +76,12 @@ check("rule 15: after a finished hand the next one is dealt with no dice, and th
   assert(next(1, { type: "draw" }) === 1, "the dealer keeps the deal on a draw");
   assert(next(1, { type: "win", winner: 3 }) === 2, "the deal passes on when someone else wins");
 });
+check("rule 17: Start new game listens from the moment it shows (before anything it could wait on)", () => {
+  const d = read("js/deal-anim.js"), made = d.indexOf('btn.textContent = "Start new game"');
+  assert(made > 0, "the start screen has no Start new game button");
+  const rest = d.slice(made), listen = rest.indexOf('btn.addEventListener("click"'), firstWait = rest.indexOf("await ");
+  assert(listen > 0 && listen < firstWait, "the button must take its click before the first await after it's made");
+});
 check("the practice hand is rigged: your 13, and the 14th on top of the wall", () => {
   for (let n = 0; n < 50; n++) {
     const s = held(G.createGame());
