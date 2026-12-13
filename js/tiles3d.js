@@ -384,11 +384,14 @@ async function start() {
       const r = face.getBoundingClientRect();
       if (r.width < 2 || !seen(face.closest(".coach-tile"))) continue;
       const spin = face.closest(".lc-spin"), sm = spin && getComputedStyle(spin).transform !== "none" ? new DOMMatrix(getComputedStyle(spin).transform) : null;
-      const turn = sm ? Math.acos(Math.max(-1, Math.min(1, sm.m11))) : 0, backSide = turn > Math.PI / 2;
+      // (a turn flat on the table, as she spins out of the start screen's pile, is added to her lean below; anything
+      // else is her turning over)
+      const flat = sm && Math.abs(sm.m33 - 1) < 1e-6 && Math.abs(sm.m13) < 1e-6 ? Math.atan2(sm.b, sm.a) : 0;
+      const turn = sm && !flat ? Math.acos(Math.max(-1, Math.min(1, sm.m11))) : 0, backSide = turn > Math.PI / 2;
       const side = backSide ? face.closest(".lc-spin").querySelector(".lc-back .ct-face") || face : face;
       const body = side.closest(".ct-body"), bt = getComputedStyle(body).transform, m = new DOMMatrix(bt === "none" ? undefined : bt);
       // (her size on the screen: whatever grows or shrinks her, her own tile or the whole of her as she flies to her corner)
-      const ang = Math.atan2(-m.c, m.d), rot = ang * 180 / Math.PI, ow = face.offsetWidth, oh = face.offsetHeight;
+      const ang = Math.atan2(-m.c, m.d) + flat, rot = ang * 180 / Math.PI, ow = face.offsetWidth, oh = face.offsetHeight;
       const sc = r.height / (oh * Math.abs(Math.cos(ang)) + ow * Math.abs(Math.sin(ang))) || 1, w = ow * sc, h = oh * sc;
       const thick = w * DEPTH / K / (TT * Math.sin(SIDE)), hover = w / K * 0.55 + Math.max(0, -m.f) / K / Math.sin(SIDE);
       const sx = w / K / TW, sz = h / K / (TL * Math.cos(TILT + COACH_TIP));   // (tipped, her top still fills her drawing)
