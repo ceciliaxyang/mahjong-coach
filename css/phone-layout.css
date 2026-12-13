@@ -200,4 +200,7 @@ html.pm.t3 .discards > * { margin-bottom: calc(2px - var(--dw) * .29); }
 @keyframes pm-jiggle { 0%, 100% { translate: 0 0; } 25% { translate: 0 -6px; } 50% { translate: 0 0; } 70% { translate: 0 -3px; } }
 html.pm.pm-jiggle #hand .tile { animation: pm-jiggle .42s ease-out; }
 html.pm.pm-jiggle #hand .tile:nth-child(even) { animation-delay: .06s; }
-@media (prefers-reduced-motion: reduce) { html.pm.pm-jiggle #hand .tile { animation: none; } }
+/* the tile you just drew keeps its own drop-in in the list, so it isn't replayed when the jiggle ends */
+html.pm.pm-jiggle #hand .tile.new { animation: rise .45s var(--spring), pm-jiggle .42s ease-out; }
+html.pm.pm-jiggle #hand .tile.new:nth-child(even) { animation-delay: 0s, .06s; }
+@media (prefers-reduced-motion: reduce) { html.pm.pm-jiggle #hand .tile:not(.new) { animation: none; } html.pm.pm-jiggle #hand .tile.new { animation: rise .45s var(--spring); } }
