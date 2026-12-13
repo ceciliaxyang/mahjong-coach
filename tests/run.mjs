@@ -72,7 +72,11 @@ check("rule 5: all three opponents' tiles are set to one size, in every layout",
 });
 check("rule 6: on phones the discards take the largest size that fits, up to 28px, not a fixed 20px", () => {
   const j = read("js/phone-layout.js");
-  assert(/let sw = 28;\s*for \(; sw > 20; sw--\)/.test(j), "js/phone-layout.js: the discards must try sizes from 28px down, stopping at the first that fits");
+  assert(/let sw = Math\.max\(28, lo\);\s*for \(; sw > lo; sw--\)/.test(j), "js/phone-layout.js: the discards must try sizes from 28px down, stopping at the first that fits");
+});
+check("rule 20: on phones the discards never shrink below 80% of the opponents' tile size", () => {
+  const j = read("js/phone-layout.js");
+  assert(/const lo = Math\.max\(20, Math\.ceil\(oppW \* 0\.8\)\);[\s\S]{0,80}for \(; sw > lo; sw--\)/.test(j), "js/phone-layout.js: the discards' smallest size must be 80% of the opponents' tiles (lo), not a flat 20px");
 });
 check("rule 7: no box that holds tiles clips them", () => {
   const HOLDS = /(^|[^\w-])(\.(hand|exposed|discards|dstack|seat|seat-\w+|line|sheet|table|felt|center|me|melds|flowers|wall|page)|#(hand|sheet|table|discards|meExposed))(?![\w-])/;

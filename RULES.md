@@ -35,6 +35,10 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
    (Checked in the game's styles. Two boxes are allowed to: the whole-screen layer the dealt tiles fly in, a phone
    side column that scrolls when a player's row is too long for the screen, and your part of the phone screen while
    it slides down to tuck your called sets away. Figma is checked by eye.)
+20. ✓ **Opponents' tiles and the discards are never drastically different in size.** They needn't match, but on
+    phones the discards are always at least 80% of the opponents' tile size, however many rows they fill (they used
+    to drop to 20px next to 27px opponents). On computers the discards are a little bigger than the opponents'
+    (about 1.2 to 1.4 times), as on the live site.
 8. ✓ **In 3D, only the solid tile shows.** The page's flat tiles (including the flat one it throws onto the pile)
    are hidden, so a tile never changes thickness or looks cut off as it lands.
 9. ✓ **Opponents' tiles never move or redraw** unless that player lays down a set (chow, peng) or a kong, or it's a

@@ -199,8 +199,11 @@ function place() {
       // (your called sets keep the size they had: it's still worked out as if the discards were 20px)
       pool.style.setProperty("--dw", "20px");
       pm.pool20Bot = pool.getBoundingClientRect().bottom - feltTop;
-      let sw = 28;
-      for (; sw > 20; sw--) {
+      // (...and never much smaller than the opponents' tiles: at least 80% of their size, RULES.md 20, even when that
+      // leaves the words and the tile in play less room)
+      const lo = Math.max(20, Math.ceil(oppW * 0.8));
+      let sw = Math.max(28, lo);
+      for (; sw > lo; sw--) {
         pool.style.setProperty("--dw", sw + "px");
         if (pool.getBoundingClientRect().bottom - feltTop + group <= footAt) break;
       }
