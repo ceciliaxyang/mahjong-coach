@@ -459,7 +459,9 @@ async function start() {
 const style = document.createElement("style");
 style.textContent = `
   .t3d { position: fixed; left: 0; top: 0; z-index: 18; pointer-events: none; }
-  .t3d-badges { position: fixed; inset: 0; z-index: 18; pointer-events: none; }
+  .t3d-badges { position: fixed; inset: 0; z-index: 18; pointer-events: none; transition: opacity .25s ease; }
+  /* (a new game fades the page's own badges away with the buttons and labels: their copies go with them) */
+  body.dealing .t3d-badges { opacity: 0; }
   /* (as on phones: an opponent's row doesn't change when they draw, so the solid tiles don't slide half a tile and
      back on every turn; the tile they just drew, their 14th, or 11th, 8th… after calls, isn't shown) */
   html.t3 .seat .backs .tile.back:last-child:nth-child(3n + 2) { display: none; }
