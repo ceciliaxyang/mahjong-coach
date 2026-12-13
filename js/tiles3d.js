@@ -11,7 +11,7 @@ const K = 100;                    // px to one of the scene's units
 const TW = 0.3, TL = 0.45, TT = 0.235;   // a tile's size, as in Mahjong Setup
 let TILT = 30 * Math.PI / 180;  // how far from straight down we look: almost a bird's-eye view, the same everywhere, with a sliver of each tile's near side
 const SIDE = 32 * Math.PI / 180;  // (how thick a tile is: as thick as shows DEPTH of its width seen from 32°, so a little of it shows from here)
-const COACH_TIP = 16 * Math.PI / 180;   // the Coach tile is tipped towards you by this much more than the table's tiles, so she reads as seen from a slightly different angle
+const COACH_TIP = 0;   // (no longer tipped: at the table's 30° she already shows as much of her side as the rest; was 16° more)  // the Coach tile is tipped towards you by this much more than the table's tiles, so she reads as seen from a slightly different angle
 let DEPTH = 0.9 * Math.sin(SIDE);               // how thick a tile looks, as a share of its width (the page's --depth)
 const COLS = 7, ROWS = 6, FS = 4, MAX = 220;
 // the tiles drawn here: on the table, in hands and in the air; not in the coach's panels, cards, buttons or words
@@ -409,7 +409,7 @@ async function start() {
       const lv = ls ? parseFloat(ls.getPropertyValue("--lc-lift")) : 1, lift = lv >= 0 && lv <= 1 ? lv : 1, tip = COACH_TIP * lift;
       const ang = Math.atan2(-m.c, m.d) + flat + (lm ? Math.atan2(lm.b, lm.a) : 0), rot = ang * 180 / Math.PI, ow = face.offsetWidth, oh = face.offsetHeight;
       const sc = r.height / (oh * Math.abs(Math.cos(ang)) + ow * Math.abs(Math.sin(ang))) || 1, w = ow * sc, h = oh * sc;
-      const thick = w * DEPTH / K / (TT * Math.sin(SIDE)), hover = lift * (w / K * 0.55 + Math.max(0, -m.f) / K / Math.sin(SIDE));
+      const thick = w * DEPTH / K / (TT * Math.sin(SIDE)), hover = lift * (w / K * 0.3 + Math.max(0, -m.f) / K / Math.sin(SIDE));
       const sx = w / K / TW, sz = h / K / (TL * Math.cos(TILT + tip));   // (tipped, her top still fills her drawing)
       // (turning over: the page's own picture is narrower, so the tile turns about its long side by as much; past
       // edge-on it shows her other side, face up again)
