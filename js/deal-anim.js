@@ -845,7 +845,7 @@ export async function introDeal(startNew, hooks = {}) {
         coach.style.setProperty("--lc-w", `${W}px`);
         const gw = document.querySelector("#coach .coach-tile")?.getBoundingClientRect().width || 40;
         coach.style.setProperty("--lc-k", `${W / gw}`);
-        Object.assign(coach.style, PM ? { left: "auto", right: "16px", bottom: "calc(44px + env(safe-area-inset-bottom))", transform: "none" } : { transform: "none" });
+        Object.assign(coach.style, PM ? { left: "auto", right: "16px", bottom: "calc(76px + env(safe-area-inset-bottom))", transform: "none" } : { transform: "none" });
         const r = coach.getBoundingClientRect();
         // (lean: her own 5° lean, which she only has once she floats, taken off so she doesn't jump as it comes on)
         coachIn = (lean) => `translate(${coachSlot.x - (r.left + r.width / 2)}px, ${coachSlot.y - (r.top + r.height / 2)}px) rotate(${coachSlot.rot + lean}deg) scale(${coachSlot.w / W})`;
@@ -910,10 +910,12 @@ export async function introDeal(startNew, hooks = {}) {
   await Promise.all([idle.stop(), comeOut()]);
   // the words and the button slide up off the top of the screen together
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const up = Math.max(...words.map((el) => el.getBoundingClientRect().bottom)) + 24;
+  // (the phone layout: Start new game is where the game's own buttons are, so it stays there and fades as theirs come)
+  const stays = (el) => still || (PM && el.classList.contains("deal-start"));
+  const up = Math.max(0, ...words.filter((el) => !stays(el)).map((el) => el.getBoundingClientRect().bottom)) + 24;
   body.classList.add("words-out");   // (the game's own top row waits until they've gone: css)
-  words.forEach((el) => el.animate(still ? [{ opacity: 1 }, { opacity: 0 }] : [{ translate: "0 0" }, { translate: `0 ${-up}px` }],
-    { duration: still ? 250 : 520, easing: still ? "linear" : "cubic-bezier(.5, 0, .75, .4)", fill: "forwards" }).finished.then(() => { el.remove(); body.classList.remove("words-out"); }));
+  words.forEach((el) => el.animate(stays(el) ? [{ opacity: 1 }, { opacity: 0 }] : [{ translate: "0 0" }, { translate: `0 ${-up}px` }],
+    { duration: stays(el) ? 250 : 520, easing: stays(el) ? "linear" : "cubic-bezier(.5, 0, .75, .4)", fill: "forwards" }).finished.then(() => { el.remove(); body.classList.remove("words-out"); }));
   setTimeout(() => body.classList.remove("words-out"), 900);   // (and for certain, whatever becomes of the slide)
   // the Coach tile goes to her corner, where she waits for the game (the real one fades in after the deal)
   if (coach) {

@@ -89,6 +89,14 @@ check("rule 7: no box that holds tiles clips them", () => {
     }
   }
 });
+check("rule 19: on phones Start new game sits where the game's bottom buttons do", () => {
+  const ph = noComments(read("css/phone-layout.css"));
+  const game = ph.match(/html\.pm\.pm2 \.bar \.act-right \{([^}]*)\}/), start = ph.match(/html\.pm\.pm2 \.deal-layer > \.deal-start \{([^}]*)\}/);
+  assert(game && start, "css/phone-layout.css: the game's buttons (.bar .act-right) and Start new game (.deal-layer > .deal-start) must both be placed");
+  const val = (b, prop) => (b.match(new RegExp("(?<![\\w-])" + prop + ":\\s*([^;]+)")) || [])[1]?.trim();
+  for (const prop of ["left", "right", "bottom"]) assert(val(game[1], prop) === val(start[1], prop), `Start new game's ${prop} (${val(start[1], prop)}) must be the game buttons' (${val(game[1], prop)})`);
+  assert(val(start[1], "height") === (ph.match(/html\.pm\.pm2 \.bar \.act-right \.btn \{[^}]*height:\s*([^;]+)/) || [])[1]?.trim(), "Start new game must be as tall as the game's buttons");
+});
 check("rule 8: in 3D the page's flat thrown tile is hidden", () => {
   assert(/html\.t3 body > \.tile, html\.t3 body > \.fly-shadow \{ visibility: hidden !important; \}/.test(read("index.html")), "index.html: the flat flying tile and its shadow must be hidden in 3D");
 });

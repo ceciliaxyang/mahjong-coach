@@ -25,6 +25,10 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
    big as fits (up to 28px), never the old fixed 20px.
    (The automatic check covers the discard size only; the centring is checked by eye.)
 
+19. ✓ **On phones, Start new game sits exactly where the game's own bottom buttons do** (Roll the dice, Discard):
+    the same side edges, height and distance from the bottom. On Start it stays there and fades (it doesn't slide up
+    with the name and the line).
+
 ## Tiles
 
 7. ✓ **Never clip tiles.** No box that holds tiles cuts off their edges, thickness or shadows (in Figma too).
@@ -44,8 +48,8 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
 
 11. **On a screen change, anything on both screens moves or stays.** It never vanishes and comes back. Things that
     belong only to the next screen wait until that screen has truly started.
-16. **Start new game on the start screen** (phones and computers): the name, the line and the button slide up off
-    the top together, and the pile moves up and becomes the table. The Coach tile starts in the pile and spins out.
+16. **Start new game on the start screen** (phones and computers): the name and the line (and on computers the button, which sits
+    under them) slide up off the top together, and the pile moves up and becomes the table. The Coach tile starts in the pile and spins out.
 18. **The Coach tile on the start screen**: she lies in the pile a good few seconds (about three) before she comes
     out; in the pile she is never upside down (no more than about 40° off upright, so her picture reads); once out
     she is turned to face you, like a tile held face up, with little of her side showing.

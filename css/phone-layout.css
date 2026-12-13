@@ -209,3 +209,7 @@ html.pm .landing-coach .lc-shadow { opacity: var(--lc-lift, 1); }
 html.pm .landing-coach.lc-in .ct-body { animation: none; transform: none; }
 /* Start pressed: whose turn it is and the compass wait until the start screen's words have slid off the top */
 html.pm.pm2 body.dealing.words-out .me-plate { opacity: 0 !important; }
+/* the start screen's Start new game sits exactly where the game's own buttons do (Roll the dice, Discard…): the same
+   edges, height and distance from the bottom, so the button is in one place from the start screen into the game */
+html.pm.pm2 .deal-layer > .deal-start { left: var(--pm-edge-l, 14px); right: var(--pm-edge-r, 14px); bottom: calc(env(safe-area-inset-bottom) + 20px);
+  transform: none; height: 40px; padding: 0 18px; font-size: 14px; }
