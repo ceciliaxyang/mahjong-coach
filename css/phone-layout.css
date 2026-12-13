@@ -207,3 +207,5 @@ html.pm.pm-jiggle #hand .tile.new:nth-child(even) { animation-delay: 0s, .06s; }
 /* the start screen's Coach tile lying in the pile (--lc-lift 0: deal-anim.js): no shadow of a floating tile, no bobbing */
 html.pm .landing-coach .lc-shadow { opacity: var(--lc-lift, 1); }
 html.pm .landing-coach.lc-in .ct-body { animation: none; transform: none; }
+/* Start pressed: whose turn it is and the compass wait until the start screen's words have slid off the top */
+html.pm.pm2 body.dealing.words-out .me-plate { opacity: 0 !important; }

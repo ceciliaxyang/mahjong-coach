@@ -1080,6 +1080,9 @@ html, body { transition: background-color .5s ease; }
 .landing-coach .lc-shadow { position: absolute; left: 0; top: 0; }
 .landing-coach .lc-shadow .ct-shadow { bottom: calc(-16px * var(--lc-k, 1)); height: calc(10px * var(--lc-k, 1)); }
 .landing-coach .lc-back .ct-body { animation-name: ctFloatBack; }
+/* while she lies in the pile (before she spins out of it): flat on the table like the rest, no float, no shadow */
+.landing-coach .lc-shadow { opacity: var(--lc-lift, 1); }
+.landing-coach.lc-in .ct-body { animation: none; transform: none; }
 @keyframes ctFloatBack { 0%, 100% { transform: translateY(0) rotate(5deg); } 50% { transform: translateY(-3px) rotate(5deg); } }
 @media (prefers-reduced-motion: reduce) { .landing-coach .lc-back .ct-body { transform: rotate(5deg); } }
 @media (max-width: 600px) {

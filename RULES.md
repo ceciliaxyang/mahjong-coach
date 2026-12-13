@@ -18,6 +18,8 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
    phone layout loaded.
 4. ✓ **Phone layout work never changes the desktop layout.** Every rule in `css/phone-layout.css` starts with
    `html.pm`. The desktop layout stays as it is on the live site.
+   (One change she asked for herself, 2026-12-13: the desktop start screen has the name, the line and Start new game
+   at the top and the pile below, with the Coach tile in it, as on phones.)
 5. **All three opponents' tiles look about the same size**, in every layout.
 6. **The words on the table stay centred** between the discards and the foot of the side columns; discards are as
    big as fits (up to 28px), never the old fixed 20px.
@@ -37,6 +39,8 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
 
 11. **On a screen change, anything on both screens moves or stays.** It never vanishes and comes back. Things that
     belong only to the next screen wait until that screen has truly started.
+16. **Start new game on the start screen** (phones and computers): the name, the line and the button slide up off
+    the top together, and the pile moves up and becomes the table. The Coach tile starts in the pile and spins out.
 
 ## Game
 

@@ -98,7 +98,9 @@ function makeGhost(layer, p, html, back, k) {
    jammed, the hand moves on less (or waits) rather than squeezing them. Pushed tiles keep the angle they lie at,
    and once the mixing has loosened the pile, hands gather the stray tiles at its edge back in, so it keeps its size.
    Runs until stop(); resolves once the push in progress ends. */
-function pushShuffle(ghosts, pile) {
+function pushShuffle(ghosts, pile, keep = null) {
+  // (keep: a box no tile may be pushed into, the start screen's words and button)
+  const clear = () => !keep || !ghosts.some((g) => keep(g));
   const n = ghosts.length, GAP = 1, EPS = 0.01;  // px kept clear between tiles; rounding tolerance
   const hw = pile.w / 2 + GAP / 2, hh = pile.w * 0.75 + GAP / 2;
   const extOf = footExt(hw, hh, dropOf(pile.w));  // face plus its 3D edge, so no edge is drawn over a neighbour
@@ -327,7 +329,7 @@ function pushShuffle(ghosts, pile) {
         h.place(tryE);
         // two hands' groups can't push each other: if this one would touch another's, it waits
         const blocked = h.group.some((i) => hands.some((o) => o !== h && o.group.some((j) => near(ghosts[i], ghosts[j]) && overlap(ghosts[i], ghosts[j]))));
-        if (!blocked && settle(held, dirOf)) { h.done = tryE; state = snap(); break; }
+        if (!blocked && settle(held, dirOf) && clear()) { h.done = tryE; state = snap(); break; }
       }
       restore(state);
       if (h.done >= 0.999 || h.age > h.dur * 1.6) h.over = true;  // there, or held up long enough to leave it
@@ -633,7 +635,7 @@ export async function introDeal(startNew, hooks = {}) {
   const PM = document.documentElement.classList.contains("pm");
   try { CSS.registerProperty({ name: "--lc-lift", syntax: "<number>", inherits: true, initialValue: "1" }); } catch { /* registered already, or not supported: she lifts in one step */ }
   let coachIn = () => "none", coachOut = null;   // (her place in the pile as a move from her own spot; her way out, once begun)
-  let coachSlot = null;   // where the Coach tile lies in the pile, until she comes out of it
+  let coachSlot = null, keepOut = null;   // where the Coach tile lies in the pile, until she comes out of it
   if (START === "tip") {
     // ("tip") the coach's first tip as the start screen: the name, a small hand with the coach pointing out the
     // tile to throw away, three short lines on what the game is, and Start new game. The pile only appears on Start.
@@ -768,6 +770,30 @@ export async function introDeal(startNew, hooks = {}) {
       const mid = pile.slots.reduce((best, p) => (near(p) < near(best) ? p : best));
       pile.slots.splice(pile.slots.indexOf(mid), 1);
       coachSlot = { x: mid.x, y: mid.y, w: pile.w, rot: mid.rot };   // (one of the pile's tiles: its size, its angle)
+    } else if (matchMedia("(min-width: 761px)").matches) {
+      // computers: the name at the top, the line and Start new game under it, and the pile filling the screen below,
+      // round the button and off the sides and the bottom. The Coach tile lies in it, as on phones
+      title.style.bottom = sub.style.bottom = btn.style.bottom = "auto";
+      title.style.top = `${Math.max(32, Math.round(innerHeight * 0.1))}px`;
+      sub.style.top = `${title.getBoundingClientRect().bottom + 14}px`;
+      btn.style.top = `${sub.getBoundingClientRect().bottom + 32}px`;
+      const b = btn.getBoundingClientRect(), sb = sub.getBoundingClientRect(), y0 = sb.bottom + 4;
+      // (laid out smaller and scaled up about the top middle: big tiles, and the pile runs off both sides)
+      const k = 1.6, ox0 = innerWidth / 2, w = innerWidth * 1.3 / k, h = (innerHeight - y0) * 1.9 / k;
+      pile = pileLayout(136, true, { left: ox0 - w / 2, top: y0, width: w, height: h });
+      const at = (x, y) => ({ x: ox0 + (x - ox0) * k, y: y0 + (y - y0) * k });
+      pile = { ...pile, ...at(pile.cx, pile.cy), rx: pile.rx * k, ry: pile.ry * k, w: pile.w * k,
+        slots: pile.slots.map((p) => ({ ...p, ...at(p.x, p.y), s: p.s * k })) };
+      pile.cx = pile.x; pile.cy = pile.y;
+      // (no tile under the words or the button, now or while the pile is mixed)
+      const hw = Math.max(b.width, sb.width) / 2 + 16 + pile.w * 0.8, yb = b.bottom + 16 + pile.w * 0.8;
+      keepOut = (p) => Math.abs(p.x - innerWidth / 2) < hw && p.y < yb;
+      pile.slots = pile.slots.filter((p) => !keepOut(p));
+      // the Coach tile takes the place of a tile in the middle of what shows of the pile
+      const ox = innerWidth / 2, oy = (yb + innerHeight) / 2, near = (p) => Math.hypot(p.x - ox, p.y - oy);
+      const mid = pile.slots.reduce((best, p) => (near(p) < near(best) ? p : best));
+      pile.slots.splice(pile.slots.indexOf(mid), 1);
+      coachSlot = { x: mid.x, y: mid.y, w: pile.w, rot: mid.rot };
     } else {
     // the pile fills the space above the name, starting a little above the top of the screen
     pile = pileLayout(60, true, { left: 0, top: -0.04 * innerHeight, width: innerWidth, height: tTop + 0.04 * innerHeight - 8 });
@@ -785,7 +811,11 @@ export async function introDeal(startNew, hooks = {}) {
   }
   // the tiles start face up, like a set just tipped out of its box (a fair random mix of the 136 playable tiles)
   const kinds = shuffle(Array.from({ length: 136 }, (_, i) => i >> 2));
-  const ghosts = pile.slots.map((p, i) => makeGhost(layer, { x: p.x, y: p.y, w: pile.w, rot: p.rot }, faceSvg(kinds[i]), false, kinds[i]));
+  // (the pile has a box of its own in the layer, so it can be moved up as one on Start while its tiles turn over)
+  const heap = document.createElement("div");
+  heap.style.cssText = "position:absolute;inset:0";
+  layer.append(heap);
+  const ghosts = pile.slots.map((p, i) => makeGhost(heap, { x: p.x, y: p.y, w: pile.w, rot: p.rot }, faceSvg(kinds[i]), false, kinds[i]));
   ghosts.forEach((g, i) => g.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: i * 6, fill: "backwards" }));
   // the Coach tile in the bottom right corner, where she lives during the game (on phones, above the name)
   const coach = document.createElement("div");
@@ -804,11 +834,11 @@ export async function introDeal(startNew, hooks = {}) {
       if (coachSlot) {
         // the phone layout: her place is the lower right of the screen, beside Start new game; while she's still in
         // the pile she's held at her tile's spot there, at the pile's size
-        const W = 64;
+        const W = PM ? 64 : 120;
         coach.style.setProperty("--lc-w", `${W}px`);
         const gw = document.querySelector("#coach .coach-tile")?.getBoundingClientRect().width || 40;
         coach.style.setProperty("--lc-k", `${W / gw}`);
-        Object.assign(coach.style, { left: "auto", right: "16px", bottom: "calc(44px + env(safe-area-inset-bottom))", transform: "none" });
+        Object.assign(coach.style, PM ? { left: "auto", right: "16px", bottom: "calc(44px + env(safe-area-inset-bottom))", transform: "none" } : { transform: "none" });
         const r = coach.getBoundingClientRect();
         // (lean: her own 5° lean, which she only has once she floats, taken off so she doesn't jump as it comes on)
         coachIn = (lean) => `translate(${coachSlot.x - (r.left + r.width / 2)}px, ${coachSlot.y - (r.top + r.height / 2)}px) rotate(${coachSlot.rot + lean}deg) scale(${coachSlot.w / W})`;
@@ -859,14 +889,20 @@ export async function introDeal(startNew, hooks = {}) {
       await Promise.all(ghosts.map((g, i) => flip(g, "", true, Math.min(i * 6, 360))));
       // hand the tiles back from the flip's animation to their own position, so the mixing can move them
       ghosts.forEach((g) => { setPlace(g); g.el.getAnimations().forEach((a) => a.cancel()); });
-      if (!stopping) mixing = pushShuffle(ghosts, pile);
+      if (!stopping) mixing = pushShuffle(ghosts, pile, keepOut);
     })();
     // Start pressed: let a flip in progress finish, and the pushes already going land
     return { stop: async () => { stopping = true; await ready; if (mixing) await mixing.stop(); } };
   })();
   await started;
   await Promise.all([idle.stop(), comeOut()]);
-  words.forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => el.remove()));
+  // the words and the button slide up off the top of the screen together
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const up = Math.max(...words.map((el) => el.getBoundingClientRect().bottom)) + 24;
+  body.classList.add("words-out");   // (the game's own top row waits until they've gone: css)
+  setTimeout(() => body.classList.remove("words-out"), still ? 250 : 520);
+  words.forEach((el) => el.animate(still ? [{ opacity: 1 }, { opacity: 0 }] : [{ translate: "0 0" }, { translate: `0 ${-up}px` }],
+    { duration: still ? 250 : 520, easing: still ? "linear" : "cubic-bezier(.5, 0, .75, .4)", fill: "forwards" }).finished.then(() => el.remove()));
   // the Coach tile goes to her corner, where she waits for the game (the real one fades in after the deal)
   if (coach) {
     coach.style.zIndex = "70";   // (over everything while she flies to her corner)
@@ -890,8 +926,15 @@ export async function introDeal(startNew, hooks = {}) {
     return;
   }
   // any tiles still face up flip face down in a wave (if Start came before the mixing began), then the deal
-  await Promise.all(ghosts.map((g, i) => (g.el.classList.contains("back") ? null : flip(g, "", true, Math.min(i * 6, 360)))));
-  await wait(150);
+  // and as the words go, the whole pile moves up to the middle of the table, where it's dealt from
+  const dy = pileLayout(60, true).cy - pile.cy;
+  const rise = heap.animate([{ transform: "none" }, { transform: `translateY(${dy}px)` }], { duration: 560, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" });
+  await Promise.all([rise.finished, ...ghosts.map((g, i) => (g.el.classList.contains("back") ? null : flip(g, "", true, Math.min(i * 6, 360))))]);
+  // (the tiles take the move as their own, so the deal starts from where they are)
+  ghosts.forEach((g) => { g.y += dy; setPlace(g); g.el.getAnimations().forEach((a) => a.cancel()); });
+  rise.cancel();
+  pile.cy += dy;
+  await wait(120);
   await dealFromPile(layer, ghosts, pile, startNew, hooks);
 }
 
