@@ -89,9 +89,9 @@
   "./js/strategy.js": "./js/strategy.js?v=7b5f8ce7",
   "./js/swipe.js": "./js/swipe.js?v=d782fe84",
   "./js/tile-look3d.js": "./js/tile-look3d.js?v=17f35be2",
-  "./js/tile-style.js": "./js/tile-style.js?v=3a5342a8",
+  "./js/tile-style.js": "./js/tile-style.js?v=8d3367be",
   "./js/tiles.js": "./js/tiles.js?v=8b4f364b",
-  "./js/tiles3d.js": "./js/tiles3d.js?v=cbbb1275",
+  "./js/tiles3d.js": "./js/tiles3d.js?v=2ecc1553",
   "./js/ui.js": "./js/ui.js?v=5c97a277",
   "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
   "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
@@ -116,7 +116,7 @@
 <script>
   if (new URLSearchParams(location.search).has("3d")) {
     document.documentElement.classList.add("t3");
-    import("./js/tiles3d.js?v=cbbb1275");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
+    import("./js/tiles3d.js?v=2ecc1553");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
     setTimeout(function () { if (!document.documentElement.classList.contains("t3ok")) document.documentElement.classList.remove("t3"); }, 8000);
   }
 </script>

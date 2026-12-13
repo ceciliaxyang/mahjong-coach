@@ -9,7 +9,7 @@ const MORE = {
   rose:  { name: "Rose acrylic", face: "#fffaf8", deep: "#a03a5e", back: "#f08aa8", trans: .5, texture: .4, shine: .8, carve: .5, warm: .55, cloud: .3, grain: 0, frost: 0, pearl: 0 },
   black: { name: "Black back", face: "#f8f6f0", deep: "#101112", back: "#34373a", trans: .1, texture: .4, shine: .7, carve: .7, warm: .5, cloud: 0, grain: 0, frost: 0, pearl: 0 },
 };
-const HEIGHTS = [["Slim", .45], ["Current", .66], ["Tall", .8], ["Chunky", .95]];
+const HEIGHTS = [["Slim", .45], ["Medium", .66], ["Tall", .8], ["Current", .9]];
 const SLIDERS = [
   ["tall", "Height", .3, 1.1], ["trans", "See-through", 0, 1], ["shine", "Shine", 0, 1], ["carve", "Carving", 0, 1],
   ["warm", "Cool to warm", 0, 1], ["texture", "Texture", 0, 1], ["cloud", "Cloudiness", 0, 1], ["tilt", "View angle", 0, 30],
