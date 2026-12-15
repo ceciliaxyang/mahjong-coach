@@ -449,7 +449,9 @@ async function start() {
       const lv = ls ? parseFloat(ls.getPropertyValue("--lc-lift")) : 1, lift = lv >= 0 && lv <= 1 ? lv : 1;
       // (out of the start screen's pile she turns to face you, like a tile held face up: --lc-face, deal-anim.js)
       const fv = ls ? parseFloat(ls.getPropertyValue("--lc-face")) : 0, fm = ls ? parseFloat(ls.getPropertyValue("--lc-face-max")) : NaN;
-      const tip = COACH_TIP * lift - (isNaN(fm) ? COACH_FACE : fm * Math.PI / 180) * (fv >= 0 && fv <= 1 ? fv : 0);   // (--lc-face-max: ?tune, js/coach-tuner.js)
+      // (in the game: --coach-tip and --coach-turn, degrees, on the page: ?tune, js/coach-tuner.js)
+      const rs = getComputedStyle(document.documentElement), gt = parseFloat(rs.getPropertyValue("--coach-tip")), gr = parseFloat(rs.getPropertyValue("--coach-turn"));
+      const tip = (isNaN(gt) ? COACH_TIP : gt * Math.PI / 180) * lift - (isNaN(fm) ? COACH_FACE : fm * Math.PI / 180) * (fv >= 0 && fv <= 1 ? fv : 0);   // (--lc-face-max: ?tune, js/coach-tuner.js)
       const ang = Math.atan2(-m.c, m.d) + flat + (lm ? Math.atan2(lm.b, lm.a) : 0), rot = ang * 180 / Math.PI, ow = face.offsetWidth, oh = face.offsetHeight;
       const sc = r.height / (oh * Math.abs(Math.cos(ang)) + ow * Math.abs(Math.sin(ang))) || 1, w = ow * sc, h = oh * sc;
       const thick = w * DEPTH / K / (TT * Math.sin(SIDE)), hover = lift * (w / K * 0.3 + Math.max(0, -m.f) / K / Math.sin(SIDE));
@@ -459,7 +461,8 @@ async function start() {
       const tilt = real ? Math.atan2(sm.m31, sm.m11) : backSide ? Math.PI - turn : turn;
       // (?tune: the start screen's Coach turned about her long side by --lc-turn degrees once she's out of the pile, back
       // to none on her way to her corner, as --lc-face is: js/coach-tuner.js)
-      const tv = ls ? parseFloat(ls.getPropertyValue("--lc-turn")) : NaN, turned = tilt + (isNaN(tv) ? COACH_TURN : tv * Math.PI / 180) * (fv >= 0 && fv <= 1 ? fv : 0);
+      const tv = ls ? parseFloat(ls.getPropertyValue("--lc-turn")) : NaN, fc = fv >= 0 && fv <= 1 ? fv : 0,
+        turned = tilt + (isNaN(tv) ? COACH_TURN : tv * Math.PI / 180) * fc + (isNaN(gr) ? 0 : gr * Math.PI / 180) * lift * (1 - fc);
       Q1.setFromAxisAngle(UP, -rot * Math.PI / 180).multiply(Q2.setFromAxisAngle(new THREE.Vector3(0, 0, 1), turned));
       Q1.premultiply(Q2.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -tip));   // (tipped towards you: more of her near side shows)
       // (the middle of her top is where her drawing's middle is; the tile's own middle is half its thickness under that, along its own tipped axis)

@@ -551,8 +551,9 @@ span.scope { cursor: default; }
   /* the speech bubble sits on top of the Coach tile as it is with advice (grown), its corner tucked 10px behind it */
   --bubble-lift: calc(6px + (var(--coach-tw) * (1.5 + var(--depth)) + 1px) * var(--coach-grow, 1.6) - 10px); }
 @media (max-width: 600px) { :root { --coach-nudge: 14px; } }
-.coach { translate: calc(-1 * var(--coach-nudge)) var(--ride, 0px); z-index: 65; }   /* in front of its bubble (55) */
-.bubble { translate: calc(-1 * var(--coach-nudge) - 6px + var(--coach-tw) * (var(--coach-grow, 1.6) - 1) / 2) var(--ride, 0px); }   /* its right edge on the grown tile's */
+/* (--coach-dx/-dy: ?tune moves her, and her bubble with her: js/coach-tuner.js) */
+.coach { translate: calc(-1 * var(--coach-nudge) + var(--coach-dx, 0px)) calc(var(--ride, 0px) + var(--coach-dy, 0px)); z-index: 65; }   /* in front of its bubble (55) */
+.bubble { translate: calc(-1 * var(--coach-nudge) - 6px + var(--coach-tw) * (var(--coach-grow, 1.6) - 1) / 2 + var(--coach-dx, 0px)) calc(var(--ride, 0px) + var(--coach-dy, 0px)); }   /* its right edge on the grown tile's */
 /* (--ride: phones, following the bottom sheet while it's dragged: ui.js. Not on .fab: a translate there, even 0, would
    make it the box its fixed Settings sheet is placed in, so ui.js moves the .fab with its own translate only mid-drag) */
 /* The Coach button is just a small floating tile with Guanyin on it (no pill; "Coach me" is its hover tip and
@@ -585,7 +586,7 @@ body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(calc(-3px 
 .ct-shadow { transition: left .45s ease, right .45s ease, top .45s ease, bottom .45s ease, height .45s ease, border-radius .45s ease,
   background .45s ease, box-shadow .45s ease, transform .45s ease; }
 .coach.has-note .ct-shadow { animation: none; opacity: 1; left: 22%; right: -6%; top: 28%; bottom: -6%; height: auto;
-  border-radius: calc(var(--w) * .3); background: rgba(0, 0, 0, .2); box-shadow: 0 0 calc(22px * var(--coach-g)) calc(12px * var(--coach-g)) rgba(0, 0, 0, .25); transform: rotate(-5deg); }
+  border-radius: calc(var(--w) * .3); background: rgba(0, 0, 0, .2); box-shadow: 0 0 calc(22px * var(--coach-g)) calc(12px * var(--coach-g)) rgba(0, 0, 0, .25); transform: rotate(var(--coach-lean, -5deg)); }
 .ct-face, .ct-edge, .ct-rim { position: absolute; left: 0; width: var(--w); height: calc(var(--w) * 1.5); border-radius: calc(var(--w) * .16); }
 .ct-rim { top: calc(var(--w) * var(--depth)); background: linear-gradient(var(--tm-up-1) calc(100% - var(--w) * var(--depth) * 0.95), var(--tm-up-2) calc(100% - var(--w) * var(--depth) * 0.85), var(--tm-up-3) calc(100% - var(--w) * var(--depth) * 0.75), var(--tm-up-4) calc(100% - var(--w) * var(--depth) * 0.65), var(--tm-up-5) calc(100% - var(--w) * var(--depth) * 0.55), var(--tm-up-6) calc(100% - var(--w) * var(--depth) * 0.45), var(--tm-up-7) calc(100% - var(--w) * var(--depth) * 0.35), var(--tm-up-8) calc(100% - var(--w) * var(--depth) * 0.25), var(--tm-up-9) calc(100% - var(--w) * var(--depth) * 0.15), var(--tm-up-10) calc(100% - var(--w) * var(--depth) * 0.05)); }   /* (its strip below the face: the shared style's side, css/tile-materials.css) */
 .ct-edge { display: none; }   /* (the side is one smooth band now: .ct-rim) */
@@ -667,10 +668,11 @@ body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(calc(-3px 
 @keyframes gmGlint { 0% { opacity: 1; background-position: 100% 0; } 100% { opacity: 1; background-position: 0% 0; } }
 .coach.has-note .gma .ct-glow { opacity: 0; animation: none; }
 @media (prefers-reduced-motion: reduce) { .gm-part { transition: none !important; } .coach.has-note .gm-glint { animation: none; } }
-@keyframes ctFloat { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(calc(-3px * var(--coach-g, 1))) rotate(-5deg); } }
+/* (her lean in the game: --coach-lean, -5deg; ?tune: js/coach-tuner.js) */
+@keyframes ctFloat { 0%, 100% { transform: translateY(0) rotate(var(--coach-lean, -5deg)); } 50% { transform: translateY(calc(-3px * var(--coach-g, 1))) rotate(var(--coach-lean, -5deg)); } }
 @keyframes ctShadow { 0%, 100% { transform: scaleX(1); opacity: .55; } 50% { transform: scaleX(.82); opacity: .35; } }
 @keyframes ctBreathe { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.08); } }
-@media (prefers-reduced-motion: reduce) { .ct-body, .ct-shadow, .coach.has-note .ct-glow { animation: none; } .ct-body { transform: rotate(-5deg); } }
+@media (prefers-reduced-motion: reduce) { .ct-body, .ct-shadow, .coach.has-note .ct-glow { animation: none; } .ct-body { transform: rotate(var(--coach-lean, -5deg)); } }
 /* when the hand is over the Coach steps away (nothing left to coach, and New game is the one thing to do);
    it comes back with the next game */
 .coach { transition: opacity .3s ease, visibility 0s; }
@@ -1529,7 +1531,7 @@ button.tile.nuxt { cursor: pointer; }
 }
 
 /* her own lines (not a note: guide, first-visit offer, help): she isn't grown, so the bubble sits on her resting size */
-.bubble.rest { --bubble-lift: calc(6px + (var(--coach-tw) * (1.5 + var(--depth)) + 1px) + 16px);   /* (clear of her tilted tile) */ translate: calc(-1 * var(--coach-nudge) - 6px) var(--ride, 0px); }
+.bubble.rest { --bubble-lift: calc(6px + (var(--coach-tw) * (1.5 + var(--depth)) + 1px) + 16px);   /* (clear of her tilted tile) */ translate: calc(-1 * var(--coach-nudge) - 6px + var(--coach-dx, 0px)) calc(var(--ride, 0px) + var(--coach-dy, 0px)); }
 
 /* the dice step: the coach in her corner can be tapped, and her bubble (her first-visit offer) shows */
 body.dealing.dice-seated .coach { pointer-events: auto; }

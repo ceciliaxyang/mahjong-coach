@@ -685,7 +685,7 @@ export async function introDeal(startNew, hooks = {}) {
     tipCoach.className = "landing-coach";
     Object.assign(tipCoach.style, { left: `${r.left}px`, top: `${r.top}px`, right: "auto", bottom: "auto", position: "fixed" });
     tipCoach.style.setProperty("--lc-w", `${r.width}px`);
-    tipCoach.style.setProperty("--lc-lean", "-5deg");   // (she keeps the lean she has there)
+    tipCoach.style.setProperty("--lc-lean", getComputedStyle(document.documentElement).getPropertyValue("--coach-lean").trim() || "-5deg");   // (she keeps the lean she has there)
     tipCoach.append(coachEl);
     tipCoach.style.zIndex = "70";   // (over everything while she flies to her corner)
     document.body.append(tipCoach);
@@ -932,7 +932,7 @@ export async function introDeal(startNew, hooks = {}) {
     if (pm && real) { void real.offsetHeight; real.style.transition = ""; }
     const move = to && to.width ? `translate(${to.left - from.left + (to.width - from.width) / 2}px, ${to.top - from.top + (to.height - from.height) / 2}px) scale(${to.width / from.width})` : "translateY(12px)";
     coach.animate([{ "--lc-face": 1 }, { "--lc-face": 0 }], { duration: 520, fill: "forwards" });   // (back to the game's angle on the way)
-    coach.animate([{ "--lc-lean": getComputedStyle(coach).getPropertyValue("--lc-lean").trim() || "0deg" }, { "--lc-lean": "-5deg" }], { duration: 520, fill: "forwards" });   // (and to the game's lean)
+    coach.animate([{ "--lc-lean": getComputedStyle(coach).getPropertyValue("--lc-lean").trim() || "0deg" }, { "--lc-lean": getComputedStyle(document.documentElement).getPropertyValue("--coach-lean").trim() || "-5deg" }], { duration: 520, fill: "forwards" });   // (and to the game's lean)
     coach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
       .finished.then(() => coachArrived(coach));
   }
