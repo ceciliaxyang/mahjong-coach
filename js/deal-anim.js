@@ -775,6 +775,10 @@ export async function introDeal(startNew, hooks = {}) {
       pile = { ...pile, ...at(pile.cx, pile.cy), rx: pile.rx * k, ry: pile.ry * k, w: pile.w * k,
         slots: pile.slots.map((p) => ({ ...p, ...at(p.x, p.y), s: p.s * k })) };
       pile.cx = pile.x; pile.cy = pile.y;
+      // (no tile pushed under the words or Start new game while the pile is mixed, as on computers)
+      const sb = sub.getBoundingClientRect().bottom, bt = btn.getBoundingClientRect().top;
+      keepOut = (p) => p.y < sb + pile.w * 0.8 || p.y > bt - pile.w * 0.8;
+      pile.slots = pile.slots.filter((p) => !keepOut(p));
       // the Coach tile takes the place of the tile nearest the pile's middle that's wholly on the screen
       const near = (p) => Math.hypot(p.x - ox, p.y - oy);
       const mid = pickSlot(pile.slots.filter((p) => p.x > pile.w && p.x < innerWidth - pile.w), near);
@@ -895,8 +899,8 @@ export async function introDeal(startNew, hooks = {}) {
   // (a good few seconds in the pile first, so you find her there)
   const left = coachSlot ? Promise.race([wait(3200), started]).then(comeOut) : null;
   // a moment face up, then the pile is turned face down in a wave and hands start mixing it, as at a real table
-  // (the phone layout: the pile stays face up, as it was tipped out, until Start)
-  const idle = PM && coachSlot || matchMedia("(prefers-reduced-motion: reduce)").matches ? { stop: async () => {} } : (() => {
+  // (phones too, since 2026-12-15: before, their pile stayed face up until Start)
+  const idle = matchMedia("(prefers-reduced-motion: reduce)").matches ? { stop: async () => {} } : (() => {
     let mixing = null, stopping = false;
     const ready = (async () => {
       await wait(1300);
