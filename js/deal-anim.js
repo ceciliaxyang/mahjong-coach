@@ -637,6 +637,8 @@ export async function introDeal(startNew, hooks = {}) {
   try { CSS.registerProperty({ name: "--lc-lift", syntax: "<number>", inherits: true, initialValue: "1" }); } catch { /* registered already, or not supported: she lifts in one step */ }
   // (how far she's turned to face you, once out of the pile: 0 lying as the table's tiles do, 1 face up to you: js/tiles3d.js)
   try { CSS.registerProperty({ name: "--lc-face", syntax: "<number>", inherits: true, initialValue: "0" }); } catch { /* as above */ }
+  // (her lean on the start screen, so she can turn smoothly to the game's on her way to her corner: css)
+  try { CSS.registerProperty({ name: "--lc-lean", syntax: "<angle>", inherits: true, initialValue: "5deg" }); } catch { /* as above */ }
   // she never lies upside down in the pile: her tile's angle there, taken the right way up (a tile turned half round
   // fills the same place), and the place is one where that's no more than this far off upright
   const upright = (rot) => { const r = ((rot % 360) + 540) % 360 - 180; return Math.abs(r) > 90 ? r - 180 * Math.sign(r) : r; };
@@ -683,6 +685,7 @@ export async function introDeal(startNew, hooks = {}) {
     tipCoach.className = "landing-coach";
     Object.assign(tipCoach.style, { left: `${r.left}px`, top: `${r.top}px`, right: "auto", bottom: "auto", position: "fixed" });
     tipCoach.style.setProperty("--lc-w", `${r.width}px`);
+    tipCoach.style.setProperty("--lc-lean", "-5deg");   // (she keeps the lean she has there)
     tipCoach.append(coachEl);
     tipCoach.style.zIndex = "70";   // (over everything while she flies to her corner)
     document.body.append(tipCoach);
@@ -877,7 +880,7 @@ export async function introDeal(startNew, hooks = {}) {
   const comeOut = () => (coachOut ||= (async () => {
     if (!coachSlot) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches, t = { duration: still ? 1 : 900, easing: "cubic-bezier(.3, .1, .2, 1)" };
-    const from = coachIn(5);
+    const lean = parseFloat(getComputedStyle(coach).getPropertyValue("--lc-lean")), from = coachIn(-(isNaN(lean) ? 5 : lean));
     coach.classList.remove("lc-in");
     coach.style.transform = "none";
     coach.style.setProperty("--lc-lift", 1);
@@ -929,6 +932,7 @@ export async function introDeal(startNew, hooks = {}) {
     if (pm && real) { void real.offsetHeight; real.style.transition = ""; }
     const move = to && to.width ? `translate(${to.left - from.left + (to.width - from.width) / 2}px, ${to.top - from.top + (to.height - from.height) / 2}px) scale(${to.width / from.width})` : "translateY(12px)";
     coach.animate([{ "--lc-face": 1 }, { "--lc-face": 0 }], { duration: 520, fill: "forwards" });   // (back to the game's angle on the way)
+    coach.animate([{ "--lc-lean": getComputedStyle(coach).getPropertyValue("--lc-lean").trim() || "5deg" }, { "--lc-lean": "-5deg" }], { duration: 520, fill: "forwards" });   // (and to the game's lean)
     coach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
       .finished.then(() => coachArrived(coach));
   }
@@ -993,7 +997,7 @@ async function diceStart(layer, startNew, hooks) {
 /* (the new game's hands, before the dice: everyone holds 13 until East is known, yours face down, and the players
    are shown by name (computers) or as You, 1, 2, 3 (phones) rather than by wind) */
 // (the dice step's first words in the white box)
-const DICE_LINE = `<b>Rolling the dice to see who goes first.</b>`;
+const DICE_LINE = `<b>Rolling the dice to see who goes first…</b>`;
 
 function diceSetup(hooks) {
   if (hooks.holdBack) hooks.holdBack();
@@ -1054,7 +1058,7 @@ async function diceRoll(layer, hooks) {
     if (hooks.setDealer) hooks.setDealer(dealer);
     const top = Math.max(...totals);
     const started = ask(dealer === 0 ? `You rolled <b>${mine}</b>, the highest${tie ? " after a tie" : ""}.<span class="say-more"> You're <b>East</b>, the dealer.</span>`
-      : `You rolled <b>${mine}</b>.<span class="say-more"> <b>Player ${dealer}</b> ${tie ? "won the tie" : `rolled <b>${top}</b>`} and is <b>East</b>, the dealer.</span>`, "Start game");
+      : `You rolled <b>${mine}</b>.<span class="say-more"> <b>Player ${dealer}</b> ${tie ? "won the tie" : `rolled <b>${top}</b>`} and is <b>East</b>, the dealer.</span>`, "Continue");
     // the seats take their winds and names, turning over East first (after the message, so its render doesn't cut that short)
     hooks.setDiceSeats?.("after");
     const back = new Promise((r) => { diceBack = () => r(true); });

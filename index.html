@@ -72,9 +72,10 @@
   "./js/coach-art-guanyin-v1.js": "./js/coach-art-guanyin-v1.js?v=8f2077b9",
   "./js/coach-art-guanyin-v2.js": "./js/coach-art-guanyin-v2.js?v=daeed5a7",
   "./js/coach-art.js": "./js/coach-art.js?v=9885a55e",
+  "./js/coach-tuner.js": "./js/coach-tuner.js?v=41dc9bd7",
   "./js/coach.js": "./js/coach.js?v=413a9a59",
   "./js/confetti.js": "./js/confetti.js?v=0905928b",
-  "./js/deal-anim.js": "./js/deal-anim.js?v=c047ce71",
+  "./js/deal-anim.js": "./js/deal-anim.js?v=909cbefa",
   "./js/dice3d.js": "./js/dice3d.js?v=e9922a46",
   "./js/engine.js": "./js/engine.js?v=95c7b3f7",
   "./js/game.js": "./js/game.js?v=507af7cc",
@@ -91,8 +92,8 @@
   "./js/tile-look3d.js": "./js/tile-look3d.js?v=17f35be2",
   "./js/tile-style.js": "./js/tile-style.js?v=8d3367be",
   "./js/tiles.js": "./js/tiles.js?v=8b4f364b",
-  "./js/tiles3d.js": "./js/tiles3d.js?v=902bfacd",
-  "./js/ui.js": "./js/ui.js?v=1f654f7f",
+  "./js/tiles3d.js": "./js/tiles3d.js?v=be9d36aa",
+  "./js/ui.js": "./js/ui.js?v=4230403b",
   "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
   "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
   "./js/lib/three.module.min.js": "./js/lib/three.module.min.js?v=282d1087"
@@ -116,11 +117,11 @@
 <script>
   if (new URLSearchParams(location.search).has("3d")) {
     document.documentElement.classList.add("t3");
-    import("./js/tiles3d.js?v=902bfacd");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
+    import("./js/tiles3d.js?v=be9d36aa");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
     setTimeout(function () { if (!document.documentElement.classList.contains("t3ok")) document.documentElement.classList.remove("t3"); }, 8000);
   }
 </script>
-<link rel="stylesheet" href="css/style.css?v=06792f00">
+<link rel="stylesheet" href="css/style.css?v=d72fbd03">
 </head>
 <body>
 <script>
@@ -271,6 +272,6 @@
     <div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div>
   </div>
 
-  <script type="module" src="js/ui.js?v=1f654f7f"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
+  <script type="module" src="js/ui.js?v=4230403b"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
 </body>
 </html>

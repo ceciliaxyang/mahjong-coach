@@ -10,6 +10,8 @@ import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
 import { setLang, zh, term, callChar, localize } from "./lang.js";
+// ?tune: sliders for the start screen Coach tile's angle (js/coach-tuner.js)
+if (new URLSearchParams(location.search).has("tune")) import("./coach-tuner.js");
 import { swipeToClose } from "./swipe.js";
 import { haptic, NATIVE } from "./native.js";
 import { spring } from "./spring.js";
@@ -791,7 +793,7 @@ function compassHtml() {
   const name = who === 0 ? "You" : state.players[who].name, corner = document.documentElement.classList.contains("pm-corner");
   // (and "Roll the dice" already while the tiles are dealt, before the dice come in)
   const b = document.body.classList, preDice = !diceSeats && !noDice && prefs.rollDealer && b.contains("dealing") && !b.contains("dice-rolled");
-  const label = !corner ? name : diceSeats === "before" || preDice ? "Rolling the dice" : diceSeats === "after" ? "Get started"
+  const label = !corner ? name : diceSeats === "before" || preDice ? "Rolling the dice…" : diceSeats === "after" ? "Get started"
     : turnHolder() == null ? name : who === 0 ? "Your turn" : `${name}'s turn`;
   // (the dice start screen: no name under the circles until the roll, as they already say who's who; the corner
   // layout's title always shows)
@@ -1478,7 +1480,7 @@ function toggleDiceBubble() {
   if (!b.hidden && b.dataset.id === "dice") { clearTimeout(bubbleTimer); return hideBubble(); }
   // (before the roll: roll first; once rolled: Start game)
   const rolled = document.body.classList.contains("dice-rolled");
-  showBubble({ id: "dice", bubble: rolled ? "Tap Start game when you're ready. Once it starts, I'm here for every move."
+  showBubble({ id: "dice", bubble: rolled ? "Tap Continue when you're ready. Once it starts, I'm here for every move."
     : "The dice are rolling. Once the game starts, I'm here for every move." });
 }
 $("paneClose").addEventListener("click", closePane);
