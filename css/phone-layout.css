@@ -1,6 +1,9 @@
 /* Portrait phone prototype (portrait.html, Figma 2690:108612, first tried alongside 2690:107614). The html.pm rules
    are the base (the latest move on the table, stacked, between the side players); html.pm.pm2 the layout itself. */
 html.pm { --opp-top: 24px; --opp-side: 28px; --hand-w: 24px; --tgap: 2px; }
+/* the Coach tile in play (her pick with ?tune, 2026-12-15): 12px right, leaning 6.5deg right, tipped 16deg away from you
+   and turned 6deg on her long side (css/style.css, js/tiles3d.js). Computers keep -5deg and no tip or turn. */
+html.pm { --coach-dx: 12px; --coach-lean: 6.5deg; --coach-tip: -16; --coach-turn: 6; }
 html.pm .page { padding: calc(env(safe-area-inset-top) + 23px) 14px 0; min-height: 100vh; box-sizing: border-box; }
 html.pm, html.pm body { overflow: hidden; overscroll-behavior: none; }
 
