@@ -9,13 +9,13 @@ const DEFAULTS = { lean: 0, face: 19, turn: 3, gx: 0, gy: 0, glean: -5, gtip: 0,
 const SLIDERS = [
   ["Start screen"],
   ["lean", "Tilt ↺ left · right ↻", -20, 20, 0.5, "°"],
-  ["face", "Turned toward you", 0, 45, 1, "°"],
+  ["face", "Turned toward you", -45, 45, 1, "°"],
   ["turn", "Turn on her long side", -60, 60, 1, "°"],
   ["In play"],
   ["gx", "Move left · right", -120, 120, 1, "px"],
   ["gy", "Move up · down", -200, 120, 1, "px"],
   ["glean", "Tilt ↺ left · right ↻", -20, 20, 0.5, "°"],
-  ["gtip", "Turned toward you", 0, 45, 1, "°"],
+  ["gtip", "Turned toward you", -45, 45, 1, "°"],
   ["gturn", "Turn on her long side", -60, 60, 1, "°"],
 ];
 const root = document.documentElement;
