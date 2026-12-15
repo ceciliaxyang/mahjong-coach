@@ -25,6 +25,7 @@
       if (left > 0) { wait = setTimeout(check, left + 50); return; }
       try { sessionStorage.setItem("mc-phone-reload", String(Date.now())); } catch (e) {}
       try { dispatchEvent(new Event("mc:layout-reload")); } catch (e) {}
+      try { sessionStorage.setItem("mc-layout-back", "1"); } catch (e) {}   // (this reload only: the game comes back, ui.js LAYOUT_BACK)
       location.reload();
     }
     function soon() { clearTimeout(wait); wait = setTimeout(check, 400); }
@@ -93,7 +94,7 @@
   "./js/tile-style.js": "./js/tile-style.js?v=8d3367be",
   "./js/tiles.js": "./js/tiles.js?v=8b4f364b",
   "./js/tiles3d.js": "./js/tiles3d.js?v=d341b810",
-  "./js/ui.js": "./js/ui.js?v=7216cc90",
+  "./js/ui.js": "./js/ui.js?v=d9a452b5",
   "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
   "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
   "./js/lib/three.module.min.js": "./js/lib/three.module.min.js?v=282d1087"
@@ -134,7 +135,7 @@
     try { s = JSON.parse(localStorage.getItem(key)); } catch (e) { /* storage unavailable */ }
     var saved = !!(s && s.version === 1 && s.players), back = false;
     // (just reloaded for the other layout: the game comes back even with ?start, as in ui.js LAYOUT_BACK)
-    try { back = saved && Date.now() - (+sessionStorage.getItem("mc-phone-reload") || 0) < 10000; } catch (e) {}
+    try { back = saved && sessionStorage.getItem("mc-layout-back") === "1"; } catch (e) {}
     if ((q.has("start") && !back) || !saved) document.body.classList.add("dealing", "dealing-hide", "landing");
   })();
 </script>
@@ -275,6 +276,6 @@
     <div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div>
   </div>
 
-  <script type="module" src="js/ui.js?v=7216cc90"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
+  <script type="module" src="js/ui.js?v=d9a452b5"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
 </body>
 </html>

@@ -58,7 +58,7 @@ let offerTour = FEATURES.learn && (START === "offer" || START === "offer-page" |
 if (QS.has("style")) try { localStorage.setItem(KEY, await (await fetch("lab/phones-game-called.json")).text()); } catch { /* the usual start instead */ }
 // (just reloaded for the other layout, the window having crossed 600px: index.html. The game was saved just before,
 // so it comes back to the table even with ?start=…, which otherwise always begins a fresh game)
-const LAYOUT_BACK = (() => { try { return Date.now() - (+sessionStorage.getItem("mc-phone-reload") || 0) < 10000 && !!load(); } catch { return false; } })();
+const LAYOUT_BACK = (() => { try { const b = sessionStorage.getItem("mc-layout-back") === "1"; sessionStorage.removeItem("mc-layout-back"); return b && !!load(); } catch { return false; } })();
 const firstVisit = !load() || (START !== null && !LAYOUT_BACK);  // no saved game: start with the face-down pile and a "Start new game" button (?start=…: every time, on the test save)
 let state = ((START === null || LAYOUT_BACK) && load()) || G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });   // (?start=…: always a fresh game)
 state.points = prefs.showScores;  // Scores on = playing with points (a win needs points); off = any complete hand wins
