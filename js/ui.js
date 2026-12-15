@@ -56,8 +56,11 @@ setLang(prefs.lang);
 let offerTour = FEATURES.learn && (START === "offer" || START === "offer-page" || (START === null && !NEW_PHONE && !savedPrefs.learnTaken && !load()));   // (she keeps offering, each new start with no saved game, until you open the walkthrough)
 // ?style (trying tile looks, js/tile-style.js): always the same table in play, on the test save (your game is untouched)
 if (QS.has("style")) try { localStorage.setItem(KEY, await (await fetch("lab/phones-game-called.json")).text()); } catch { /* the usual start instead */ }
-const firstVisit = !load() || START !== null;  // no saved game: start with the face-down pile and a "Start new game" button (?start=…: every time, on the test save)
-let state = (START === null && load()) || G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });   // (?start=…: always a fresh game)
+// (just reloaded for the other layout, the window having crossed 600px: index.html. The game was saved just before,
+// so it comes back to the table even with ?start=…, which otherwise always begins a fresh game)
+const LAYOUT_BACK = (() => { try { return Date.now() - (+sessionStorage.getItem("mc-phone-reload") || 0) < 10000 && !!load(); } catch { return false; } })();
+const firstVisit = !load() || (START !== null && !LAYOUT_BACK);  // no saved game: start with the face-down pile and a "Start new game" button (?start=…: every time, on the test save)
+let state = ((START === null || LAYOUT_BACK) && load()) || G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });   // (?start=…: always a fresh game)
 state.points = prefs.showScores;  // Scores on = playing with points (a win needs points); off = any complete hand wins
 G.refreshNames(state);
 let notes = [];            // coach notes this session; `snapshot` = state before your move
