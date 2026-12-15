@@ -456,7 +456,10 @@ async function start() {
       // (turning over: the page's own picture is narrower, so the tile turns about its long side by as much; past
       // edge-on it shows her other side, face up again)
       const tilt = real ? Math.atan2(sm.m31, sm.m11) : backSide ? Math.PI - turn : turn;
-      Q1.setFromAxisAngle(UP, -rot * Math.PI / 180).multiply(Q2.setFromAxisAngle(new THREE.Vector3(0, 0, 1), tilt));
+      // (?tune: the start screen's Coach turned about her long side by --lc-turn degrees once she's out of the pile, back
+      // to none on her way to her corner, as --lc-face is: js/coach-tuner.js)
+      const tv = ls ? parseFloat(ls.getPropertyValue("--lc-turn")) : NaN, turned = tilt + (isNaN(tv) ? 0 : tv * Math.PI / 180) * (fv >= 0 && fv <= 1 ? fv : 0);
+      Q1.setFromAxisAngle(UP, -rot * Math.PI / 180).multiply(Q2.setFromAxisAngle(new THREE.Vector3(0, 0, 1), turned));
       Q1.premultiply(Q2.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -tip));   // (tipped towards you: more of her near side shows)
       // (the middle of her top is where her drawing's middle is; the tile's own middle is half its thickness under that, along its own tipped axis)
       const P = new THREE.Vector3(); at(r.left + r.width / 2, r.top + r.height / 2, TT * thick + hover, P);

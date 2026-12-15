@@ -1,8 +1,9 @@
 /* ?tune: sliders for the start screen's Coach tile, to try her angle live. They set --lc-lean (her lean left or
-   right, css/style.css) and --lc-face-max (how far she turns to face you, in degrees, js/tiles3d.js) on the page, and
+   right, css/style.css) and --lc-face-max (how far she turns to face you, in degrees, js/tiles3d.js) and --lc-turn (how far she turns about her
+   long side, in degrees, js/tiles3d.js) on the page, and
    are kept between visits on this device so a reload keeps them. Not part of the game: only loaded with ?tune. */
 const KEY = "coach-tuner";
-const DEFAULTS = { lean: 5, face: 22 };
+const DEFAULTS = { lean: 5, face: 22, turn: 0 };
 const root = document.documentElement;
 let v = { ...DEFAULTS };
 try { Object.assign(v, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { /* none saved */ }
@@ -10,8 +11,9 @@ try { Object.assign(v, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {
 const apply = () => {
   root.style.setProperty("--lc-lean", `${v.lean}deg`);
   root.style.setProperty("--lc-face-max", `${v.face}`);
+  root.style.setProperty("--lc-turn", `${v.turn}`);
   try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private browsing: not kept */ }
-  out.textContent = `Tilt ${v.lean}° · Toward you ${v.face}°`;
+  out.textContent = `Tilt ${v.lean}° · Toward you ${v.face}° · Turn ${v.turn}°`;
 };
 
 const panel = document.createElement("div");
@@ -33,6 +35,8 @@ panel.innerHTML = `<style>
 <input type="range" data-k="lean" min="-20" max="20" step="0.5">
 <label>Turned toward you <span data-v="face"></span></label>
 <input type="range" data-k="face" min="0" max="45" step="1">
+<label>Turn on her long side <span data-v="turn"></span></label>
+<input type="range" data-k="turn" min="-60" max="60" step="1">
 <div class="row"><button class="light" data-act="reset">Reset</button><button data-act="copy">Copy values</button></div>
 <output></output>`;
 const out = panel.querySelector("output");
