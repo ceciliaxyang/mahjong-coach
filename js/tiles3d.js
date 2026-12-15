@@ -11,7 +11,8 @@ const K = 100;                    // px to one of the scene's units
 const TW = 0.3, TL = 0.45, TT = 0.235;   // a tile's size, as in Mahjong Setup
 let TILT = 30 * Math.PI / 180;  // how far from straight down we look: almost a bird's-eye view, the same everywhere, with a sliver of each tile's near side
 const SIDE = 32 * Math.PI / 180;  // (how thick a tile is: as thick as shows DEPTH of its width seen from 32°, so a little of it shows from here)
-const COACH_FACE = 22 * Math.PI / 180;   // on the start screen, out of the pile, she is turned this far towards face-on (of the view's 30°)
+const COACH_FACE = 19 * Math.PI / 180;
+const COACH_TURN = 3 * Math.PI / 180;   // and turned this far about her long side (a little of her right side shows)   // on the start screen, out of the pile, she is turned this far towards face-on (of the view's 30°)
 const COACH_TIP = 0;   // (no longer tipped: at the table's 30° she already shows as much of her side as the rest; was 16° more)  // the Coach tile is tipped towards you by this much more than the table's tiles, so she reads as seen from a slightly different angle
 let DEPTH = 0.9 * Math.sin(SIDE);               // how thick a tile looks, as a share of its width (the page's --depth)
 const COLS = 7, ROWS = 6, FS = 4, MAX = 220;
@@ -458,7 +459,7 @@ async function start() {
       const tilt = real ? Math.atan2(sm.m31, sm.m11) : backSide ? Math.PI - turn : turn;
       // (?tune: the start screen's Coach turned about her long side by --lc-turn degrees once she's out of the pile, back
       // to none on her way to her corner, as --lc-face is: js/coach-tuner.js)
-      const tv = ls ? parseFloat(ls.getPropertyValue("--lc-turn")) : NaN, turned = tilt + (isNaN(tv) ? 0 : tv * Math.PI / 180) * (fv >= 0 && fv <= 1 ? fv : 0);
+      const tv = ls ? parseFloat(ls.getPropertyValue("--lc-turn")) : NaN, turned = tilt + (isNaN(tv) ? COACH_TURN : tv * Math.PI / 180) * (fv >= 0 && fv <= 1 ? fv : 0);
       Q1.setFromAxisAngle(UP, -rot * Math.PI / 180).multiply(Q2.setFromAxisAngle(new THREE.Vector3(0, 0, 1), turned));
       Q1.premultiply(Q2.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -tip));   // (tipped towards you: more of her near side shows)
       // (the middle of her top is where her drawing's middle is; the tile's own middle is half its thickness under that, along its own tipped axis)

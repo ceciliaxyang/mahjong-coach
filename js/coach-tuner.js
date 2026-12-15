@@ -3,7 +3,7 @@
    long side, in degrees, js/tiles3d.js) on the page, and
    are kept between visits on this device so a reload keeps them. Not part of the game: only loaded with ?tune. */
 const KEY = "coach-tuner";
-const DEFAULTS = { lean: 5, face: 22, turn: 0 };
+const DEFAULTS = { lean: 0, face: 19, turn: 3 };
 const root = document.documentElement;
 let v = { ...DEFAULTS };
 try { Object.assign(v, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { /* none saved */ }

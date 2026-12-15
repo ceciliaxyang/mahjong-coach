@@ -638,7 +638,7 @@ export async function introDeal(startNew, hooks = {}) {
   // (how far she's turned to face you, once out of the pile: 0 lying as the table's tiles do, 1 face up to you: js/tiles3d.js)
   try { CSS.registerProperty({ name: "--lc-face", syntax: "<number>", inherits: true, initialValue: "0" }); } catch { /* as above */ }
   // (her lean on the start screen, so she can turn smoothly to the game's on her way to her corner: css)
-  try { CSS.registerProperty({ name: "--lc-lean", syntax: "<angle>", inherits: true, initialValue: "5deg" }); } catch { /* as above */ }
+  try { CSS.registerProperty({ name: "--lc-lean", syntax: "<angle>", inherits: true, initialValue: "0deg" }); } catch { /* as above */ }
   // she never lies upside down in the pile: her tile's angle there, taken the right way up (a tile turned half round
   // fills the same place), and the place is one where that's no more than this far off upright
   const upright = (rot) => { const r = ((rot % 360) + 540) % 360 - 180; return Math.abs(r) > 90 ? r - 180 * Math.sign(r) : r; };
@@ -880,7 +880,7 @@ export async function introDeal(startNew, hooks = {}) {
   const comeOut = () => (coachOut ||= (async () => {
     if (!coachSlot) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches, t = { duration: still ? 1 : 900, easing: "cubic-bezier(.3, .1, .2, 1)" };
-    const lean = parseFloat(getComputedStyle(coach).getPropertyValue("--lc-lean")), from = coachIn(-(isNaN(lean) ? 5 : lean));
+    const lean = parseFloat(getComputedStyle(coach).getPropertyValue("--lc-lean")), from = coachIn(-(isNaN(lean) ? 0 : lean));
     coach.classList.remove("lc-in");
     coach.style.transform = "none";
     coach.style.setProperty("--lc-lift", 1);
@@ -932,7 +932,7 @@ export async function introDeal(startNew, hooks = {}) {
     if (pm && real) { void real.offsetHeight; real.style.transition = ""; }
     const move = to && to.width ? `translate(${to.left - from.left + (to.width - from.width) / 2}px, ${to.top - from.top + (to.height - from.height) / 2}px) scale(${to.width / from.width})` : "translateY(12px)";
     coach.animate([{ "--lc-face": 1 }, { "--lc-face": 0 }], { duration: 520, fill: "forwards" });   // (back to the game's angle on the way)
-    coach.animate([{ "--lc-lean": getComputedStyle(coach).getPropertyValue("--lc-lean").trim() || "5deg" }, { "--lc-lean": "-5deg" }], { duration: 520, fill: "forwards" });   // (and to the game's lean)
+    coach.animate([{ "--lc-lean": getComputedStyle(coach).getPropertyValue("--lc-lean").trim() || "0deg" }, { "--lc-lean": "-5deg" }], { duration: 520, fill: "forwards" });   // (and to the game's lean)
     coach.animate([{ transform: "none" }, { transform: move }], { duration: 520, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "forwards" })
       .finished.then(() => coachArrived(coach));
   }

@@ -1081,16 +1081,16 @@ html, body { transition: background-color .5s ease; }
 .landing-coach .lc-side .ct-shadow { display: none; }
 .landing-coach .lc-shadow { position: absolute; left: 0; top: 0; }
 .landing-coach .lc-shadow .ct-shadow { bottom: calc(-16px * var(--lc-k, 1)); height: calc(10px * var(--lc-k, 1)); }
-/* her lean on the start screen: --lc-lean (5deg, leaning right; the game's Coach leans left, -5deg, and she turns to
+/* her lean on the start screen: --lc-lean (0deg, upright; the game's Coach leans left, -5deg, and she turns to
    that on her way to her corner: deal-anim.js). ?tune: sliders for it (js/coach-tuner.js) */
 .landing-coach .ct-body { animation-name: lcFloat; }
 .landing-coach .lc-back .ct-body { animation-name: ctFloatBack; }
 /* while she lies in the pile (before she spins out of it): flat on the table like the rest, no float, no shadow */
 .landing-coach .lc-shadow { opacity: var(--lc-lift, 1); }
 .landing-coach.lc-in .ct-body { animation: none; transform: none; }
-@keyframes lcFloat { 0%, 100% { transform: translateY(0) rotate(var(--lc-lean, 5deg)); } 50% { transform: translateY(calc(-3px * var(--coach-g, 1))) rotate(var(--lc-lean, 5deg)); } }
-@keyframes ctFloatBack { 0%, 100% { transform: translateY(0) rotate(calc(-1 * var(--lc-lean, 5deg))); } 50% { transform: translateY(-3px) rotate(calc(-1 * var(--lc-lean, 5deg))); } }
-@media (prefers-reduced-motion: reduce) { .landing-coach .ct-body { transform: rotate(var(--lc-lean, 5deg)); } .landing-coach .lc-back .ct-body { transform: rotate(calc(-1 * var(--lc-lean, 5deg))); } }
+@keyframes lcFloat { 0%, 100% { transform: translateY(0) rotate(var(--lc-lean, 0deg)); } 50% { transform: translateY(calc(-3px * var(--coach-g, 1))) rotate(var(--lc-lean, 0deg)); } }
+@keyframes ctFloatBack { 0%, 100% { transform: translateY(0) rotate(calc(-1 * var(--lc-lean, 0deg))); } 50% { transform: translateY(-3px) rotate(calc(-1 * var(--lc-lean, 0deg))); } }
+@media (prefers-reduced-motion: reduce) { .landing-coach .ct-body { transform: rotate(var(--lc-lean, 0deg)); } .landing-coach .lc-back .ct-body { transform: rotate(calc(-1 * var(--lc-lean, 0deg))); } }
 @media (max-width: 600px) {
   .landing-copy { font-size: 16px; line-height: 22px; }
 }
