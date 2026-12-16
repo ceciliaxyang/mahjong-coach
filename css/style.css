@@ -552,8 +552,8 @@ span.scope { cursor: default; }
   --bubble-lift: calc(6px + (var(--coach-tw) * (1.5 + var(--depth)) + 1px) * var(--coach-grow, 1.6) - 10px); }
 @media (max-width: 600px) { :root { --coach-nudge: 14px; } }
 /* the Coach tile in play (her pick with ?tune, 2026-12-15, phones and computers): 12px right, leaning 6.5deg right,
-   tipped 16deg away from you and turned 6deg on her long side (the last two with the 3D tiles: js/tiles3d.js) */
-:root { --coach-dx: 12px; --coach-lean: 6.5deg; --coach-tip: -16; --coach-turn: 6; }
+   tipped 27deg away from you and turned 2deg on her long side (the last two with the 3D tiles: js/tiles3d.js) */
+:root { --coach-dx: 12px; --coach-lean: 6.5deg; --coach-tip: -27; --coach-turn: 2; }
 /* and on the start screen (her pick, 2026-12-15): leaning 2.5deg right (turned 10deg toward you and 3deg on her long side: js/tiles3d.js) */
 :root { --lc-lean: 2.5deg; }
 /* (--coach-dx/-dy: ?tune moves her, and her bubble with her: js/coach-tuner.js) */
