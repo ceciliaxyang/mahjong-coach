@@ -7,7 +7,7 @@
 const KEY = "coach-tuner";
 const root = document.documentElement, css = getComputedStyle(root);
 const own = (name, d) => { const n = parseFloat(css.getPropertyValue(name)); return isNaN(n) ? d : n; };   // (the layout's own, before the tuner sets any)
-const DEFAULTS = { lean: 0, face: 19, turn: 3, gx: own("--coach-dx", 0), gy: own("--coach-dy", 0), glean: own("--coach-lean", -5), gtip: own("--coach-tip", 0), gturn: own("--coach-turn", 0) };
+const DEFAULTS = { lean: own("--lc-lean", 0), face: 10, turn: 3, gx: own("--coach-dx", 0), gy: own("--coach-dy", 0), glean: own("--coach-lean", -5), gtip: own("--coach-tip", 0), gturn: own("--coach-turn", 0) };
 const SLIDERS = [
   ["Start screen"],
   ["lean", "Tilt ↺ left · right ↻", -20, 20, 0.5, "°"],

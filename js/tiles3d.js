@@ -11,7 +11,7 @@ const K = 100;                    // px to one of the scene's units
 const TW = 0.3, TL = 0.45, TT = 0.235;   // a tile's size, as in Mahjong Setup
 let TILT = 30 * Math.PI / 180;  // how far from straight down we look: almost a bird's-eye view, the same everywhere, with a sliver of each tile's near side
 const SIDE = 32 * Math.PI / 180;  // (how thick a tile is: as thick as shows DEPTH of its width seen from 32°, so a little of it shows from here)
-const COACH_FACE = 19 * Math.PI / 180;
+const COACH_FACE = 10 * Math.PI / 180;
 const COACH_TURN = 3 * Math.PI / 180;   // and turned this far about her long side (a little of her right side shows)   // on the start screen, out of the pile, she is turned this far towards face-on (of the view's 30°)
 const COACH_TIP = 0;   // (no longer tipped: at the table's 30° she already shows as much of her side as the rest; was 16° more)  // the Coach tile is tipped towards you by this much more than the table's tiles, so she reads as seen from a slightly different angle
 let DEPTH = 0.9 * Math.sin(SIDE);               // how thick a tile looks, as a share of its width (the page's --depth)
