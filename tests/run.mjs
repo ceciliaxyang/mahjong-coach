@@ -31,6 +31,13 @@ check("index.html's version stamps are up to date (else: node scripts/stamp.mjs)
   catch (e) { throw new Error(String(e.stdout || e.stderr || e.message).trim()); }
 });
 
+// a script with a mistake in its wording stops the whole game from starting (a blank page), so every one must read
+check("every script in js/ reads without a syntax error", () => {
+  const files = execFileSync("ls", [join(root, "js")]).toString().split("\n").filter((f) => f.endsWith(".js"));
+  const bad = files.filter((f) => { try { execFileSync("node", ["--check", join(root, "js", f)], { stdio: "pipe" }); return false; } catch { return true; } });
+  assert(!bad.length, `syntax error in: ${bad.join(", ")}`);
+});
+
 // The standing rules (RULES.md) that can be checked from the files alone
 const read = (f) => readFileSync(join(root, f), "utf8");
 check("rule 1: the Coach tile is drawn last, over every tile (3D), and sits above the 3D canvas (page)", () => {

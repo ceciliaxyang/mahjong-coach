@@ -1,6 +1,4 @@
-const FEATURES = { learn: PREVIEW || APP || QS.has("learn") };   // (the app has the preview's features)// (the iPhone app is served from "localhost" too, but it is not the preview: it gets no developer settings)
-const APP = document.documentElement.classList.contains("native");
-const PREVIEW = (!APP && /localhost|127\.0\.0\.1/.test(location.hostname)) || location.pathname.includes("mahjong-coach-preview");// Rendering and input. Drives the bots on timers, asks the coach to review each of your
+// Rendering and input. Drives the bots on timers, asks the coach to review each of your
 // decisions, and keeps a snapshot before each one so a coach note can "take it back".
 import * as G from "./game.js";
 import * as St from "./strategy.js";
