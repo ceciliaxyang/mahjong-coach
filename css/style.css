@@ -1034,6 +1034,8 @@ body.dealing .fab, body.dealing .coach, body.dealing .bubble, body.dealing .who,
 body.dealing .me-plate, body.dealing .dcount {
   opacity: 0; pointer-events: none; transition: opacity .25s ease;
 }
+/* the wall's tile count shows as soon as the table is set (through the dice too), not only once the deal is done */
+body.dealing:not(.dealing-hide):not(.landing) .wall .dcount { opacity: 1; }
 /* (the start screen: "You" is hidden outright, not just see-through: it sits right over the middle of Start new game,
    and a see-through one still caught the click in some browsers, so only the button's edges worked) */
 body.landing .me-plate { visibility: hidden; }
