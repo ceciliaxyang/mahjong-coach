@@ -10,6 +10,9 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
    (3D: she is the last thing drawn, in a pass of her own, `js/tiles3d.js`. Page: `.coach` sits above the 3D canvas.)
 2. ✓ **Your own tiles always sit above opponents' tiles** (hand, called sets, and their stand-ins while dealing).
    (Phone layout: `#sheet` above `.table`. 3D: your set is drawn after the table's.)
+22. ✓ **Nearer tiles cover the ones behind them.** In the discard pile the front rows sit on top of the rows behind,
+   never under them; the same for the wall tile and every tile on the table. (3D: only your own tiles, and a tile
+   on its way from you, go in the layer drawn on top; a tile never keeps that once it lands, `js/tiles3d.js`.)
 
 ## Phone layout
 

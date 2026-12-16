@@ -45,6 +45,11 @@ check("rule 2: on phones your own tiles (#sheet) sit above the table", () => {
   const z = (sel) => Math.max(...[...c.matchAll(new RegExp("^html\\.pm\\.pm2 " + sel + " \\{[^}]*z-index: (\\d+)", "gm"))].map((m) => +m[1]));
   assert(z("\\.sheet") > z("\\.table"), `#sheet (z-index ${z("\\.sheet")}) must be above .table (z-index ${z("\\.table")})`);
 });
+check("rule 22: in 3D a tile is drawn in your layer only while it's yours or flying from you, never kept", () => {
+  const t = read("js/tiles3d.js");
+  assert(!/o\.mine = o\.mine \|\|/.test(t), "js/tiles3d.js: a tile must not keep being drawn as yours after it lands (o.mine = o.mine || …)");
+  assert(/const layer = o\.mine \|\| \(o\.fly && o\.from\) \? 1 : 0/.test(t), "js/tiles3d.js: your layer must be your tiles, or a tile flying from you");
+});
 check("rule 3: there is no white bottom sheet", () => {
   const c = read("css/style.css");
   assert(!/\.sheet::(before|after)/.test(c), "css/style.css: .sheet must have no ::before/::after panel");
