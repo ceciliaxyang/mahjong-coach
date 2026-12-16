@@ -364,7 +364,7 @@ async function start() {
         if (o.done) continue;
         if (pass === -2) {
           const g = dealt(o);
-          if (g) { o.done = true; o.cur = g.cur; o.fly = g.fly || null; o.mine = o.mine || g.mine; o.from = g.mine; }
+          if (g) { o.done = true; o.cur = g.cur; o.fly = g.fly || null; o.from = g.mine; }
           continue;
         }
         if (pass === -1) {
@@ -372,7 +372,7 @@ async function start() {
           if (!m) continue;
           o.done = true; o.cur = m.g.cur; if (m.g.fly) o.fly = m.g.fly;
           if (m.d > 6) fly(o, m.g.cur, m.d, false);
-          o.mine = o.mine || m.g.mine; o.from = m.g.mine;
+          o.from = m.g.mine;
           continue;
         }
         if (pass === 0 || (pass === 2 && o.el.closest("#discards"))) {   // (first: from your hand, or from the side of the player who threw it)
@@ -388,7 +388,7 @@ async function start() {
           : pass === 2 ? take(o, (g) => allowed(g, o) && (g.k === o.k || g.k === -1 || o.k === -1)) : null;
         if (pass < 3 && !m) continue;
         o.done = true;
-        if (m) { o.cur = m.g.cur; if (m.g.fly) { o.fly = m.g.fly; } if (m.d > 6 || m.g.down !== o.down) fly(o, m.g.cur, m.d, m.g.down !== o.down); o.mine = o.mine || m.g.mine; o.from = m.g.mine; }
+        if (m) { o.cur = m.g.cur; if (m.g.fly) { o.fly = m.g.fly; } if (m.d > 6 || m.g.down !== o.down) fly(o, m.g.cur, m.d, m.g.down !== o.down); o.from = m.g.mine; }
         else if (o.region === "box" && objs.size) drop(o);   // (a called set's copy in the white box)
         else if (o.region === "hand" && !o.back && !o.away && wall && objs.size) fly(o, wall.to, px(wall.to, o.to), wall.down !== o.down);   // (drawn from the wall: only your own draws are shown, never an opponent's)
       }
@@ -409,7 +409,7 @@ async function start() {
     fresh.forEach((o) => { o.fresh = false; o.back = false; });
     picked.forEach((a) => { a.used = false; });
     objs = new Map(els.map((o) => [o.el, o]));
-    window.tiles3d = { flying: () => els.filter((o) => o.fly).map((o) => ({ k: o.k, region: o.region, h: +(o.cur.p.y - o.to.p.y).toFixed(3), left: Math.round(px(o.cur, o.to)), turned: o.down, from: [Math.round(o.fly.from.p.x * K), Math.round(o.fly.from.p.z * Math.cos(TILT) * K)], to: [Math.round(o.to.p.x * K), Math.round(o.to.p.z * Math.cos(TILT) * K)] })) };   // (for checking)
+    window.tiles3d = { yours: () => els.filter((o) => o.mine || (o.fly && o.from)).map((o) => o.region), flying: () => els.filter((o) => o.fly).map((o) => ({ k: o.k, region: o.region, h: +(o.cur.p.y - o.to.p.y).toFixed(3), left: Math.round(px(o.cur, o.to)), turned: o.down, from: [Math.round(o.fly.from.p.x * K), Math.round(o.fly.from.p.z * Math.cos(TILT) * K)], to: [Math.round(o.to.p.x * K), Math.round(o.to.p.z * Math.cos(TILT) * K)] })) };   // (for checking)
 
     // draw: your tiles (and any tile on its way from or to you) over the others'
     const n = [0, 0], key = [];
@@ -417,6 +417,9 @@ async function start() {
     for (const o of els) {
       busy = step(o, ms) || busy;
       if (o.away || o.hidden) continue;
+      // (yours: in your hand or your sets, or on its way from you. A tile only borrows that while it flies, never keeps
+      // it: the deal's stand-ins are yours, and the wall tile, pile tiles and opponents' rows once kept it, drawn over
+      // their neighbours with their shadows painted on them)
       const layer = o.mine || (o.fly && o.from) ? 1 : 0, s = sets[layer], i = n[layer]++;
       if (i >= MAX) continue;
       s.bodies.setMatrixAt(i, M.compose(o.cur.p, o.cur.q, o.cur.s));
