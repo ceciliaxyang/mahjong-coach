@@ -7,3 +7,4 @@ ios/App/build/
 ios/DerivedData/
 *.xcuserstate
 xcuserdata/
+ios/build/

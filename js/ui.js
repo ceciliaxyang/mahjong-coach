@@ -1,4 +1,6 @@
-// Rendering and input. Drives the bots on timers, asks the coach to review each of your
+const FEATURES = { learn: PREVIEW || APP || QS.has("learn") };   // (the app has the preview's features)// (the iPhone app is served from "localhost" too, but it is not the preview: it gets no developer settings)
+const APP = document.documentElement.classList.contains("native");
+const PREVIEW = (!APP && /localhost|127\.0\.0\.1/.test(location.hostname)) || location.pathname.includes("mahjong-coach-preview");// Rendering and input. Drives the bots on timers, asks the coach to review each of your
 // decisions, and keeps a snapshot before each one so a coach note can "take it back".
 import * as G from "./game.js";
 import * as St from "./strategy.js";
@@ -22,12 +24,14 @@ import * as Practice from "./practice.js";   // (the practice hand after "Learn 
 const QS = new URLSearchParams(location.search);
 // the preview site (or this computer): where the start screen's other versions (?start=…) can be tried; the public site
 // ignores ?start= and always shows its own
-const PREVIEW = /localhost|127\.0\.0\.1/.test(location.hostname) || location.pathname.includes("mahjong-coach-preview");
+// (the iPhone app is served from "localhost" too, but it isn't the preview: no developer settings or ?start= there)
+const APP = document.documentElement.classList.contains("native");
+const PREVIEW = (!APP && /localhost|127\.0\.0\.1/.test(location.hostname)) || location.pathname.includes("mahjong-coach-preview");
 const START = PREVIEW ? QS.get("start") : null;
 // Features still being worked on: on the preview site (and this computer) only, or anywhere with ?<name> in the
 // address. Going live is a matter of turning one on here.
 //   learn: "Learn to play" (js/learn.js): her first-visit offer, the Settings row and the practice hand after it
-const FEATURES = { learn: PREVIEW || QS.has("learn") };
+const FEATURES = { learn: PREVIEW || APP || QS.has("learn") };   // (the iPhone app has the preview's features)
 // The phone layout (js/phone-layout.js, which index.html loads on phones and which marks the page .pm): the table is
 // laid out as on a phone held sideways (the move stays on the table, with the phone's compass), not in the bottom sheet
 const NEW_PHONE = document.documentElement.classList.contains("pm");
