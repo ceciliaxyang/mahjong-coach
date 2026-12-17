@@ -10,6 +10,7 @@ import { fileURLToPath } from "url";
 import * as G from "../js/game.js";
 import * as St from "../js/strategy.js";
 import * as Practice from "../js/practice.js";
+import * as Coach from "../js/coach.js";
 import { kindOf, countsOf, shanten } from "../js/engine.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -36,6 +37,17 @@ check("every script in js/ reads without a syntax error", () => {
   const files = execFileSync("ls", [join(root, "js")]).toString().split("\n").filter((f) => f.endsWith(".js"));
   const bad = files.filter((f) => { try { execFileSync("node", ["--check", join(root, "js", f)], { stdio: "pipe" }); return false; } catch { return true; } });
   assert(!bad.length, `syntax error in: ${bad.join(", ")}`);
+});
+
+// with 1-2-3-4, throwing the 1 still leaves a 2-3-4 run: the coach mustn't say the 1 "was part of your 1-2-3 run"
+check("coach: the end of four in a row is 'touching' the other three, not part of a run", () => {
+  const c = Array(34).fill(0), unseen = Array(34).fill(4);
+  for (const k of [0, 1, 2, 3]) c[k] = 1;
+  const one = Coach.roleOf(0, c, unseen).text, four = Coach.roleOf(3, c, unseen).text;
+  assert(one.startsWith("touching your 2-3-4 run"), `1 of 1-2-3-4 says: ${one}`);
+  assert(four.startsWith("touching your 1-2-3 run"), `4 of 1-2-3-4 says: ${four}`);
+  c[3] = 0;
+  assert(Coach.roleOf(0, c, unseen).text === "part of your 1-2-3 run", "a plain 1-2-3 should still be 'part of your run'");
 });
 
 // The standing rules (RULES.md) that can be checked from the files alone
