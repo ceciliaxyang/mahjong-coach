@@ -534,6 +534,7 @@ async function dealFromPile(layer, ghosts, pile, startNew, hooks) {
   if (hooks.beforeDeal) await hooks.beforeDeal();
   const sheet = document.getElementById("sheet");
   layer.classList.add("flying");  // tiles in flight: under the table, the sheet and the buttons
+  body.classList.remove("mixing");   // (the view tips back to the game's as the tiles fly to the players)
   shuffleRattle(0.6, 24);  // tiles landing in front of each player
   const targets = dealOrder();
   while (ghosts.length < targets.length) ghosts.push(makeGhost(layer, { x: pile.cx, y: pile.cy, w: pile.w, rot: 0 }, "", true));
@@ -582,8 +583,9 @@ export async function dealAnimation(startNew, hooks = {}) {
   top.style.zIndex = 21;  // (just over the sheet, 20; under the buttons and the coach)
   const sheet = document.getElementById("sheet");
 
-  // 1. buttons and labels fade away; the real tiles hand over to stand-ins
-  body.classList.add("dealing");
+  // 1. buttons and labels fade away; the real tiles hand over to stand-ins. In 3D the view turns to straight down from
+  //    above while the tiles are mixed (body.mixing: js/tiles3d.js), and back as they're dealt
+  body.classList.add("dealing", "mixing");
   const ghosts = visibleTiles().map((t) => {
     const back = t.classList.contains("back") || t.classList.contains("face-down");
     const mine = !!sheet?.contains(t);

@@ -88,6 +88,16 @@ async function start() {
   camera.rotation.set(-(Math.PI / 2 - TILT), 0, 0);
   let W = 0, H = 0, size = "";
   const V = new THREE.Vector3();
+  // the view: the game's (VIEW, 30°), or straight down from above while the tiles are mixed for a new hand
+  // (body.mixing: js/deal-anim.js), easing from one to the other
+  let VIEW = TILT;
+  function aim(t) { TILT = t; LOOK.set(0, -Math.cos(TILT), -Math.sin(TILT)); camera.rotation.set(-(Math.PI / 2 - TILT), 0, 0); size = ""; }
+  function birdsEye(ms) {
+    const b = document.body.classList, want = b.contains("mixing") && b.contains("dealing") ? 0 : VIEW;   // (a deal cut short ends "dealing")
+    if (TILT === want) return;
+    const t = want + (TILT - want) * Math.exp(-ms / 160);
+    aim(Math.abs(t - want) < 1e-3 ? want : t);
+  }
   // the point at height y on the table that shows at (px, py) on the screen
   const at = (px, py, y, out) => { out.set(px / W * 2 - 1, 1 - py / H * 2, -1).unproject(camera); return out.addScaledVector(LOOK, (out.y - y) / Math.cos(TILT)); };
   function layout() {
@@ -167,8 +177,7 @@ async function start() {
   if (new URLSearchParams(location.search).has("style")) import("./tile-style.js").then((m) => m.panel({ LOOKS, now: { ...PICK, tall: +(DEPTH / Math.sin(SIDE)).toFixed(2), tilt: Math.round(TILT * 180 / Math.PI) },
     apply(o) {
       stuff.set(o); const sh = shadowOf(THREE, o); ground.material.opacity = sh.opacity; ground.material.color.copy(sh.color);
-      DEPTH = o.tall * Math.sin(SIDE); TILT = o.tilt * Math.PI / 180;
-      LOOK.set(0, -Math.cos(TILT), -Math.sin(TILT)); camera.rotation.set(-(Math.PI / 2 - TILT), 0, 0); size = "";
+      DEPTH = o.tall * Math.sin(SIDE); VIEW = o.tilt * Math.PI / 180; aim(VIEW);
     } }));
   await renderer.compileAsync(scene, camera);
 
@@ -276,6 +285,7 @@ async function start() {
     requestAnimationFrame(frame);
     const ms = lastT ? Math.min(100, now - lastT) : 16; lastT = now;
     root.classList.add("t3");
+    birdsEye(ms);
     const moved = layout();
     clips.clear();
 
