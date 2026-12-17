@@ -93,7 +93,7 @@
   "./js/tile-look3d.js": "./js/tile-look3d.js?v=17f35be2",
   "./js/tile-style.js": "./js/tile-style.js?v=8d3367be",
   "./js/tiles.js": "./js/tiles.js?v=8b4f364b",
-  "./js/tiles3d.js": "./js/tiles3d.js?v=8c5cbf6c",
+  "./js/tiles3d.js": "./js/tiles3d.js?v=3d5c0bb6",
   "./js/ui.js": "./js/ui.js?v=2aaddfa0",
   "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
   "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
@@ -118,7 +118,7 @@
 <script>
   if (new URLSearchParams(location.search).has("3d")) {
     document.documentElement.classList.add("t3");
-    import("./js/tiles3d.js?v=8c5cbf6c");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
+    import("./js/tiles3d.js?v=3d5c0bb6");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
     setTimeout(function () { if (!document.documentElement.classList.contains("t3ok")) document.documentElement.classList.remove("t3"); }, 8000);
   }
 </script>

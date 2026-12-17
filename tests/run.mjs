@@ -134,6 +134,13 @@ check("rule 8: in 3D the page's flat thrown tile is hidden", () => {
   assert(/html\.t3 body > \.tile, html\.t3 body > \.fly-shadow \{ visibility: hidden !important; \}/.test(read("index.html")), "index.html: the flat flying tile and its shadow must be hidden in 3D");
 });
 
+check("rule 23: in 3D a number badge rides on its tile while the tile moves, and hides with it", () => {
+  const t = read("js/tiles3d.js"), place = t.match(/function placeBadges\(\) \{[\s\S]*?\n  \}/)[0];
+  assert(/RULES\.md: a badge is only ever seen on its tile/.test(place), "js/tiles3d.js: placeBadges must follow each badge's tile");
+  assert(/o\.hidden \|\| o\.away\) return null/.test(place) && /o\.cur\.p\)\.project\(camera\)/.test(place), "js/tiles3d.js: a badge must hide with its tile and move by as much as the tile is still away from its place");
+  assert(/c\.style\.left = `\$\{r\.left \+ off\[i\]\[0\]\}px`/.test(place), "js/tiles3d.js: the badge's copy must be placed where its tile is now");
+});
+
 check("rule 9: opponents' draws are never shown, and their face-down tiles only move on a set, a kong or a deal", () => {
   const t = read("js/tiles3d.js");
   assert(!/startsWith\("seat"\)[^\n]*fly\(o, wall\.to/.test(t), "js/tiles3d.js: an opponent's tile must never fly in from the wall");

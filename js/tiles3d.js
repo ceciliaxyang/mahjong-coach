@@ -496,9 +496,22 @@ async function start() {
   let copies = new Map();   // "number@size" → the copies wearing it
   function placeBadges() {
     // (one the page holds back until its tile lands is left out; its number changing redraws it)
-    const els = $$(".dcount").filter((b) => b.closest(".table, #sheet") && b.style.visibility !== "hidden" && seen(b.parentElement) && b.textContent.trim());
+    // RULES.md: a badge is only ever seen on its tile. While the solid tile is on its way to its place (sliding, flying,
+    // settling), the badge rides with it, moved by as much as the tile still is from where the page has it; a tile
+    // that isn't drawn takes its badge with it
+    const ride = (b) => {
+      const o = objs.get(b.parentElement.querySelector(".tile"));
+      if (!o) return [0, 0];
+      if (o.hidden || o.away) return null;
+      if (!o.fly) return [0, 0];
+      V.copy(o.cur.p).project(camera); const x = (V.x + 1) / 2 * W, y = (1 - V.y) / 2 * H;
+      V.copy(o.to.p).project(camera);
+      return [x - (V.x + 1) / 2 * W, y - (1 - V.y) / 2 * H];
+    };
+    const all = $$(".dcount").filter((b) => b.closest(".table, #sheet") && b.style.visibility !== "hidden" && seen(b.parentElement) && b.textContent.trim());
+    const offs = all.map(ride), els = all.filter((b, i) => offs[i]), off = offs.filter(Boolean);
     const rects = els.map((b) => b.getBoundingClientRect());
-    const key = els.map((b, i) => `${b.innerHTML}@${rects[i].left.toFixed(1)},${rects[i].top.toFixed(1)}`).join("|");
+    const key = els.map((b, i) => `${b.innerHTML}@${(rects[i].left + off[i][0]).toFixed(1)},${(rects[i].top + off[i][1]).toFixed(1)}`).join("|");
     if (key === badgeKey) return;
     badgeKey = key;
     // each a copy wearing exactly the styles the page gives the real one where it is (the phone layout's plain
@@ -518,7 +531,7 @@ async function start() {
         Object.assign(c.style, { position: "fixed", right: "auto", bottom: "auto", margin: "0", width: `${r.width}px`, height: `${r.height}px`, visibility: "visible", transform: "none" });
         [c, ...c.querySelectorAll("*")].forEach((x) => x.style.setProperty("visibility", "visible"));   // (the real one's hidden under the solid tile)
       }
-      c.style.left = `${r.left}px`; c.style.top = `${r.top}px`;
+      c.style.left = `${r.left + off[i][0]}px`; c.style.top = `${r.top + off[i][1]}px`;
       if (!next.has(look)) next.set(look, []);
       next.get(look).push(c);
       return c;

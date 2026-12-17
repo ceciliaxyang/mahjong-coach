@@ -50,6 +50,9 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
 10. **One view everywhere in 3D**: from above and a little in front (30°), the same on every screen. The Coach tile
     is seen from that same angle in the game, so she has the other tiles' proportions and never looks like a
     sticker. Only on the start screen, once she's out of the pile, is she turned to face you (rule 18).
+23. ✓ **A number badge is only ever seen on its tile.** A discard's count (×2) and the wall's tiles-left number are
+    stuck to their tile: when the tile moves (slides, flies, settles), the badge moves with it, and when the tile
+    isn't shown, neither is its badge. A badge never waits in a spot its tile hasn't reached yet.
 
 ## Motion
 
