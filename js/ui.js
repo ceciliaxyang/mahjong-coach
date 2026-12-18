@@ -141,33 +141,6 @@ function celebrate() {
   const el = document.querySelector("#bar .inplay .tile") || document.querySelector("#hand .won-tile");
   const me = state.players[0];
   tileConfetti(el ? el.getBoundingClientRect() : null, [...me.hand.map(kindOf), ...me.melds.flatMap((m) => m.tiles.map(kindOf))]);
-  coachCheer();
-}
-/* The Coach celebrates your win (css/style.css, .coach.cheer), from her resting pose at her resting size, never her
-   advice pose: her tile hops; Li Qingzhao tips her head up and bobs, with red petals (her hair flower's) falling;
-   Grandma nods away happily, with gold sparks. */
-const CHEER_MS = 3200;
-let cheerTimer = 0;
-function coachCheer() {
-  const c = $("coach"), tile = c.querySelector(".coach-tile");
-  if (!tile || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  clearTimeout(cheerTimer);
-  c.classList.remove("cheer"); tile.querySelectorAll(".cheer-bit").forEach((b) => b.remove());
-  void c.offsetWidth;   // (so it plays again from the start)
-  c.classList.add("cheer"); renderCoach();   // (renderCoach keeps her out of her advice pose while she cheers)
-  const li = tile.classList.contains("lqz");
-  for (let i = 0; i < 16; i++) {
-    const b = document.createElement("span");
-    b.className = `cheer-bit ${li ? "petal" : i % 3 ? "spark" : "spark red"}`;
-    const a = (i / 16) * Math.PI * 2 + Math.random() * .4;
-    // (where it flies to, in tile widths from her middle)
-    b.style.setProperty("--x", (Math.cos(a) * (.7 + Math.random() * .5)).toFixed(2));
-    b.style.setProperty("--y", (Math.sin(a) * (.8 + Math.random() * .5) - (li ? 0 : .3)).toFixed(2));
-    b.style.setProperty("--r", `${Math.round(Math.random() * 360)}deg`);
-    b.style.animationDelay = `${150 + Math.random() * 900}ms`;
-    tile.append(b);
-  }
-  cheerTimer = setTimeout(() => { c.classList.remove("cheer"); tile.querySelectorAll(".cheer-bit").forEach((b) => b.remove()); renderCoach(); }, CHEER_MS);
 }
 
 function delay() {
@@ -1154,7 +1127,7 @@ function renderCoach() {
   // a new note flips the coach to the red seal (instead of a number badge)
   const u = unread();
   // opened while she had advice, she stays large until the sheet closes, then shrinks back
-  c.classList.toggle("has-note", !c.classList.contains("cheer") && (u > 0 || dev.advice || (pane.open && pane.held)));
+  c.classList.toggle("has-note", u > 0 || dev.advice || (pane.open && pane.held));
   // (with the speech bubbles hidden, a red dot on her tile says she has a tip you haven't read: css/style.css)
   c.classList.toggle("has-unread", u > 0);
   $("coach").setAttribute("aria-label", u ? `Coach: ${u} new note${u > 1 ? "s" : ""}` : "Open coach");
@@ -1556,10 +1529,6 @@ $("devAdviceReplayBtn").addEventListener("click", () => {
   // she goes back to rest, then (once her move back has played) into advice again
   dev.advice = false; $("devAdviceBtn").setAttribute("aria-checked", "true"); renderCoach();
   setTimeout(() => { dev.advice = true; renderCoach(); }, 900);
-});
-$("devCheerBtn").addEventListener("click", (e) => {
-  e.stopPropagation(); toggleSettings(false);
-  setTimeout(coachCheer, 300);
 });
 // how much the Coach tile grows with advice (css --coach-grow), remembered on this device while we try sizes
 const GROW_KEY = "mahjong-coach:dev-grow";
