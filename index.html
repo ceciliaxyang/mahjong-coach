@@ -108,15 +108,12 @@
   html.t3 :is(.table, #sheet, .deal-layer) .tile:not(:is(.modal-card, .pane, .coach, .nux, .btn, .say, .landing-intro) .tile) { background: none !important; box-shadow: none !important; }
   html.t3 :is(.table, #sheet, .deal-layer) .tile:not(:is(.modal-card, .pane, .coach, .nux, .btn, .say, .landing-intro) .tile) svg { visibility: hidden !important; }
   html.t3 :is(.table, #sheet) .dcount { visibility: hidden; }
-  /* (the walkthrough's tiles too: js/tiles3d.js, NUX) */
-  html.t3 .nux:not(.in-pane) .tile { background: none !important; box-shadow: none !important; }
-  html.t3 .nux:not(.in-pane) .tile svg { visibility: hidden !important; }
   /* (the page's own flat tile thrown onto the pile, and its shadow: the solid tile makes that flight, so the flat one
      never shows on top of it, thicker, and then vanishes as it lands) */
   html.t3 body > .tile, html.t3 body > .fly-shadow { visibility: hidden !important; }
   /* the Coach tile: her drawing stays, on the solid tile's top; its drawn side and shadow go */
-  html.t3.t3ok :is(.coach, .landing-coach, .nux-coach) :is(.ct-rim, .ct-edge, .ct-shadow) { visibility: hidden; }
-  html.t3.t3ok :is(.coach, .landing-coach, .nux-coach) .ct-face { background: none; box-shadow: none; opacity: 0; }   /* (her drawing is painted into the solid tile) */
+  html.t3.t3ok :is(.coach, .landing-coach) :is(.ct-rim, .ct-edge, .ct-shadow) { visibility: hidden; }
+  html.t3.t3ok :is(.coach, .landing-coach) .ct-face { background: none; box-shadow: none; opacity: 0; }   /* (her drawing is painted into the solid tile) */
 </style>
 <script>
   if (new URLSearchParams(location.search).has("3d")) {
