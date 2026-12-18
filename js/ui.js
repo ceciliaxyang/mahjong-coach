@@ -143,9 +143,9 @@ function celebrate() {
   tileConfetti(el ? el.getBoundingClientRect() : null, [...me.hand.map(kindOf), ...me.melds.flatMap((m) => m.tiles.map(kindOf))]);
   coachCheer();
 }
-/* The Coach celebrates your win, with the pieces of her drawing she already has (css/style.css, .coach.cheer): her tile
-   hops; Li Qingzhao raises her scroll and waves it, her head tipped back, with red petals (her hair flower's) falling;
-   Grandma pushes her glasses up and nods, a glint on her lenses, with gold sparks. */
+/* The Coach celebrates your win (css/style.css, .coach.cheer), from her resting pose at her resting size, never her
+   advice pose: her tile hops; Li Qingzhao tips her head up and bobs, with red petals (her hair flower's) falling;
+   Grandma nods away happily, with gold sparks. */
 const CHEER_MS = 3200;
 let cheerTimer = 0;
 function coachCheer() {
@@ -154,7 +154,7 @@ function coachCheer() {
   clearTimeout(cheerTimer);
   c.classList.remove("cheer"); tile.querySelectorAll(".cheer-bit").forEach((b) => b.remove());
   void c.offsetWidth;   // (so it plays again from the start)
-  c.classList.add("cheer");
+  c.classList.add("cheer"); renderCoach();   // (renderCoach keeps her out of her advice pose while she cheers)
   const li = tile.classList.contains("lqz");
   for (let i = 0; i < 16; i++) {
     const b = document.createElement("span");
@@ -167,7 +167,7 @@ function coachCheer() {
     b.style.animationDelay = `${150 + Math.random() * 900}ms`;
     tile.append(b);
   }
-  cheerTimer = setTimeout(() => { c.classList.remove("cheer"); tile.querySelectorAll(".cheer-bit").forEach((b) => b.remove()); }, CHEER_MS);
+  cheerTimer = setTimeout(() => { c.classList.remove("cheer"); tile.querySelectorAll(".cheer-bit").forEach((b) => b.remove()); renderCoach(); }, CHEER_MS);
 }
 
 function delay() {
@@ -1154,7 +1154,7 @@ function renderCoach() {
   // a new note flips the coach to the red seal (instead of a number badge)
   const u = unread();
   // opened while she had advice, she stays large until the sheet closes, then shrinks back
-  c.classList.toggle("has-note", u > 0 || dev.advice || (pane.open && pane.held));
+  c.classList.toggle("has-note", !c.classList.contains("cheer") && (u > 0 || dev.advice || (pane.open && pane.held)));
   // (with the speech bubbles hidden, a red dot on her tile says she has a tip you haven't read: css/style.css)
   c.classList.toggle("has-unread", u > 0);
   $("coach").setAttribute("aria-label", u ? `Coach: ${u} new note${u > 1 ? "s" : ""}` : "Open coach");
@@ -1559,9 +1559,7 @@ $("devAdviceReplayBtn").addEventListener("click", () => {
 });
 $("devCheerBtn").addEventListener("click", (e) => {
   e.stopPropagation(); toggleSettings(false);
-  // (she celebrates grown, as she is after a win with its summary note)
-  if (!dev.advice) { dev.advice = true; $("devAdviceBtn").setAttribute("aria-checked", "true"); renderCoach(); }
-  setTimeout(coachCheer, 500);
+  setTimeout(coachCheer, 300);
 });
 // how much the Coach tile grows with advice (css --coach-grow), remembered on this device while we try sizes
 const GROW_KEY = "mahjong-coach:dev-grow";
