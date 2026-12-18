@@ -673,6 +673,62 @@ body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(calc(-3px 
 @keyframes gmGlint { 0% { opacity: 1; background-position: 100% 0; } 100% { opacity: 1; background-position: 0% 0; } }
 .coach.has-note .gma .ct-glow { opacity: 0; animation: none; }
 @media (prefers-reduced-motion: reduce) { .gm-part { transition: none !important; } .coach.has-note .gm-glint { animation: none; } }
+/* Your win: the Coach celebrates (js/ui.js coachCheer adds .cheer for about 3s), with the pieces of her drawing she
+   already has. Every move starts and ends on her advice pose (.has-note above: she's grown with the win's summary). */
+.coach.cheer .coach-tile { --coach-g: var(--coach-grow, 1.6); }
+.coach.cheer .ct-body { animation: ctHop 1.5s ease-in-out 2; }
+@keyframes ctHop {
+  0%, 36%, 72%, 100% { transform: translateY(0) rotate(var(--coach-lean, -5deg)); }
+  18% { transform: translateY(calc(-22px * var(--coach-g, 1))) rotate(calc(var(--coach-lean, -5deg) + 4deg)); }
+  54% { transform: translateY(calc(-12px * var(--coach-g, 1))) rotate(calc(var(--coach-lean, -5deg) - 3deg)); }
+}
+/* Li Qingzhao: she lifts her scroll high and waves it, her head tipped up, smiling into it */
+.coach.cheer .lqz-scroll { animation: lqzWave 3s ease-in-out both; }
+@keyframes lqzWave {
+  0%, 100% { transform: translate(-10.5%, -16.44%) rotate(-13deg); }
+  18% { transform: translate(-5%, -27%) rotate(4deg); }
+  33% { transform: translate(-5%, -27%) rotate(16deg); }
+  48% { transform: translate(-5%, -27%) rotate(2deg); }
+  63% { transform: translate(-5%, -27%) rotate(16deg); }
+  80% { transform: translate(-5%, -27%) rotate(4deg); }
+}
+.coach.cheer .lqz-head { animation: lqzLaugh 3s ease-in-out both; }
+@keyframes lqzLaugh {
+  0%, 100% { transform: translateY(-2.044%) rotate(4.3deg); }
+  20%, 50%, 80% { transform: translateY(-2.8%) rotate(10deg); }
+  35%, 65% { transform: translateY(-2.4%) rotate(7.5deg); }
+}
+.coach.cheer .lqz-body { animation: lqzBounce 3s ease-in-out both; }
+@keyframes lqzBounce { 0%, 100% { transform: translateY(-2.133%); } 20%, 50%, 80% { transform: translateY(-2.9%); } 35%, 65% { transform: translateY(-2.3%); } }
+/* Grandma: she pushes her glasses back up her nose (her hand goes with them), nods away happily, and her lenses glint */
+.coach.cheer .gm-specs, .coach.cheer .gm-specsb { animation: gmSpecsUp 3s ease-in-out both; }
+@keyframes gmSpecsUp { 0%, 100% { transform: translateY(2.4%) rotate(-1.5deg); } 15%, 85% { transform: translateY(0%) rotate(0deg); } }
+.coach.cheer .gm-head { animation: gmNod 3s ease-in-out both; }
+@keyframes gmNod {
+  0%, 100% { transform: translate(9.7%, 0%) translate(9.1%, 27.11%) rotate(-.8deg) translate(-9.1%, -27.11%) translate(0%, -.178%) rotate(-1.5deg); }
+  20%, 50%, 80% { transform: translate(9.7%, 0%) translate(9.1%, 27.11%) rotate(-.8deg) translate(-9.1%, -27.11%) translate(0%, -.6%) rotate(4deg); }
+  35%, 65% { transform: translate(9.7%, 0%) translate(9.1%, 27.11%) rotate(-.8deg) translate(-9.1%, -27.11%) translate(0%, 0%) rotate(-3.5deg); }
+}
+.coach.cheer .gm-glint { animation: gmGlint .65s ease .5s 3 both; }
+/* what flies off her: Li's red petals drift down, Grandma's gold (and a few red) sparks burst out */
+.cheer-bit { position: absolute; left: 50%; top: 38%; width: calc(var(--w) * .14); height: calc(var(--w) * .1); pointer-events: none; opacity: 0;
+  animation: cheerBit 1.9s cubic-bezier(.2, .7, .3, 1) both; }
+.cheer-bit.petal { background: radial-gradient(circle at 30% 30%, #e8565a, #b8202a); border-radius: 70% 0 70% 0;
+  animation-name: cheerPetal; animation-duration: 2.2s; animation-timing-function: ease-out; }
+.cheer-bit.spark { width: calc(var(--w) * .16); height: calc(var(--w) * .16); background: #f3b22a;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.cheer-bit.spark.red { background: var(--red); }
+@keyframes cheerBit {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.3) rotate(0deg); }
+  15%, 70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x) * var(--w)), calc(-50% + var(--y) * var(--w))) scale(1) rotate(var(--r)); }
+}
+@keyframes cheerPetal {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.3) rotate(0deg); }
+  15%, 80% { opacity: 1; }
+  45% { transform: translate(calc(-50% + var(--x) * var(--w)), calc(-50% + (var(--y) - .5) * var(--w))) scale(1) rotate(calc(var(--r) / 2)); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x) * var(--w) * 1.15), calc(-50% + (var(--y) + .6) * var(--w))) scale(.9) rotate(var(--r)); }
+}
 /* (her lean in the game: --coach-lean, -5deg; ?tune: js/coach-tuner.js) */
 @keyframes ctFloat { 0%, 100% { transform: translateY(0) rotate(var(--coach-lean, -5deg)); } 50% { transform: translateY(calc(-3px * var(--coach-g, 1))) rotate(var(--coach-lean, -5deg)); } }
 @keyframes ctShadow { 0%, 100% { transform: scaleX(1); opacity: .55; } 50% { transform: scaleX(.82); opacity: .35; } }
