@@ -149,10 +149,10 @@ function say(text, fresh = false) {
   if (CALM) return 0;
   let at = fresh ? 0 : 200;
   [...b.children].forEach((sp, i) => {
-    if (i) at += Math.min(2200, 450 + parts[i - 1].length * 30);   // (time to read the sentence before)
-    sp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: at, easing: "ease-out", fill: "backwards" });
+    if (i) at += Math.min(1100, 250 + parts[i - 1].length * 12);   // (time to read the sentence before)
+    sp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, delay: at, easing: "ease-out", fill: "backwards" });
   });
-  return at + 420;
+  return at + 280;
 }
 // (something on the page comes in at `at` ms: fades up into place)
 const appear = (el, at) => { if (!CALM && el) el.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 340, delay: at, easing: "ease-out", fill: "backwards" }); };
@@ -232,7 +232,7 @@ function show(n) {
       { duration: 460, delay: ready + 150 + k * 80, easing: "cubic-bezier(.3, 1.45, .5, 1)", fill: "backwards" })
     // (the hand, once her line and the task are in: a tile after another, left to right)
     : step.parts ? (t, k) => t.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
-      { duration: 320, delay: ready + 450 + k * 35, easing: "ease-out", fill: "backwards" })
+      { duration: 320, delay: ready + 250 + k * 30, easing: "ease-out", fill: "backwards" })
     : null;
   flip(() => {
     $q(".nux-board").classList.remove("slotted");
