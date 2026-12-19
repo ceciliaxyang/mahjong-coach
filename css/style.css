@@ -691,6 +691,10 @@ body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(calc(-3px 
   background: radial-gradient(circle at 30% 30%, #e8565a, #b8202a); border-radius: 70% 0 70% 0; animation: cheerPetal 2s ease-out both; }
 @keyframes cheerPetal {
   0% { opacity: 0; transform: translate(calc(-50% + var(--x0) * var(--w)), calc(-50% + var(--y0) * var(--w))) rotate(0deg); }
+  12%, 70% { opacity: 1; }
+  45% { transform: translate(calc(-50% + (var(--x0) + var(--x)) / 2 * var(--w) + var(--w) * .35), calc(-50% + (var(--y0) + var(--y)) / 2 * var(--w))) rotate(calc(var(--r) / 2)); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x) * var(--w)), calc(-50% + var(--y) * var(--w))) rotate(var(--r)); }
+}
 /* when the hand is over the Coach steps away (nothing left to coach, and New game is the one thing to do);
    it comes back with the next game */
 .coach { transition: opacity .3s ease, visibility 0s; }
