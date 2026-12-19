@@ -1496,7 +1496,7 @@ button.tile.nuxt { cursor: pointer; }
 .nux:not(.in-pane) .nux-top .nux-dots, .nux:not(.in-pane) .nux-skip { display: none; }
 .nux:not(.in-pane) .nux-x { display: grid; position: static; width: 36px; height: 36px; border-radius: 50%; background: #f2f2f2; color: #222; mix-blend-mode: multiply; place-items: center; pointer-events: auto; }
 .nux:not(.in-pane) .nux-main { position: static; flex: 1; min-height: 0; max-width: none; margin: 0; padding: calc(var(--hdr) + var(--main-pt)) 0 16px; box-sizing: border-box;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 16px; }   /* (from the top, so nothing moves when the hand comes in) */
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 32px; }   /* (from the top, so nothing moves when the hand comes in) */
 /* her, and her line under her */
 .nux:not(.in-pane) .nux-say { --focus: 0px; position: static; flex: none; flex-direction: column; align-items: center; gap: 15px; width: auto; max-width: none; }
 .nux:not(.in-pane) .nux-coach { padding-top: 0; }
@@ -1512,14 +1512,14 @@ button.tile.nuxt { cursor: pointer; }
 .nux:not(.in-pane) .nux-board { gap: 16px; margin: 0; }
 .nux:not(.in-pane) .nux-board.slotted { display: contents; }   /* (its rows go in the column: outlines, the task, the hand) */
 .nux:not(.in-pane) .nux-board.slotted .nux-row { column-gap: var(--gg); }
-.nux:not(.in-pane) .nux-board.slotted .nux-row:first-child { order: 1; margin-bottom: 45px; }
+.nux:not(.in-pane) .nux-board.slotted .nux-row:first-child { order: 1; margin-bottom: 56px; }
 .nux:not(.in-pane) .nux-board:not(.slotted) .nux-g.set, .nux:not(.in-pane) .nux-board:not(.slotted) .nux-g.pair { margin: 0 calc(var(--gg) / 2 - 8px); }
-.nux:not(.in-pane) .nux-task { order: 2; min-height: 20px; margin-bottom: 16px; padding: 0 20px; font-size: 15px; line-height: 20px; font-weight: 500; letter-spacing: -.2px; color: #222; text-align: center; }
+.nux:not(.in-pane) .nux-task { order: 2; min-height: 20px; margin-bottom: 24px; padding: 0 20px; font-size: 15px; line-height: 20px; font-weight: 500; letter-spacing: -.2px; color: #222; text-align: center; }
 .nux:not(.in-pane) .nux-hand { order: 3; min-height: calc(var(--nux-hw) * (var(--tile-r) + var(--depth)) + 1px + 12px); }
 .nux:not(.in-pane) .nux-hand .nux-g { --gap: 3px; }
 .nux:not(.in-pane) .nux-hand .tile.nuxt { --w: var(--nux-hw); }
 .nux:not(.in-pane) .nux-err { order: 4; min-height: 18px; margin-top: 16px; padding: 0 20px; font-size: 14px; line-height: 18px; text-align: center; }
-.nux:not(.in-pane) .nux-g.set, .nux:not(.in-pane) .nux-g.pair { padding-top: 0; padding-bottom: 20px; }
+.nux:not(.in-pane) .nux-g.set, .nux:not(.in-pane) .nux-g.pair { padding-top: 0; padding-bottom: 28px; }
 .nux:not(.in-pane) .nux-g.set::before, .nux:not(.in-pane) .nux-g.pair::before { top: auto; bottom: 0; font-size: 12px; line-height: 14px; }
 .nux:not(.in-pane) .nux-board.slotted:has(.nux-hand .nux-t) .nux-g::before { visibility: visible; }
 /* the progress bar, then Continue */
@@ -1536,8 +1536,8 @@ button.tile.nuxt { cursor: pointer; }
   .nux:not(.in-pane) .nux-top { padding: 24px 40px 0; }
   .nux:not(.in-pane) .nux-x { width: 40px; height: 40px; }
   .nux:not(.in-pane) .nux-msgs { min-height: calc(var(--line-h) * 2); }
-  .nux:not(.in-pane) .nux-board.slotted .nux-row:first-child { margin-bottom: 32px; }
-  .nux:not(.in-pane) .nux-play { --gap: 9.6px; --nux-w: min(48px, calc((100vw - 298px) / 14), calc((100vh - 560px - var(--main-pt)) / 3.9)); --nux-hw: calc(var(--nux-w) * 1.1); }
+  .nux:not(.in-pane) .nux-board.slotted .nux-row:first-child { margin-bottom: 48px; }
+  .nux:not(.in-pane) .nux-play { --gap: 9.6px; --nux-w: min(48px, calc((100vw - 298px) / 14), calc((100vh - 610px - var(--main-pt)) / 3.9)); --nux-hw: calc(var(--nux-w) * 1.1); }
   .nux:not(.in-pane) .nux-hand .nux-g { --gap: 5.6px; }
   .nux:not(.in-pane) .nux-task { font-size: 16px; }
   .nux:not(.in-pane) .nux-buttons { height: 96px; box-sizing: border-box; padding: 0 40px; align-items: center; justify-content: flex-end; }

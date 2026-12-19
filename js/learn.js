@@ -32,13 +32,13 @@ const STEPS = [
     parts: [
       {
         say: "One way to make a set is a run. That's when you have 3 numbers in a row in the same suit.",
-        task: "Choose the 3 runs",
+        task: "Choose the runs",
         find: RUNS,
         hint: "A run is three numbers in a row, all in the same suit.",
       },
       {
         say: "Another way to make a set is to have three of a kind.",
-        task: "Choose the 3 of a kind",
+        task: "Choose the 3-of-a-kind",
         find: [{ type: "set", is: [9, 10, 11] }],
         hint: "Look for three tiles that are exactly the same.",
       },
@@ -52,8 +52,9 @@ const STEPS = [
   },
   {
     // the walkthrough ends here; the practice hand at the real table comes next (storyboard Part 3, not built yet)
-    say: "When your hand is complete, four sets and a pair, you win. That's Mahjong!",
-    then: "Now let's practice at the table.",
+    say: "When your hand has four sets and a pair, you win.",
+    // (how you get there: the turn you're about to play at the table)
+    then: "To get there, each turn you draw a tile, then discard one you don't need. Let's practice at the table.",
     tiles: HAND,
     slots: [...RUNS.map((g) => g.is), [9, 10, 11], [12, 13]],
     next: "Let's play",
