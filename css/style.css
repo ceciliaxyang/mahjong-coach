@@ -4,7 +4,7 @@
 :root {
   color-scheme: light;
   --bg: #ffffff;
-  --page: #f4f2ec;   /* page background, warm beige (Figma Beige/beige 200); the phone sheet stays white */
+  --page: #f2efe8;   /* page background, warm beige (Figma Beige/beige 200); the phone sheet stays white */
   --tag: rgba(223, 220, 214, .6);  /* wind circles: #dfdcd6 at 60% */
   --turn: #d7251c;   /* the tag of whoever has to act */
   --fg: #000000;
@@ -1055,7 +1055,7 @@ body.dealing .bar { background: transparent; box-shadow: none; transition: backg
 body.undealing .bar { transition: box-shadow .4s ease; }
 /* first visit: "Start new game" sits under the face-down pile */
 /* the landing (Figma 2450:36099): warm background, the name in Instrument Serif, Start new game near the bottom */
-body.landing, html:has(body.landing) { background: #f4f2ec; }
+body.landing, html:has(body.landing) { background: #f2efe8; }
 /* the landing: your part of the game (phones) stays out of view from the very first paint, so it never flashes up */
 body.landing #sheet { visibility: hidden; transform: translateY(calc(100% + 32px)); transition: none; }
 html, body { transition: background-color .5s ease; }
@@ -1476,7 +1476,7 @@ button.tile.nuxt { cursor: pointer; }
    with Set 1 to Set 4 and Pair under them, the task, and the hand; the progress bar and Continue along the bottom.
    The close button sits in the top right corner. */
 .nux:not(.in-pane) { --hdr: calc(64px + env(safe-area-inset-top)); --main-pt: clamp(0px, 100vh - 750px, 63px); --gg: 14px; --line: 24px; --line-h: 30px; --line-w: 279px; --coach-w: 52px;
-  background: #f4f2ec; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; display: flex; flex-direction: column; }
+  background: #f2efe8; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; display: flex; flex-direction: column; }
 .nux:not(.in-pane) .nux-top { position: absolute; top: 0; left: 0; right: 0; z-index: 1; max-width: none; margin: 0; height: var(--hdr); box-sizing: border-box;
   padding: calc(19px + env(safe-area-inset-top)) 16px 0; justify-content: flex-end; align-items: flex-start; pointer-events: none; }
 .nux:not(.in-pane) .nux-title { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* (for screen readers) */

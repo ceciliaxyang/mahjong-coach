@@ -1,7 +1,7 @@
 /* Layout: a header with Save, the patterns down the left (most common first), and the current card beside your
    editable version. Built on Mahjong Coach's own world: the warm beige table, jade green, its title face. */
 :root {
-  --bg: #f4f2ec;          /* the game's table beige */
+  --bg: #f2efe8;          /* the game's table beige */
   --surface: #fbfaf6;
   --ink: #1f2420;
   --ink-2: #5e625c;
