@@ -1282,7 +1282,7 @@ function renderPane() {
 let tourModule = null;
 const loadTour = () => (tourModule ||= import("./learn.js"));
 // (a page of its own on every screen size, Figma 2679:98193)
-async function runTour(midGame = false) {
+async function runTour(midGame = false, beforeDeal = false) {
   offerOpen = false;
   if (!prefs.learnTaken) { prefs.learnTaken = true; savePrefs(); }   // (opened once: her first-visit offer stops)
   const go = diceGo;   // (the dice wait while it's open)
@@ -1297,6 +1297,8 @@ async function runTour(midGame = false) {
     Practice.start(state);
     diceSkip(); return how;
   }
+  // (?start=learn: the walkthrough before the first deal; the deal that follows is the practice hand, no dice)
+  if (how === "done" && beforeDeal) { practiceNext = true; return how; }
   // (from Settings, mid-game: finishing still goes to the practice hand, in a new game whose dice it skips)
   if (how === "done") { practiceNext = true; newGame(); return how; }
   if (how !== "back") { helpLinePending = true; sayHelpLine(); }
@@ -1917,8 +1919,8 @@ const flipHand = async () => {
   tiles.forEach((t) => t.getAnimations().forEach((a) => a.cancel()));
 };
 function diceHooks() {
-  return { holdBack, setDealer, diceAsk, diceFadeOut, handFaceDown, flipHand, setDiceSeats, useDice: () => !!prefs.rollDealer && START !== "learn-inline" && START !== "learn",
-    walkthrough: runTour };
+  return { holdBack, setDealer, diceAsk, diceFadeOut, handFaceDown, flipHand, setDiceSeats, useDice: () => practiceNext || (!!prefs.rollDealer && START !== "learn-inline" && START !== "learn"),   // (practice: the dice step, which it skips)
+    walkthrough: () => runTour(false, true) };
 }
 
 /* A new game plays the shuffle-and-deal transition first (see deal-anim.js); the bots wait until it's done. */
