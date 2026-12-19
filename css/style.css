@@ -678,6 +678,19 @@ body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(calc(-3px 
 @keyframes ctShadow { 0%, 100% { transform: scaleX(1); opacity: .55; } 50% { transform: scaleX(.82); opacity: .35; } }
 @keyframes ctBreathe { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .ct-body, .ct-shadow, .coach.has-note .ct-glow { animation: none; } .ct-body { transform: rotate(var(--coach-lean, -5deg)); } }
+/* Your win: the Coach spins all the way round once, lifted a little, while red blossoms drift down (js/ui.js coachCheer
+   adds .cheer for about 3s; in 3D the solid tile turns with her, js/tiles3d.js) */
+.coach.cheer .coach-tile { animation: ctSpin 1.6s cubic-bezier(.45, .05, .3, 1) .15s both; }
+@keyframes ctSpin {
+  0% { transform: perspective(calc(var(--w) * 8)) translateY(0) rotateY(0deg); }
+  60% { transform: perspective(calc(var(--w) * 8)) translateY(calc(var(--w) * -.12)) rotateY(300deg); }
+  100% { transform: perspective(calc(var(--w) * 8)) translateY(0) rotateY(360deg); }
+}
+.cheer-bits { position: absolute; pointer-events: none; }
+.cheer-bits i { position: absolute; left: 50%; top: 40%; width: calc(var(--w) * .2); height: calc(var(--w) * .14); opacity: 0;
+  background: radial-gradient(circle at 30% 30%, #e8565a, #b8202a); border-radius: 70% 0 70% 0; animation: cheerPetal 2s ease-out both; }
+@keyframes cheerPetal {
+  0% { opacity: 0; transform: translate(calc(-50% + var(--x0) * var(--w)), calc(-50% + var(--y0) * var(--w))) rotate(0deg); }
 /* when the hand is over the Coach steps away (nothing left to coach, and New game is the one thing to do);
    it comes back with the next game */
 .coach { transition: opacity .3s ease, visibility 0s; }

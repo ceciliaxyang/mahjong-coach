@@ -450,8 +450,9 @@ async function start() {
     for (const face of $$(veil ? ".nux-coach .ct-face" : ".coach .ct-face, .landing-coach .lc-front .ct-face")) {
       const r = face.getBoundingClientRect();
       // (edge-on as she turns over, the page's drawing has no width, but she's still there)
-      if (r.height < 2 || (r.width < 2 && !face.closest(".lc-spin")) || !seen(face.closest(".coach-tile"))) continue;
-      const spin = face.closest(".lc-spin"), sm = spin && getComputedStyle(spin).transform !== "none" ? new DOMMatrix(getComputedStyle(spin).transform) : null;
+      if (r.height < 2 || (r.width < 2 && !face.closest(".lc-spin, .coach.cheer .coach-tile")) || !seen(face.closest(".coach-tile"))) continue;
+      // (she turns over on the start screen, and spins round once when you win: .coach.cheer, js/ui.js coachCheer)
+      const spin = face.closest(".lc-spin, .coach.cheer .coach-tile"), sm = spin && getComputedStyle(spin).transform !== "none" ? new DOMMatrix(getComputedStyle(spin).transform) : null;
       // (a turn flat on the table, as she spins out of the start screen's pile, is added to her lean below; anything
       // else is her turning over)
       const flat = sm && Math.abs(sm.m33 - 1) < 1e-6 && Math.abs(sm.m13) < 1e-6 ? Math.atan2(sm.b, sm.a) : 0;

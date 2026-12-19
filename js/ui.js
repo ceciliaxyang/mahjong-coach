@@ -142,6 +142,47 @@ function celebrate() {
   const me = state.players[0];
   tileConfetti(el ? el.getBoundingClientRect() : null, [...me.hand.map(kindOf), ...me.melds.flatMap((m) => m.tiles.map(kindOf))]);
 }
+/* The Coach celebrates your win as she comes back with its summary (css/style.css, .coach.cheer): from her resting pose at her resting size (never her
+   advice pose), her tile spins all the way round once while red blossoms (Li's hair flower's) drift down around her.
+   The same for Grandma and Li Qingzhao. In 3D the solid tile turns with her (js/tiles3d.js). */
+const CHEER_MS = 3200;
+let cheerTimer = 0;
+function coachCheer(any = false) {
+  const c = $("coach"), tile = c.querySelector(".coach-tile");
+  if (!tile || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  clearTimeout(cheerTimer);
+  const end = () => { c.classList.remove("cheer", "cheer-wait"); c.querySelectorAll(".cheer-bits").forEach((b) => b.remove()); };
+  end();
+  // she stays at rest from now on (renderCoach: no advice pose while either class is on), and starts once she's back
+  // on the table (she's off it until the hand's summary is up) and has faded in
+  c.classList.add("cheer-wait"); renderCoach();
+  let tries = 0;
+  const go = () => {
+    if (!any && state.phase !== "over") { end(); renderCoach(); return; }   // (the next hand's already on)
+    if (getComputedStyle(c).visibility === "hidden" && ++tries < 40) { cheerTimer = setTimeout(go, 100); return; }
+    if (tries && tries < 40) { tries = 40; cheerTimer = setTimeout(go, 300); return; }
+    void c.offsetWidth;   // (so it plays again from the start)
+    c.classList.replace("cheer-wait", "cheer");
+    // the blossoms fall in a layer of their own over her tile (not in it, so they don't spin with her)
+    const bits = document.createElement("span"), w = tile.offsetWidth;
+    bits.className = "cheer-bits"; bits.setAttribute("aria-hidden", "true");
+    bits.style.cssText = `left:${tile.offsetLeft}px;top:${tile.offsetTop}px;width:${w}px;height:${tile.offsetHeight}px;--w:${w}px`;
+    for (let i = 0; i < 14; i++) {
+      const b = document.createElement("i"), x = Math.random() * 3 - 1.5;
+      // (from above her, in tile widths from her middle, drifting down past her)
+      b.style.setProperty("--x0", x.toFixed(2));
+      b.style.setProperty("--y0", (-1.4 - Math.random() * .8).toFixed(2));
+      b.style.setProperty("--x", (x + Math.random() * .8 - .4).toFixed(2));
+      b.style.setProperty("--y", (1.2 + Math.random() * .8).toFixed(2));
+      b.style.setProperty("--r", `${Math.round(Math.random() * 520 - 260)}deg`);
+      b.style.animationDelay = `${Math.round(Math.random() * 1100)}ms`;
+      bits.append(b);
+    }
+    c.append(bits);
+    cheerTimer = setTimeout(() => { end(); renderCoach(); }, CHEER_MS);
+  };
+  go();
+}
 
 function delay() {
   const ph = state.phase;
@@ -536,6 +577,7 @@ function render() {
       const handNotes = notes.filter((x) => x.handNo === state.handNo && x.kind !== "summary");
       addNote(Coach.summaryNote(state, moves, handNotes, tookBack), null);
       render();
+      if (r.type !== "draw" && r.winner === 0) coachCheer();   // (she shows up with it, and celebrates your win)
     }, r.type !== "draw" && r.winner === 0 ? 2200 : RESULT_HOLD + 400);
     if (state.result.type === "draw" || state.result.winner !== 0) {
       resultHeld = true;
@@ -1127,7 +1169,7 @@ function renderCoach() {
   // a new note flips the coach to the red seal (instead of a number badge)
   const u = unread();
   // opened while she had advice, she stays large until the sheet closes, then shrinks back
-  c.classList.toggle("has-note", u > 0 || dev.advice || (pane.open && pane.held));
+  c.classList.toggle("has-note", !c.matches(".cheer, .cheer-wait") && (u > 0 || dev.advice || (pane.open && pane.held)));
   // (with the speech bubbles hidden, a red dot on her tile says she has a tip you haven't read: css/style.css)
   c.classList.toggle("has-unread", u > 0);
   $("coach").setAttribute("aria-label", u ? `Coach: ${u} new note${u > 1 ? "s" : ""}` : "Open coach");
@@ -1529,6 +1571,10 @@ $("devAdviceReplayBtn").addEventListener("click", () => {
   // she goes back to rest, then (once her move back has played) into advice again
   dev.advice = false; $("devAdviceBtn").setAttribute("aria-checked", "true"); renderCoach();
   setTimeout(() => { dev.advice = true; renderCoach(); }, 900);
+});
+$("devCheerBtn").addEventListener("click", (e) => {
+  e.stopPropagation(); toggleSettings(false);
+  setTimeout(() => coachCheer(true), 300);
 });
 // how much the Coach tile grows with advice (css --coach-grow), remembered on this device while we try sizes
 const GROW_KEY = "mahjong-coach:dev-grow";
