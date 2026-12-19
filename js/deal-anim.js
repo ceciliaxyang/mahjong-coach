@@ -783,8 +783,10 @@ export async function introDeal(startNew, hooks = {}) {
       pile.slots = pile.slots.filter((p) => !keepOut(p));
       // the Coach tile takes the place of the tile nearest the pile's middle that's wholly on the screen
       const near = (p) => Math.hypot(p.x - ox, p.y - oy);
-      const mid = pickSlot(pile.slots.filter((p) => p.x > pile.w && p.x < innerWidth - pile.w), near);
-      pile.slots.splice(pile.slots.indexOf(mid), 1);
+      // (none wholly on the screen, as while the page is still finding its size: any tile, else the pile's middle, so
+      // the start screen never breaks)
+      const mid = pickSlot(pile.slots.filter((p) => p.x > pile.w && p.x < innerWidth - pile.w), near) || pickSlot(pile.slots, near) || { x: ox, y: oy, rot: 0 };
+      if (pile.slots.includes(mid)) pile.slots.splice(pile.slots.indexOf(mid), 1);
       coachSlot = { x: mid.x, y: mid.y, w: pile.w, rot: upright(mid.rot) };   // (one of the pile's tiles: its size, its angle)
     } else if (matchMedia("(min-width: 761px)").matches) {
       // computers: the name at the top, the line and Start new game under it, and the pile filling the screen below,
@@ -807,8 +809,8 @@ export async function introDeal(startNew, hooks = {}) {
       pile.slots = pile.slots.filter((p) => !keepOut(p));
       // the Coach tile takes the place of a tile in the middle of what shows of the pile
       const ox = innerWidth / 2, oy = (yb + innerHeight) / 2, near = (p) => Math.hypot(p.x - ox, p.y - oy);
-      const mid = pickSlot(pile.slots.filter((p) => p.y < innerHeight - pile.w), near);
-      pile.slots.splice(pile.slots.indexOf(mid), 1);
+      const mid = pickSlot(pile.slots.filter((p) => p.y < innerHeight - pile.w), near) || pickSlot(pile.slots, near) || { x: ox, y: oy, rot: 0 };   // (as on phones)
+      if (pile.slots.includes(mid)) pile.slots.splice(pile.slots.indexOf(mid), 1);
       coachSlot = { x: mid.x, y: mid.y, w: pile.w, rot: upright(mid.rot) };
     } else {
     // the pile fills the space above the name, starting a little above the top of the screen
