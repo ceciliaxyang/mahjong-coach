@@ -9,7 +9,7 @@
   // and before every stylesheet and the game.
   (function () {
     var mq = matchMedia("(max-width: 600px)"), picked = mq.matches;
-    if (picked) document.write('<script src="js/phone-layout.js?v=585e0ca5"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=ec201a5b">');
+    if (picked) document.write('<script src="js/phone-layout.js?v=585e0ca5"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=63daec67">');
     // (the layout is picked as the page loads, so crossing 600px reloads it: once the window has stopped changing
     // size, so dragging a window's edge back and forth reloads it once, at the end, not partway through and again
     // later. Never twice within a few seconds either, in case a browser reports the width late and it would go round
@@ -76,12 +76,12 @@
   "./js/coach-tuner.js": "./js/coach-tuner.js?v=91d65cf9",
   "./js/coach.js": "./js/coach.js?v=2fe28716",
   "./js/confetti.js": "./js/confetti.js?v=0905928b",
-  "./js/deal-anim.js": "./js/deal-anim.js?v=f1fad74c",
+  "./js/deal-anim.js": "./js/deal-anim.js?v=b5af2863",
   "./js/dice3d.js": "./js/dice3d.js?v=e9922a46",
   "./js/engine.js": "./js/engine.js?v=95c7b3f7",
   "./js/game.js": "./js/game.js?v=507af7cc",
   "./js/lang.js": "./js/lang.js?v=66409b1b",
-  "./js/learn.js": "./js/learn.js?v=d50e042c",
+  "./js/learn.js": "./js/learn.js?v=53b758e3",
   "./js/native-boot.js": "./js/native-boot.js?v=7abcb3f9",
   "./js/native.js": "./js/native.js?v=c7b146e6",
   "./js/phone-layout.js": "./js/phone-layout.js?v=585e0ca5",
@@ -93,7 +93,7 @@
   "./js/tile-look3d.js": "./js/tile-look3d.js?v=17f35be2",
   "./js/tile-style.js": "./js/tile-style.js?v=8d3367be",
   "./js/tiles.js": "./js/tiles.js?v=8b4f364b",
-  "./js/tiles3d.js": "./js/tiles3d.js?v=1a8644c2",
+  "./js/tiles3d.js": "./js/tiles3d.js?v=77182ea0",
   "./js/ui.js": "./js/ui.js?v=2aaddfa0",
   "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
   "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
@@ -108,21 +108,24 @@
   html.t3 :is(.table, #sheet, .deal-layer) .tile:not(:is(.modal-card, .pane, .coach, .nux, .btn, .say, .landing-intro) .tile) { background: none !important; box-shadow: none !important; }
   html.t3 :is(.table, #sheet, .deal-layer) .tile:not(:is(.modal-card, .pane, .coach, .nux, .btn, .say, .landing-intro) .tile) svg { visibility: hidden !important; }
   html.t3 :is(.table, #sheet) .dcount { visibility: hidden; }
+  /* (the walkthrough's tiles too: js/tiles3d.js, NUX) */
+  html.t3 .nux:not(.in-pane) .tile { background: none !important; box-shadow: none !important; }
+  html.t3 .nux:not(.in-pane) .tile svg { visibility: hidden !important; }
   /* (the page's own flat tile thrown onto the pile, and its shadow: the solid tile makes that flight, so the flat one
      never shows on top of it, thicker, and then vanishes as it lands) */
   html.t3 body > .tile, html.t3 body > .fly-shadow { visibility: hidden !important; }
   /* the Coach tile: her drawing stays, on the solid tile's top; its drawn side and shadow go */
-  html.t3.t3ok :is(.coach, .landing-coach) :is(.ct-rim, .ct-edge, .ct-shadow) { visibility: hidden; }
-  html.t3.t3ok :is(.coach, .landing-coach) .ct-face { background: none; box-shadow: none; opacity: 0; }   /* (her drawing is painted into the solid tile) */
+  html.t3.t3ok :is(.coach, .landing-coach, .nux-coach) :is(.ct-rim, .ct-edge, .ct-shadow) { visibility: hidden; }
+  html.t3.t3ok :is(.coach, .landing-coach, .nux-coach) .ct-face { background: none; box-shadow: none; opacity: 0; }   /* (her drawing is painted into the solid tile) */
 </style>
 <script>
   if (new URLSearchParams(location.search).has("3d")) {
     document.documentElement.classList.add("t3");
-    import("./js/tiles3d.js?v=1a8644c2");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
+    import("./js/tiles3d.js?v=77182ea0");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
     setTimeout(function () { if (!document.documentElement.classList.contains("t3ok")) document.documentElement.classList.remove("t3"); }, 8000);
   }
 </script>
-<link rel="stylesheet" href="css/style.css?v=58624b7b">
+<link rel="stylesheet" href="css/style.css?v=a3b947a6">
 </head>
 <body>
 <script>

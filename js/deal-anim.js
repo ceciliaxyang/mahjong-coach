@@ -1042,6 +1042,7 @@ async function diceRoll(layer, hooks) {
     if (await ask(LINE, "Roll the dice") === "skip") {
       if (hooks.setDealer) hooks.setDealer(0);
       diceReady.then((d) => d?.dispose());
+      dice = null;   // (thrown before the walkthrough and taken back: there's nothing to pick up, so don't wait for it)
       break;
     }
     body.classList.add("dice-rolled");   // (the game has begun: New game shows)

@@ -19,6 +19,9 @@ const COLS = 7, ROWS = 6, FS = 4, MAX = 220;
 // the tiles drawn here: on the table, in hands and in the air; not in the coach's panels, cards, buttons or words
 const TILES = ":is(.table, #sheet, .deal-layer) .tile";
 const SKIP = ".modal-card, .pane, .coach, .nux, .btn, .say, .landing-intro";
+// the walkthrough's tiles (js/learn.js: a page of its own over the table): solid too, following the page exactly as it
+// moves them. While it's open the game's tiles under it aren't drawn (they're kept track of, so nothing flies in after)
+const NUX = ".nux:not(.in-pane) .tile";
 const MINE = "#sheet, .me, #hand, #meExposed, .deal-layer.flying";
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -269,7 +272,7 @@ async function start() {
   }
 
   // which part of the table a tile is in
-  const regionOf = (el) => el.closest("#hand") ? "hand" : el.closest("#meExposed") ? "mine" : el.closest(".wall") ? "wall"
+  const regionOf = (el) => el.closest(".nux") ? "nux" : el.closest("#hand") ? "hand" : el.closest("#meExposed") ? "mine" : el.closest(".wall") ? "wall"
     : el.closest("#discards") ? "pile" : el.closest("#bar") ? "box" : el.closest(".seat") ? `seat${el.closest(".seat").dataset.p}` : el.closest(".deal-layer") ? "deal" : "other";
   // a tile that comes from nowhere in particular: it's set down from just above its place
   function drop(o) {
@@ -291,13 +294,15 @@ async function start() {
 
     // every tile on the page now, and where it rests
     const els = [], fresh = [];
-    for (const el of $$(TILES)) {
+    const veil = !!document.querySelector("body > .nux:not(.in-pane)");
+    for (const el of $$(TILES + ", " + NUX)) {
+      const nux = !!el.closest(".nux");
       // (your own tiles, once known, are kept track of while they're out of sight: slid down past the bottom of the
       // screen, or your called sets faded out while your tiles are slid down. Dropped, they'd fly in again as new
       // tiles when they came back)
       const keep = objs.has(el) && !!el.closest("#hand, #meExposed");
       const shown = seen(el) || held(el);
-      if (el.closest(SKIP) || !(shown || (keep && root.classList.contains("pm-can-slide")))) continue;
+      if ((!nux && el.closest(SKIP)) || !(shown || (keep && root.classList.contains("pm-can-slide")))) continue;
       const b = rest(el);
       if (b.w < 2 || (!keep && (b.cy + b.h / 2 < 0 || b.cy - b.h / 2 > H))) continue;
       // (a tile cut off by its box, as a side player's column scrolls or is cut shorter, is kept track of but not drawn:
@@ -307,7 +312,7 @@ async function start() {
       // (edge-on, halfway through the page's flat turn-over, a loose tile is still the way up it was: the solid one turns)
       const down = el.classList.contains("flip-side") && o ? o.down : el.classList.contains("back") || el.classList.contains("face-down");
       const k = el.dataset.k === undefined ? -1 : +el.dataset.k;
-      const follow = !!el.closest(".deal-layer");   // (loose tiles: the start screen's pile and the deal, followed as they move)
+      const follow = nux || !!el.closest(".deal-layer");   // (loose tiles: the start screen's pile and the deal, followed as they move)
       const to = poseOf(el, follow ? loose(el) : b, pose(), down);
       // a tile you've picked from your hand: the page leaves it there, faded, and puts it in the white box too. The solid
       // tile goes to the box (its place in your hand stays open, to tap and put it back), and comes back down if you do
@@ -315,7 +320,8 @@ async function start() {
       const region = regionOf(el);
       if (!o) {
         o = { el, k, down, to, cur: pose(), fly: null, mine: !!el.closest(MINE), follow, away, region };
-        if (!cut) fresh.push(o);
+        if (nux) o.cur = { p: to.p.clone(), q: to.q.clone(), s: to.s.clone() };   // (the walkthrough's: simply there, as the page has it)
+        else if (!cut) fresh.push(o);
       }
       else {
         // (the same tile moving on the page, as a column scrolls or the hand spreads, is simply followed; turned over, it turns)
@@ -323,12 +329,12 @@ async function start() {
         if (o.away && !away) { o.done = false; o.back = true; fresh.push(o); }
         o.to = to; o.down = down; o.k = k; o.away = away; o.region = region;
       }
-      o.hidden = !shown || cut;
+      o.hidden = !shown || cut || (veil && !nux);
       els.push(o);
     }
     // the ones that just left: each new tile takes over the nearest of them (the same kind first, then a face-down one)
     const live = new Set(els.map((o) => o.el));
-    for (const [el, o] of objs) if (!live.has(el) && !o.away) gone3.push({ ...o, left: now });
+    for (const [el, o] of objs) if (!live.has(el) && !o.away && o.region !== "nux") gone3.push({ ...o, left: now });
     gone3 = gone3.filter((g) => now - g.left < 900);
     const take = (o, ok) => {
       let best = null, bd = Infinity;
@@ -441,7 +447,7 @@ async function start() {
     // the Coach tile(s): hovering over the table, leaning and bobbing as the page has her (so her shadow lies away
     // from her and moves as she bobs), and on the start screen turning with her as she turns over
     let nc = 0;
-    for (const face of $$(".coach .ct-face, .landing-coach .lc-front .ct-face")) {
+    for (const face of $$(veil ? ".nux-coach .ct-face" : ".coach .ct-face, .landing-coach .lc-front .ct-face")) {
       const r = face.getBoundingClientRect();
       // (edge-on as she turns over, the page's drawing has no width, but she's still there)
       if (r.height < 2 || (r.width < 2 && !face.closest(".lc-spin")) || !seen(face.closest(".coach-tile"))) continue;
@@ -556,6 +562,8 @@ const style = document.createElement("style");
 style.textContent = `
   .t3d { position: fixed; left: 0; top: 0; z-index: 18; pointer-events: none; }
   .t3d-badges { position: fixed; inset: 0; z-index: 18; pointer-events: none; transition: opacity .25s ease; }
+  /* (the walkthrough, a page of its own over the table: its solid tiles are drawn over it) */
+  body:has(> .nux:not(.in-pane)) .t3d { z-index: 91; }
   /* (a new game fades the page's own badges away with the buttons and labels: their copies go with them) */
   body.dealing .t3d-badges { opacity: 0; }
   /* (except the wall's count, which shows as soon as the table is set: css/style.css) */

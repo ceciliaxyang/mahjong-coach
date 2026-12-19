@@ -213,3 +213,11 @@ html.pm.pm2 body.dealing.words-out .me-plate { opacity: 0 !important; }
    edges, height and distance from the bottom, so the button is in one place from the start screen into the game */
 html.pm.pm2 .deal-layer > .deal-start { left: var(--pm-edge-l, 14px); right: var(--pm-edge-r, 14px); bottom: calc(env(safe-area-inset-bottom) + 20px);
   transform: none; height: 40px; padding: 0 18px; font-size: 14px; }
+
+/* Practice mode: the banner across the top (css/style.css, .practice-tag) is a little shorter here, and the top row
+   (Settings, New game, whose turn it is, the compass) moves down under it */
+html.pm .practice-tag { padding: calc(12px + env(safe-area-inset-top)) 16px 12px; }
+html.pm.pm2 body.in-practice .fab { top: calc(env(safe-area-inset-top) + 22px + 56px) !important; }
+html.pm.pm2.pm-top body.in-practice .fab { top: calc(env(safe-area-inset-top) + 52px + 56px) !important; }
+html.pm.pm2.pm-corner body.in-practice .felt > .me-plate { top: calc(env(safe-area-inset-top) + 11px + 56px); }
+html.pm.pm2.pm-corner body.in-practice .me-plate .pname { top: calc(env(safe-area-inset-top) + 22px + 20px - 10px + 56px); }

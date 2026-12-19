@@ -21,8 +21,7 @@ const BLANK = Array(14).fill(null);
 const STEPS = [
   {
     // her second line comes in after the first, as the outlines split into four sets and a pair
-    say: "In mahjong, you win by being the first to make a winning hand with 14 tiles.",
-    then: "A winning hand is four sets and a pair.",
+    say: "In Mahjong, you win by being the first to make four sets and one pair.",
     tiles: BLANK,
     sortTo: [{ type: "set", is: [0, 1, 2] }, { type: "set", is: [3, 4, 5] }, { type: "set", is: [6, 7, 8] }, { type: "set", is: [9, 10, 11] }, { type: "pair", is: [12, 13] }],
   },
@@ -32,20 +31,20 @@ const STEPS = [
     slots: [],
     parts: [
       {
-        say: "The first way to make a set is a run. That's when you have three numbers in a row in the same suit.",
-        task: "Pick the three sets from this hand.",
+        say: "One way to make a set is a run. That's when you have 3 numbers in a row in the same suit.",
+        task: "Choose the 3 runs",
         find: RUNS,
         hint: "A run is three numbers in a row, all in the same suit.",
       },
       {
-        say: "The other way to make a set is 3 of a kind, and any tile can do that. Pick the 3 of a kind to make your last set.",
-        task: "Tap the three of a kind.",
+        say: "Another way to make a set is to have three of a kind.",
+        task: "Choose the 3 of a kind",
         find: [{ type: "set", is: [9, 10, 11] }],
         hint: "Look for three tiles that are exactly the same.",
       },
       {
-        say: "A pair is two of the same tile. A winning hand needs just one. Pick the pair.",
-        task: "Tap the pair.",
+        say: "A pair is two of the same tile. A winning hand needs just one.",
+        task: "Choose the pair",
         find: [{ type: "pair", is: [12, 13] }],
         hint: "Two tiles that are exactly the same.",
       },
@@ -61,7 +60,7 @@ const STEPS = [
   },
 ];
 
-// the progress bar has a segment for each beat: the goal's two lines, each part of the sets step, the last step
+// the progress bar has a segment for each beat: the goal, each part of the sets step, the last step
 const beatsIn = (s) => (s.parts ? s.parts.length : s.then && s.sortTo ? 2 : 1);
 const BEATS = STEPS.reduce((t, s) => t + beatsIn(s), 0);
 const beatAt = (n) => STEPS.slice(0, n).reduce((t, s) => t + beatsIn(s), 0);
@@ -131,24 +130,20 @@ function finish(how = "done") {
 
 const $q = (s) => host.querySelector(s);
 
-/* Her lines, stacked like messages: a step starts with a fresh one (`fresh`); within a step each new line comes in
-   where the last one was, and the ones before move up above it, dimmed (the space is a fixed height, so the tiles
-   below never move). */
+/* Her line, under her tile (Figma 2725:97351): one at a time, the next taking its place (the old one fades up and
+   out as the new one fades in), in a space that keeps its height, so the tiles below never move. */
 function say(text, fresh = false) {
   const box = $q(".nux-msgs");
-  if (fresh) box.textContent = "";
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for (const old of box.querySelectorAll(".nux-line")) {
+    if (calm || fresh) { old.remove(); continue; }
+    old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-8px)" }], { duration: 220, easing: "ease-in", fill: "forwards" }).finished.then(() => old.remove());
+  }
   const b = document.createElement("p");
-  b.className = "nux-bubble";
+  b.className = "nux-line";
   b.textContent = text;
   box.append(b);
-  b.animate([{ opacity: 0, transform: "scale(.92) translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.3, 1.4, .5, 1)" });
-  // (the newest scrolls to sit level with her tile, its middle on her middle; the ones before it go up above it.
-  // On phones she's above the lines, so the newest goes where the first one sat)
-  const first = box.querySelector(".nux-bubble"), tile = host.querySelector(".nux-coach .coach-tile");
-  const t = tile?.getBoundingClientRect(), r = box.getBoundingClientRect();
-  const beside = t && t.width && (t.right <= r.left + 1 || t.left >= r.right - 1);
-  const top = beside ? b.offsetTop + b.offsetHeight / 2 - (t.top + t.height / 2 - r.top) : b.offsetTop - first.offsetTop;
-  box.scrollTo({ top, behavior: fresh ? "auto" : "smooth" });
+  if (!calm) b.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: fresh ? 0 : 160, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "backwards" });
 }
 
 /* The row of tiles: flat, or in groups with a line under each (finished set green, pair gold, near-set dotted). */
@@ -218,7 +213,7 @@ function show(n) {
   $q(".nux-board").onclick = null;
   // the outlines and tiles stay from the step before, gliding to where this step has them
   // (the goal's outlines come in one by one, left to right, each dropping into place with a little bounce)
-  const dealIn = step.then && step.sortTo
+  const dealIn = step.sortTo
     ? (t, k) => t.animate([{ opacity: 0, transform: "translateY(-18px) scale(.8)" }, { opacity: 1, transform: "none" }],
       { duration: 460, delay: 250 + k * 80, easing: "cubic-bezier(.3, 1.45, .5, 1)", fill: "backwards" })
     : null;
