@@ -1475,7 +1475,7 @@ button.tile.nuxt { cursor: pointer; }
    middle, her line under it as large text (one at a time, the next taking its place); then the winning hand's outlines
    with Set 1 to Set 4 and Pair under them, the task, and the hand; the progress bar and Continue along the bottom.
    The close button sits in the top right corner. */
-.nux:not(.in-pane) { --hdr: calc(64px + env(safe-area-inset-top)); --main-pt: clamp(0px, 100vh - 750px, 63px); --gg: 16px; --line: 24px; --line-h: 30px; --line-w: 279px; --coach-w: 52px;
+.nux:not(.in-pane) { --hdr: calc(64px + env(safe-area-inset-top)); --main-pt: clamp(0px, 100vh - 750px, 63px); --gg: 14px; --line: 24px; --line-h: 30px; --line-w: 279px; --coach-w: 52px;
   background: #f4f2ec; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; display: flex; flex-direction: column; }
 .nux:not(.in-pane) .nux-top { position: absolute; top: 0; left: 0; right: 0; z-index: 1; max-width: none; margin: 0; height: var(--hdr); box-sizing: border-box;
   padding: calc(19px + env(safe-area-inset-top)) 16px 0; justify-content: flex-end; align-items: flex-start; pointer-events: none; }
@@ -1494,8 +1494,8 @@ button.tile.nuxt { cursor: pointer; }
 .nux-line { grid-area: 1 / 1; align-self: start; margin: 0; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: var(--line); line-height: var(--line-h);
   letter-spacing: -.78px; color: #222; text-align: center; text-wrap: balance; }
 /* the tiles: the outlines, with their labels under them, across the width; the hand a little bigger */
-.nux:not(.in-pane) .nux-play { --gap: 2px; --nux-w: min(48px, calc((100vw - 2px - 4 * var(--gg) - 9 * var(--gap)) / 14), calc((100vh - 520px) / 3.2));
-  --nux-hw: min(calc(var(--nux-w) * 1.072), calc((100vw - 24px - 13 * 3px) / 14)); height: auto; gap: 0; max-width: none; }
+.nux:not(.in-pane) .nux-play { --gap: 2px; --nux-w: min(48px, calc((100vw - 32px - 4 * var(--gg) - 9 * var(--gap)) / 14), calc((100vh - 520px) / 3.2));
+  --nux-hw: min(calc(var(--nux-w) * 1.1), calc((100vw - 32px - 13 * 3px) / 14));   /* (16px from each side, as Continue) */ height: auto; gap: 0; max-width: none; }
 .nux:not(.in-pane) .nux-board { gap: 16px; margin: 0; }
 .nux:not(.in-pane) .nux-board.slotted { display: contents; }   /* (its rows go in the column: outlines, the task, the hand) */
 .nux:not(.in-pane) .nux-board.slotted .nux-row { column-gap: var(--gg); }
@@ -1550,6 +1550,9 @@ body.dealing.dice-seated .bubble { opacity: 1; pointer-events: auto; }
   animation: practice-dot 1.3s ease-in-out infinite alternate; }
 body.in-practice { background: linear-gradient(#d8241e, rgba(222, 60, 52, .55) 38%, rgba(232, 140, 130, .18) 70%, rgba(244, 242, 236, 0)) top / 100% 240px no-repeat, var(--page); }
 .practice-tag[hidden] { display: none; }
+/* (and up behind the phone's status bar: Safari colours it from a bar fixed along the top of the page, and from the
+   theme colour, js/practice.js) */
+body.in-practice::after { content: ""; position: fixed; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top) + 12px); background: #d8241e; z-index: 3; pointer-events: none; }
 /* its way out: a translucent white pill (ends practice and starts a real game) */
 .practice-exit { min-width: 64px; padding: 8px 16px; border: 0; border-radius: 100px; background: rgba(255, 255, 255, .7); color: #222;
   font: inherit; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0; cursor: pointer; transition: background .2s ease; }

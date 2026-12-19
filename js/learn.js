@@ -131,20 +131,31 @@ function finish(how = "done") {
 const $q = (s) => host.querySelector(s);
 
 /* Her line, under her tile (Figma 2725:97351): one at a time, the next taking its place (the old one fades up and
-   out as the new one fades in), in a space that keeps its height, so the tiles below never move. */
+   out). Its sentences come in one after another, each once there's been time to read the one before; the whole line
+   has its room from the start, so nothing moves as they come in. Returns when the last one is in (ms), so what
+   follows (the outlines, the task, the hand) can come in after it. */
+const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function say(text, fresh = false) {
   const box = $q(".nux-msgs");
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   for (const old of box.querySelectorAll(".nux-line")) {
-    if (calm || fresh) { old.remove(); continue; }
+    if (CALM || fresh) { old.remove(); continue; }
     old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-8px)" }], { duration: 220, easing: "ease-in", fill: "forwards" }).finished.then(() => old.remove());
   }
   const b = document.createElement("p");
   b.className = "nux-line";
-  b.textContent = text;
+  const parts = text.split(/(?<=[.!?])\s+/);
+  parts.forEach((t, i) => { const sp = document.createElement("span"); sp.textContent = t + (i < parts.length - 1 ? " " : ""); b.append(sp); });
   box.append(b);
-  if (!calm) b.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: fresh ? 0 : 160, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "backwards" });
+  if (CALM) return 0;
+  let at = fresh ? 0 : 200;
+  [...b.children].forEach((sp, i) => {
+    if (i) at += Math.min(2200, 450 + parts[i - 1].length * 30);   // (time to read the sentence before)
+    sp.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: at, easing: "ease-out", fill: "backwards" });
+  });
+  return at + 420;
 }
+// (something on the page comes in at `at` ms: fades up into place)
+const appear = (el, at) => { if (!CALM && el) el.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 340, delay: at, easing: "ease-out", fill: "backwards" }); };
 
 /* The row of tiles: flat, or in groups with a line under each (finished set green, pair gold, near-set dotted). */
 function board(step, groups, picked = new Set()) {
@@ -197,7 +208,8 @@ function show(n) {
   const step = STEPS[n];
   const last = n + 1 === STEPS.length;
   progress(beatAt(n));
-  say(step.say ?? step.parts[0].say, true);
+  // (in turn: her line, a sentence at a time; then the outlines; then the task; then the hand)
+  const ready = say(step.say ?? step.parts[0].say, true);
   const task = $q(".nux-task"), next = $q(".nux-next"), pond = $q(".nux-pond");
   // a wrong tap's hint goes under the tiles; the task above them stays
   const err = $q(".nux-err");
@@ -208,14 +220,19 @@ function show(n) {
   setTask("");
   pond.innerHTML = "";
   next.textContent = step.next || "Continue";
-  (next.classList.remove("nux-wait"), next.disabled = false);
+  // (Continue waits until everything on this step is in)
+  (next.classList.add("nux-wait"), next.disabled = true);
+  const ok = (at) => setTimeout(() => here() && (next.classList.remove("nux-wait"), next.disabled = false), at);
   next.onclick = () => (last ? finish() : go(n + 1));
   $q(".nux-board").onclick = null;
   // the outlines and tiles stay from the step before, gliding to where this step has them
   // (the goal's outlines come in one by one, left to right, each dropping into place with a little bounce)
   const dealIn = step.sortTo
     ? (t, k) => t.animate([{ opacity: 0, transform: "translateY(-18px) scale(.8)" }, { opacity: 1, transform: "none" }],
-      { duration: 460, delay: 250 + k * 80, easing: "cubic-bezier(.3, 1.45, .5, 1)", fill: "backwards" })
+      { duration: 460, delay: ready + 150 + k * 80, easing: "cubic-bezier(.3, 1.45, .5, 1)", fill: "backwards" })
+    // (the hand, once her line and the task are in: a tile after another, left to right)
+    : step.parts ? (t, k) => t.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
+      { duration: 320, delay: ready + 450 + k * 35, easing: "ease-out", fill: "backwards" })
     : null;
   flip(() => {
     $q(".nux-board").classList.remove("slotted");
@@ -226,23 +243,23 @@ function show(n) {
     setTask(hint, true);
   };
 
-  // her second line, then the outlines slide apart into their sets and pair (Continue once both are in)
+  // the outlines come in, then slide apart into their sets and pair; her next line after (Continue once all are in)
+  const sorted = step.sortTo ? ready + 150 + 14 * 80 + 500 : ready;
+  if (step.sortTo) setTimeout(() => here() && relay(step, step.sortTo), sorted);
   if (step.then) {
-    (next.classList.add("nux-wait"), next.disabled = true);
-    setTimeout(() => { if (here()) { say(step.then); progress(beatAt(n) + 1); } }, 2100);
-    setTimeout(() => here() && (next.classList.remove("nux-wait"), next.disabled = false), 3300);
-  }
-  if (step.sortTo) setTimeout(() => here() && relay(step, step.sortTo), step.then ? 2500 : 1200);
+    const at = sorted + 900;
+    setTimeout(() => { if (here()) { ok(say(step.then)); progress(beatAt(n) + 1); } }, at);
+  } else if (!step.parts) ok(sorted + 600);
 
   // tap a tile of a group to pick the whole group; a wrong one shakes and she gives a hint; once all are found, they settle
   // tap a tile of a group to pick the whole group, which lifts, then moves up into the next empty outline; a wrong
   // one shakes and she gives a hint. Each part done, she says the next; the last one done, Continue.
   if (step.parts) {
-    (next.classList.add("nux-wait"), next.disabled = true);
     const placed = [...step.slots];
     let p = 0, found = new Set();
     const part = () => step.parts[p];
     setTask(part().task);
+    appear(task, ready + 150);
     // left a while without a tap, the tiles she means give a little hop (one group not yet found, a tile at a time),
     // and again every few seconds until you tap
     let idle = 0;
@@ -261,7 +278,7 @@ function show(n) {
         idle = setTimeout(hop, 3500);
       }, wait);
     };
-    nudge();
+    nudge(ready + 5000);
     $q(".nux-board").onclick = (e) => {
       const t = e.target.closest(".nux-t");
       if (!t || p >= step.parts.length) return;
@@ -280,7 +297,7 @@ function show(n) {
       found = new Set();
       p++;
       setTask("");
-      if (p < step.parts.length) { setTimeout(() => { if (here()) { say(part().say); setTask(part().task); progress(beatAt(n) + p); nudge(); } }, 1000); return; }
+      if (p < step.parts.length) { setTimeout(() => { if (here()) { const r = say(part().say); setTask(part().task); appear(task, r + 150); progress(beatAt(n) + p); nudge(r + 5000); } }, 1000); return; }
       clearTimeout(idle);
       $q(".nux-board").onclick = null;
       setTimeout(() => here() && (next.classList.remove("nux-wait"), next.disabled = false), 900);

@@ -83,6 +83,7 @@ export function end() {
   now = null;
   clearTimeout(asideTimer);
   document.body.classList.remove("in-practice");
+  themeColor(null);
   if (bubble.shown()) bubble.hide();
 }
 
@@ -101,7 +102,8 @@ const sayLater = (text, ms) => setTimeout(() => say(text), ms);
 export function sync(state) {
   if (now && state.handNo !== now.hand) end();
   document.getElementById("practiceTag").hidden = !now;
-  document.body.classList.toggle("in-practice", !!now);   // (she stays at the table when the practice hand is won)
+  document.body.classList.toggle("in-practice", !!now);
+  themeColor(now ? "#d8241e" : null);   // (she stays at the table when the practice hand is won)
 }
 
 // The hand is over (you won it): her own closing line, not the one-tile-away one.
@@ -142,4 +144,12 @@ export function wrongPick(state, id) {
   if (!now) return false;
   const pick = hint(state)?.pick;
   return !!pick && !(pick.ks?.length ? pick.ks : [pick.k]).includes(kindOf(id));
+}
+
+// (the phone's status bar: red while practising, as the banner under it; the page's own colour otherwise)
+function themeColor(c) {
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (!m) return;
+  m.dataset.page ??= m.content;
+  m.content = c || m.dataset.page;
 }
