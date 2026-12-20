@@ -65,9 +65,8 @@ const STEPS = [
 const beatsIn = (s) => (s.parts ? s.parts.length : s.then && s.sortTo ? 2 : 1);
 const BEATS = STEPS.reduce((t, s) => t + beatsIn(s), 0);
 const beatAt = (n) => STEPS.slice(0, n).reduce((t, s) => t + beatsIn(s), 0);
-// (`k`: the beat you're on. A segment fills once its beat is done, so the one you're on is still empty; the filled
-// ones can be tapped to go back)
-const progress = (k) => { beatNow = k; host?.querySelectorAll(".nux-dots").forEach((d) => [...d.children].forEach((x, i) => { x.classList.toggle("on", i < k); x.classList.toggle("back", i < k); })); };
+// (`k`: the beat you're on. Filled up to and including it; the ones behind it can be tapped to go back)
+const progress = (k) => { beatNow = k; host?.querySelectorAll(".nux-dots").forEach((d) => [...d.children].forEach((x, i) => { x.classList.toggle("on", i <= k); x.classList.toggle("back", i < k); })); };
 let host, resolveAll, midGame = false;
 let lastPlaced = null;   // (the order you made your sets in, so the last step keeps them where you put them)
 let cur = 0, beatNow = 0, partNext = 0;   // (the step showing, the progress beat it's on, and the part to open a step at)
@@ -364,7 +363,6 @@ function show(n) {
       found = new Set();
       p++;
       if (p < step.parts.length) { setTimeout(() => { if (here()) { let r = 0; flip(() => { r = say(part().say); }); setTimeout(() => here() && swapTask(part().task), r); progress(beatAt(n) + p); nudge(r + 5000); } }, 1000); return; }
-      progress(beatAt(n) + p);   // (the last part done: its segment fills too)
       // your tiles all in: the task goes, and the whole set moves back up to the middle
       setTimeout(() => here() && task.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }), 700);
       setTimeout(() => here() && flip(() => { play.classList.add("solo"); task.getAnimations().forEach((x) => x.cancel()); setTask(""); }), 1100);
