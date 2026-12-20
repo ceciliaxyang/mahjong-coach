@@ -266,7 +266,7 @@ function show(n) {
   // (the goal's outlines come in one by one, left to right, each dropping into place with a little bounce)
   const dealIn = step.sortTo
     ? (t, k) => t.animate([{ opacity: 0, transform: "translateY(-18px) scale(.8)" }, { opacity: 1, transform: "none" }],
-      { duration: 460, delay: ready + 150 + k * 80, easing: "cubic-bezier(.3, 1.45, .5, 1)", fill: "backwards" })
+      { duration: 360, delay: ready + 100 + k * 35, easing: "cubic-bezier(.3, 1.45, .5, 1)", fill: "backwards" })
     // (the hand, once her line and the task are in: a tile after another, left to right)
     : step.parts ? (t, k) => t.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
       { duration: 320, delay: ready + 250 + k * 30, easing: "ease-out", fill: "backwards" })
@@ -282,7 +282,7 @@ function show(n) {
   };
 
   // the outlines come in, then slide apart into their sets and pair; her next line after (Continue once all are in)
-  const sorted = step.sortTo ? ready + 150 + 14 * 80 + 500 : ready;
+  const sorted = step.sortTo ? ready + 100 + 14 * 35 + 400 : ready;
   if (step.sortTo) setTimeout(() => here() && relay(step, step.sortTo), sorted);
   if (step.then) {
     const at = sorted + 900;
