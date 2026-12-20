@@ -205,6 +205,21 @@ function slotBoard(step, placed, picked = new Set()) {
 function relay(step, groups, picked) { flip(() => board(step, groups, picked)); }
 // (tiles and outlines on both sides glide; new ones fade in, one after another)
 const key = (t) => (t.dataset.i != null ? `i${t.dataset.i}` : `s${t.dataset.s}`);
+/* (RULES.md 25) A move too small to be worth watching doesn't happen: when a change would shift the tiles less than
+   MIN_MOVE (her line a line longer or shorter), they stay where they were, held there, as long as her line doesn't run
+   into them. A bigger move (your tiles coming in, or going) lets go of the hold and glides. */
+const MIN_MOVE = 40;
+function hold(play, was, anchor) {
+  play.style.top = "";
+  const now = anchor();
+  if (was == null || now == null) return;
+  const dy = was - now;
+  if (!dy || Math.abs(dy) >= MIN_MOVE) return;
+  const text = $q(".nux-msgs").getBoundingClientRect().bottom;
+  const first = [...play.children].map((c) => c.getBoundingClientRect()).filter((r) => r.height).reduce((m, r) => Math.min(m, r.top), Infinity);
+  if (first + dy < text + 12) return;   // (held there, her line would run into them: they move after all)
+  play.style.top = `${dy}px`;
+}
 function flip(render, enter = null) {
   const before = new Map([...host.querySelectorAll(".nux-t[data-i], .nux-t[data-s]")].map((t) => [key(t), t.getBoundingClientRect()]).filter(([, r]) => r.width));
   // (the Set / Pair groups move as a whole, so their labels go with their tiles)
@@ -212,7 +227,10 @@ function flip(render, enter = null) {
   const gBefore = groups().map((g) => g.getBoundingClientRect());
   // (the Set / Pair labels come in once, with their outlines; redrawn after that, they stay as they are)
   const board = $q(".nux-board"), labelled = !!board.querySelector(".nux-g.set, .nux-g.pair");
+  const play = $q(".nux-play"), anchor = () => host.querySelector(".nux-board .nux-g")?.getBoundingClientRect().top;
+  const was = anchor();
   render();
+  hold(play, was, anchor);
   board.classList.toggle("settled", labelled);
   const shift = new Map();   // (a group's move, which its tiles' own moves leave out)
   // (where everything is now, all measured before anything starts moving)

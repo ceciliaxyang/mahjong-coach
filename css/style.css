@@ -1530,7 +1530,7 @@ button.tile.nuxt { cursor: pointer; }
 /* The tiles fill the room between her line and the progress bar, centred in it. With no task or tiles to tap (the
    first step, the last, and once your tiles are all in), `solo`: just the outlines, in the middle; the task and your
    tiles come in above them, pushing them down (js/learn.js) */
-.nux:not(.in-pane) .nux-play { flex: 1 1 auto; min-height: 0; justify-content: center; }
+.nux:not(.in-pane) .nux-play { position: relative; flex: 1 1 auto; min-height: 0; justify-content: center; }   /* (relative: held in place for a small move, js/learn.js hold) */
 .nux:not(.in-pane) .nux-board:not(.slotted) { order: 4; }
 .nux:not(.in-pane) .nux-play.solo :is(.nux-task, .nux-err, .nux-hand) { display: none; }
 .nux:not(.in-pane) .nux-play.solo .nux-board.slotted .nux-row:first-child { margin-top: 0; }
