@@ -191,14 +191,14 @@ function board(step, groups, picked = new Set()) {
    each outline in turn; the rest stay in the hand below. */
 function slotBoard(step, placed, picked = new Set()) {
   const el = $q(".nux-board"), used = new Set(placed.flat());
-  const tile = (i) => `<span class="nux-t${picked.has(i) ? " picked" : ""}" data-i="${i}">${tileHtml(step.tiles[i], { size: "nuxt", button: true, title: true })}</span>`;
+  const tile = (i, under = false) => `<span class="nux-t${picked.has(i) ? " picked" : ""}" data-i="${i}">${under ? `<i class="nux-slot nux-under"></i>` : ""}${tileHtml(step.tiles[i], { size: "nuxt", button: true, title: true })}</span>`;
   const blank = (s) => `<span class="nux-t" data-s="${s}"><i class="nux-slot"></i></span>`;
   el.style.setProperty("--n", step.tiles.length);
   el.classList.add("slotted");
   el.innerHTML = `<div class="nux-row">${[3, 3, 3, 3, 2].map((k, g) => (placed[g]
-    ? `<span class="nux-g ${k === 2 ? "pair" : "set"}">${placed[g].map(tile).join("")}</span>`
+    ? `<span class="nux-g ${k === 2 ? "pair" : "set"}">${placed[g].map((i) => tile(i, true)).join("")}</span>`
     : `<span class="nux-g ${k === 2 ? "pair" : "set"}">${Array.from({ length: k }, (_, j) => blank(g * 3 + j)).join("")}</span>`)).join("")}</div>
-    <div class="nux-row nux-hand"><span class="nux-g">${step.tiles.map((_, i) => i).filter((i) => !used.has(i)).map(tile).join("")}</span></div>`;
+    <div class="nux-row nux-hand"><span class="nux-g">${step.tiles.map((_, i) => i).filter((i) => !used.has(i)).map((i) => tile(i)).join("")}</span></div>`;
 }
 
 /* Re-lays the board, the tiles gliding from where they were to where they go. */
@@ -207,10 +207,26 @@ function relay(step, groups, picked) { flip(() => board(step, groups, picked)); 
 const key = (t) => (t.dataset.i != null ? `i${t.dataset.i}` : `s${t.dataset.s}`);
 function flip(render, enter = null) {
   const before = new Map([...host.querySelectorAll(".nux-t[data-i], .nux-t[data-s]")].map((t) => [key(t), t.getBoundingClientRect()]));
+  // (the Set / Pair labels come in once, with their outlines; redrawn after that, they stay as they are)
+  const board = $q(".nux-board"), labelled = !!board.querySelector(".nux-g.set, .nux-g.pair");
   render();
+  board.classList.toggle("settled", labelled);
   let k = 0;
   host.querySelectorAll(".nux-t[data-i], .nux-t[data-s]").forEach((t) => {
     const a = before.get(key(t)), b = t.getBoundingClientRect();
+    // a tile going into an outline: the outline stays until the tile is resting in it, then goes
+    const u = t.querySelector(".nux-under");
+    if (u) {
+      const moved = a && (Math.abs(a.left - b.left) > 1 || Math.abs(a.top - b.top) > 1);
+      if (!moved) u.remove();
+      else {
+        const sc = b.width ? a.width / b.width : 1;
+        t.querySelector(".tile").animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${sc})`, transformOrigin: "0 0" },
+          { transform: "none", transformOrigin: "0 0" }], { duration: 560, easing: "cubic-bezier(.3, 0, .2, 1)" })
+          .finished.then(() => u.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).finished).then(() => u.remove(), () => u.remove());
+        return;
+      }
+    }
     if (!a) return enter ? enter(t, k++) : t.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
       { duration: 300, delay: 120 + k++ * 30, easing: "ease-out", fill: "backwards" });
     const sc = b.width ? a.width / b.width : 1;

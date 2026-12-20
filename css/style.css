@@ -1445,6 +1445,12 @@ html body .pane-body h3 { font-family: "Instrument Serif", Georgia, serif; font-
 .nux-g.part::after { height: 0; border-top: 3px dotted #9a958c; border-radius: 0; }
 .nux-g.rest { opacity: .45; transition: opacity .4s ease; }
 .nux-t { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+/* (an outline under a tile on its way into it: stays until the tile rests there) */
+.nux-t:has(> .nux-under) { position: relative; }
+.nux-under { position: absolute; top: 0; left: 50%; translate: -50% 0; margin: 0; }
+.nux-t > .nux-under + .tile { position: relative; z-index: 1; }
+/* (the Set / Pair labels fade in with their outlines once; redrawn as tiles go in, they don't fade again) */
+.nux-board.settled .nux-g::before { animation: none; }
 /* an outline is a whole tile's footprint, face and 3D edge; a tile keeps the same room below for its edge, so the
    Set / Pair labels sit at one height on every step, empty or filled */
 .nux-t .tile.nuxt { margin-bottom: calc(var(--w) * var(--depth) + 1px); }
@@ -1492,15 +1498,15 @@ button.tile.nuxt { cursor: pointer; }
    middle, her line under it as large text (one at a time, the next taking its place); then the winning hand's outlines
    with Set 1 to Set 4 and Pair under them, the task, and the hand; the progress bar and Continue along the bottom.
    The close button sits in the top right corner. */
-.nux:not(.in-pane) { --hdr: calc(64px + env(safe-area-inset-top)); --main-pt: clamp(0px, 100vh - 750px, 63px); --gg: 14px; --line: 24px; --line-h: 30px; --line-w: 279px; --coach-w: 52px;
+.nux:not(.in-pane) { --main-gap: clamp(20px, 100vh - 640px, 32px); --hdr: calc(64px + env(safe-area-inset-top)); --main-pt: clamp(0px, 100vh - 750px, 63px); --gg: 14px; --line: 24px; --line-h: 30px; --line-w: 279px; --coach-w: 52px;
   background: #f2efe8; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; display: flex; flex-direction: column; }
 .nux:not(.in-pane) .nux-top { position: absolute; top: 0; left: 0; right: 0; z-index: 1; max-width: none; margin: 0; height: var(--hdr); box-sizing: border-box;
   padding: calc(19px + env(safe-area-inset-top)) 16px 0; justify-content: flex-end; align-items: flex-start; pointer-events: none; }
 .nux:not(.in-pane) .nux-title { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* (for screen readers) */
 .nux:not(.in-pane) .nux-top .nux-dots, .nux:not(.in-pane) .nux-skip { display: none; }
 .nux:not(.in-pane) .nux-x { display: grid; position: static; width: 36px; height: 36px; border-radius: 50%; background: #f2f2f2; color: #222; mix-blend-mode: multiply; place-items: center; pointer-events: auto; }
-.nux:not(.in-pane) .nux-main { position: static; flex: 1; min-height: 0; max-width: none; margin: 0; padding: calc(var(--hdr) + var(--main-pt)) 0 16px; box-sizing: border-box;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 32px; }   /* (from the top, so nothing moves when the hand comes in) */
+.nux:not(.in-pane) .nux-main { position: static; flex: 1; min-height: 0; max-width: none; margin: 0; padding: calc(var(--hdr) + var(--main-pt)) 0 32px; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: var(--main-gap); }   /* (from the top, so nothing moves when the hand comes in) */
 /* her, and her line under her */
 .nux:not(.in-pane) .nux-say { --focus: 0px; position: static; flex: none; flex-direction: column; align-items: center; gap: 15px; width: auto; max-width: none; }
 .nux:not(.in-pane) .nux-coach { padding-top: 0; }
@@ -1518,13 +1524,17 @@ button.tile.nuxt { cursor: pointer; }
 .nux:not(.in-pane) .nux-board { gap: 16px; margin: 0; }
 .nux:not(.in-pane) .nux-board.slotted { display: contents; }   /* (its rows go in the column: outlines, the task, the hand) */
 .nux:not(.in-pane) .nux-board.slotted .nux-row { column-gap: var(--gg); }
-.nux:not(.in-pane) .nux-board.slotted .nux-row:first-child { order: 1; margin-bottom: 56px; }
+/* (her line, then the task and your tiles, then the outlines they go into, lowest: Figma, Dec 20) */
+.nux:not(.in-pane) .nux-board.slotted .nux-row:first-child { order: 4; margin-top: var(--out-gap); }
+.nux:not(.in-pane) .nux-play { --out-gap: clamp(20px, 100vh - 640px, 40px); --hand-h: calc(var(--nux-hw) * (var(--tile-r) + var(--depth)) + 1px + 12px); }
+/* (the first step has no task or tiles yet: its outlines wait where they'll be once those come in) */
+.nux:not(.in-pane) .nux-board:not(.slotted) { order: 4; margin-top: calc(var(--hand-h) + var(--out-gap)); }
 .nux:not(.in-pane) .nux-board:not(.slotted) .nux-g.set, .nux:not(.in-pane) .nux-board:not(.slotted) .nux-g.pair { margin: 0 calc(var(--gg) / 2 - 8px); }
-.nux:not(.in-pane) .nux-task { order: 2; min-height: 20px; margin-bottom: 24px; padding: 0 20px; font-size: 15px; line-height: 20px; font-weight: 500; letter-spacing: -.2px; color: #222; text-align: center; }
-.nux:not(.in-pane) .nux-hand { order: 3; min-height: calc(var(--nux-hw) * (var(--tile-r) + var(--depth)) + 1px + 12px); }
+.nux:not(.in-pane) .nux-task { order: 1; min-height: 20px; margin-bottom: 24px; padding: 0 20px; font-size: 15px; line-height: 20px; font-weight: 500; letter-spacing: -.2px; color: #222; text-align: center; }
+.nux:not(.in-pane) .nux-hand { order: 2; min-height: var(--hand-h); }
 .nux:not(.in-pane) .nux-hand .nux-g { --gap: 3px; }
 .nux:not(.in-pane) .nux-hand .tile.nuxt { --w: var(--nux-hw); }
-.nux:not(.in-pane) .nux-err { order: 4; min-height: 18px; margin-top: 16px; padding: 0 20px; font-size: 14px; line-height: 18px; text-align: center; }
+.nux:not(.in-pane) .nux-err { order: 3; min-height: 18px; margin-top: 16px; padding: 0 20px; font-size: 14px; line-height: 18px; text-align: center; }
 .nux:not(.in-pane) .nux-g.set, .nux:not(.in-pane) .nux-g.pair { padding-top: 0; padding-bottom: 28px; }
 .nux:not(.in-pane) .nux-g.set::before, .nux:not(.in-pane) .nux-g.pair::before { top: auto; bottom: 0; font-size: 12px; line-height: 14px; }
 .nux:not(.in-pane) .nux-board.slotted:has(.nux-hand .nux-t) .nux-g::before { visibility: visible; }
@@ -1545,13 +1555,21 @@ button.tile.nuxt { cursor: pointer; }
   .nux:not(.in-pane) .nux-top { padding: 24px 40px 0; }
   .nux:not(.in-pane) .nux-x { width: 40px; height: 40px; }
   .nux:not(.in-pane) .nux-msgs { min-height: calc(var(--line-h) * 3); }
-  .nux:not(.in-pane) .nux-board.slotted .nux-row:first-child { margin-bottom: 48px; }
-  .nux:not(.in-pane) .nux-play { --gap: 9.6px; --nux-w: min(48px, calc((100vw - 298px) / 14), calc((100vh - 610px - var(--main-pt)) / 3.9)); --nux-hw: calc(var(--nux-w) * 1.1); }
+  .nux:not(.in-pane) .nux-play { --out-gap: clamp(16px, 100vh - 740px, 32px); }
+  .nux:not(.in-pane) { --main-gap: clamp(16px, 100vh - 740px, 32px); }
+  .nux:not(.in-pane) .nux-play { --gap: 9.6px; --nux-w: max(26px, min(48px, calc((100vw - 298px) / 14), calc((100vh - 718px - var(--main-pt)) / 3.2))); --nux-hw: calc(var(--nux-w) * 1.1); }
   .nux:not(.in-pane) .nux-hand .nux-g { --gap: 5.6px; }
   .nux:not(.in-pane) .nux-task { font-size: 16px; }
   .nux:not(.in-pane) .nux-buttons { height: 96px; box-sizing: border-box; padding: 0 40px; align-items: center; justify-content: flex-end; }
   .nux:not(.in-pane) .nux-next { flex: none; min-width: 112px; height: auto; padding: 14px 48px; }
+}/* (a short computer window, a laptop's browser: a smaller header, line and button row, so the outlines stay clear of
+   the progress bar) */
+@media (min-width: 601px) and (max-height: 780px) {
+  .nux:not(.in-pane) { --hdr: 64px; --line: 26px; --line-h: 32px; --coach-w: 44px; }
+  .nux:not(.in-pane) .nux-buttons { height: 72px; }
+  .nux:not(.in-pane) .nux-play { --nux-w: max(26px, min(48px, calc((100vw - 298px) / 14), calc((100vh - 580px - var(--main-pt)) / 3.2))); }
 }
+
 
 /* her own lines (not a note: guide, first-visit offer, help): she isn't grown, so the bubble sits on her resting size */
 .bubble.rest { --bubble-lift: calc(6px + (var(--coach-tw) * (1.5 + var(--depth)) + 1px) + 16px);   /* (clear of her tilted tile) */ translate: calc(-1 * var(--coach-nudge) - 6px + var(--coach-dx, 0px)) calc(var(--ride, 0px) + var(--coach-dy, 0px)); }
