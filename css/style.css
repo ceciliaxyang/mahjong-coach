@@ -1508,6 +1508,8 @@ button.tile.nuxt { cursor: pointer; }
 .nux:not(.in-pane) .nux-msgs { --msgs-h: auto; position: relative; display: grid; width: min(var(--line-w), calc(100vw - 48px)); height: auto;
   min-height: calc(var(--line-h) * 4); margin: 0; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }   /* (room for four lines, so the tiles under it stay put) */
 .nux:not(.in-pane) .nux-msgs::before, .nux:not(.in-pane) .nux-msgs::after { display: none; }
+/* (each sentence its own centred block: one still to come never pulls the one showing off centre) */
+.nux-line > span { display: block; }
 .nux-line { grid-area: 1 / 1; align-self: start; margin: 0; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: var(--line); line-height: var(--line-h);
   letter-spacing: -.78px; color: #222; text-align: center; text-wrap: balance; }
 /* the tiles: the outlines, with their labels under them, across the width; the hand a little bigger */
@@ -1531,6 +1533,9 @@ button.tile.nuxt { cursor: pointer; }
 .nux:not(.in-pane) .nux-foot .nux-dots { display: flex; gap: 4px; }
 .nux:not(.in-pane) .nux-foot .nux-dots i { border-radius: 0; background: #ddd; }
 .nux:not(.in-pane) .nux-foot .nux-dots i.on { background: #222; }
+/* (a segment behind the one you're on goes back to it: a taller strip to tap than the 4px it shows) */
+.nux:not(.in-pane) .nux-foot .nux-dots { padding: 10px 0; margin: -10px 0; background-clip: content-box; }
+.nux:not(.in-pane) .nux-foot .nux-dots i.back { cursor: pointer; }
 .nux:not(.in-pane) .nux-buttons { display: flex; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
 .nux:not(.in-pane) .nux-next { flex: 1; min-width: 0; width: auto; height: 48px; padding: 0 24px; border-radius: 12px; background: #222; color: #fff;
   font-size: 16px; line-height: 20px; font-weight: 500; }
@@ -1539,7 +1544,7 @@ button.tile.nuxt { cursor: pointer; }
   .nux:not(.in-pane) { --hdr: 88px; --main-pt: clamp(0px, 100vh - 760px, 48px); --gg: 28.8px; --line: 32px; --line-h: 38px; --line-w: 560px; --coach-w: 56px; }
   .nux:not(.in-pane) .nux-top { padding: 24px 40px 0; }
   .nux:not(.in-pane) .nux-x { width: 40px; height: 40px; }
-  .nux:not(.in-pane) .nux-msgs { min-height: calc(var(--line-h) * 2); }
+  .nux:not(.in-pane) .nux-msgs { min-height: calc(var(--line-h) * 3); }
   .nux:not(.in-pane) .nux-board.slotted .nux-row:first-child { margin-bottom: 48px; }
   .nux:not(.in-pane) .nux-play { --gap: 9.6px; --nux-w: min(48px, calc((100vw - 298px) / 14), calc((100vh - 610px - var(--main-pt)) / 3.9)); --nux-hw: calc(var(--nux-w) * 1.1); }
   .nux:not(.in-pane) .nux-hand .nux-g { --gap: 5.6px; }

@@ -65,9 +65,11 @@ const STEPS = [
 const beatsIn = (s) => (s.parts ? s.parts.length : s.then && s.sortTo ? 2 : 1);
 const BEATS = STEPS.reduce((t, s) => t + beatsIn(s), 0);
 const beatAt = (n) => STEPS.slice(0, n).reduce((t, s) => t + beatsIn(s), 0);
-const progress = (k) => host?.querySelectorAll(".nux-dots").forEach((d) => [...d.children].forEach((x, i) => x.classList.toggle("on", i <= k)));
+// (filled up to the beat you're on; the ones behind it can be tapped to go back)
+const progress = (k) => { beatNow = k; host?.querySelectorAll(".nux-dots").forEach((d) => [...d.children].forEach((x, i) => { x.classList.toggle("on", i <= k); x.classList.toggle("back", i < k); })); };
 let host, resolveAll, midGame = false;
 let lastPlaced = null;   // (the order you made your sets in, so the last step keeps them where you put them)
+let cur = 0, beatNow = 0, partNext = 0;   // (the step showing, the progress beat it's on, and the part to open a step at)
 let depth = 0;   // the browser history entries it has added (one per step), so Back steps back through it
 
 /* Shows the walkthrough; resolves "done" when it's finished, "skip" when skipped, "back" when the browser's Back
@@ -97,6 +99,11 @@ export function walkthrough(opts = {}) {
     host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" });
     host.querySelectorAll(".nux-skip, .nux-x").forEach((b) => b.addEventListener("click", () => finish("skip")));
     addEventListener("popstate", onPop);
+    // the progress bar: tap a segment behind the one you're on to go back to it
+    host.querySelectorAll(".nux-dots").forEach((d) => d.addEventListener("click", (e) => {
+      const i = [...d.children].findIndex((x) => { const r = x.getBoundingClientRect(); return e.clientX >= r.left - 2 && e.clientX <= r.right + 2; });
+      if (i >= 0 && i < beatNow) backTo(i);
+    }));
     go(0);
   });
 }
@@ -106,6 +113,15 @@ function go(n) {
   history.pushState({ nux: n }, "");
   depth = n + 1;
   show(n);
+}
+/* (a tapped progress segment) To that beat: its step, opened at that part. Another step goes through the history, so
+   Back still steps back as before. */
+function backTo(b) {
+  let n = 0;
+  while (n + 1 < STEPS.length && beatAt(n + 1) <= b) n++;
+  partNext = b - beatAt(n);
+  if (n === cur) show(n);
+  else history.go(n - cur);
 }
 /* The browser's Back (or Forward): to that step, or out of the walkthrough from its first one. */
 function onPop(e) {
@@ -204,13 +220,16 @@ function flip(render, enter = null) {
 
 let showing = 0;   // (bumped on each step shown: a delayed move from a step you've left is dropped)
 function show(n) {
+  const p0 = STEPS[n]?.parts ? Math.min(partNext, STEPS[n].parts.length - 1) : 0;   // (a part to start at: progress bar)
+  partNext = 0;
+  cur = n;
   if (!host) return;
   const id = ++showing, here = () => host && showing === id;
   const step = STEPS[n];
   const last = n + 1 === STEPS.length;
-  progress(beatAt(n));
+  progress(beatAt(n) + p0);
   // (in turn: her line, a sentence at a time; then the outlines; then the task; then the hand)
-  const ready = say(step.say ?? step.parts[0].say, true);
+  const ready = say(step.say ?? step.parts[p0].say, true);
   const task = $q(".nux-task"), next = $q(".nux-next"), pond = $q(".nux-pond");
   // a wrong tap's hint goes under the tiles; the task above them stays
   const err = $q(".nux-err");
@@ -237,7 +256,8 @@ function show(n) {
     : null;
   flip(() => {
     $q(".nux-board").classList.remove("slotted");
-    if (step.slots) slotBoard(step, step.slots.length && lastPlaced?.length === step.slots.length ? lastPlaced : step.slots); else board(step, step.groups);
+    const done = p0 ? [...step.slots, ...step.parts.slice(0, p0).flatMap((x) => x.find.map((g) => g.is))] : null;
+    if (step.slots) slotBoard(step, done || (step.slots.length && lastPlaced?.length === step.slots.length ? lastPlaced : step.slots)); else board(step, step.groups);
   }, dealIn);
   const wrong = (t, hint = step.hint) => {
     t.animate([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], { duration: 320 });
@@ -256,8 +276,9 @@ function show(n) {
   // tap a tile of a group to pick the whole group, which lifts, then moves up into the next empty outline; a wrong
   // one shakes and she gives a hint. Each part done, she says the next; the last one done, Continue.
   if (step.parts) {
-    const placed = [...step.slots];
-    let p = 0, found = new Set();
+    // (opened at a later part: the parts before it already done, their groups in their outlines)
+    const placed = [...step.slots, ...step.parts.slice(0, p0).flatMap((x) => x.find.map((g) => g.is))];
+    let p = p0, found = new Set();
     const part = () => step.parts[p];
     setTask(part().task);
     appear(task, ready + 150);
