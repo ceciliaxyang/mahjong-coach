@@ -60,6 +60,11 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
 
 11. **On a screen change, anything on both screens moves or stays.** It never vanishes and comes back. Things that
     belong only to the next screen wait until that screen has truly started.
+24. **Steady, then one at a time** (every animation, not just screen changes). Anything that is on screen before and
+    after a change stays perfectly still, or glides to its new place as one piece (a label with its tiles): it never
+    fades, flashes, or replays its entrance. What is new comes in one thing at a time, in reading order (her line a
+    sentence at a time; then what makes room for the next thing; then that thing; tiles one by one), each once the one
+    before has landed, so the eye can follow.
 16. **Start new game on the start screen** (phones and computers): the name and the line (and on computers the button, which sits
     under them) slide up off the top together, and the pile moves up and becomes the table. The Coach tile starts in the pile and spins out.
 18. **The Coach tile on the start screen**: she lies in the pile a good few seconds (about three) before she comes
