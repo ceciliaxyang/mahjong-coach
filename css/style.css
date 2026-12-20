@@ -1512,7 +1512,7 @@ button.tile.nuxt { cursor: pointer; }
 .nux:not(.in-pane) .nux-coach { padding-top: 0; }
 .nux:not(.in-pane) .nux-coach .coach-tile { --w: var(--coach-w); }
 .nux:not(.in-pane) .nux-msgs { --msgs-h: auto; position: relative; display: grid; width: min(var(--line-w), calc(100vw - 48px)); height: auto;
-  min-height: calc(var(--line-h) * 4); margin: 0; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }   /* (room for four lines, so the tiles under it stay put) */
+  position: relative; min-height: 0; margin: 0; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }   /* (as tall as the line showing: the tiles centre under what you see, and glide when it changes, js/learn.js) */
 .nux:not(.in-pane) .nux-msgs::before, .nux:not(.in-pane) .nux-msgs::after { display: none; }
 /* (each sentence its own centred block: one still to come never pulls the one showing off centre) */
 .nux-line > span { display: block; }
@@ -1527,8 +1527,13 @@ button.tile.nuxt { cursor: pointer; }
 /* (her line, then the task and your tiles, then the outlines they go into, lowest: Figma, Dec 20) */
 .nux:not(.in-pane) .nux-board.slotted .nux-row:first-child { order: 4; margin-top: var(--out-gap); }
 .nux:not(.in-pane) .nux-play { --out-gap: clamp(20px, 100vh - 640px, 40px); --hand-h: calc(var(--nux-hw) * (var(--tile-r) + var(--depth)) + 1px + 12px); }
-/* (the first step has no task or tiles yet: its outlines wait where they'll be once those come in) */
-.nux:not(.in-pane) .nux-board:not(.slotted) { order: 4; margin-top: calc(var(--hand-h) + var(--out-gap)); }
+/* The tiles fill the room between her line and the progress bar, centred in it. With no task or tiles to tap (the
+   first step, the last, and once your tiles are all in), `solo`: just the outlines, in the middle; the task and your
+   tiles come in above them, pushing them down (js/learn.js) */
+.nux:not(.in-pane) .nux-play { flex: 1 1 auto; min-height: 0; justify-content: center; }
+.nux:not(.in-pane) .nux-board:not(.slotted) { order: 4; }
+.nux:not(.in-pane) .nux-play.solo :is(.nux-task, .nux-err, .nux-hand) { display: none; }
+.nux:not(.in-pane) .nux-play.solo .nux-board.slotted .nux-row:first-child { margin-top: 0; }
 .nux:not(.in-pane) .nux-board:not(.slotted) .nux-g.set, .nux:not(.in-pane) .nux-board:not(.slotted) .nux-g.pair { margin: 0 calc(var(--gg) / 2 - 8px); }
 .nux:not(.in-pane) .nux-task { order: 1; min-height: 20px; margin-bottom: 24px; padding: 0 20px; font-size: 15px; line-height: 20px; font-weight: 500; letter-spacing: -.2px; color: #222; text-align: center; }
 .nux:not(.in-pane) .nux-hand { order: 2; min-height: var(--hand-h); }
@@ -1554,7 +1559,6 @@ button.tile.nuxt { cursor: pointer; }
   .nux:not(.in-pane) { --hdr: 88px; --main-pt: clamp(0px, 100vh - 760px, 48px); --gg: 28.8px; --line: 32px; --line-h: 38px; --line-w: 560px; --coach-w: 56px; }
   .nux:not(.in-pane) .nux-top { padding: 24px 40px 0; }
   .nux:not(.in-pane) .nux-x { width: 40px; height: 40px; }
-  .nux:not(.in-pane) .nux-msgs { min-height: calc(var(--line-h) * 3); }
   .nux:not(.in-pane) .nux-play { --out-gap: clamp(16px, 100vh - 740px, 32px); }
   .nux:not(.in-pane) { --main-gap: clamp(16px, 100vh - 740px, 32px); }
   .nux:not(.in-pane) .nux-play { --gap: 9.6px; --nux-w: max(26px, min(48px, calc((100vw - 298px) / 14), calc((100vh - 718px - var(--main-pt)) / 3.2))); --nux-hw: calc(var(--nux-w) * 1.1); }
@@ -1588,11 +1592,13 @@ body.dealing.dice-seated .bubble { opacity: 1; pointer-events: auto; }
 .practice-tag > span { display: inline-flex; align-items: center; gap: 4px; }
 .practice-tag > span::before { content: ""; width: 6px; height: 6px; margin: 3px; border-radius: 50%; background: #fff;
   animation: practice-dot 1.3s ease-in-out infinite alternate; }
-body.in-practice { background: linear-gradient(#d8241e, rgba(222, 60, 52, .55) 38%, rgba(232, 140, 130, .18) 70%, rgba(244, 242, 236, 0)) top / 100% 240px no-repeat, var(--page); }
+body.in-practice { --practice-wash: linear-gradient(#d8241e, rgba(222, 60, 52, .55) 38%, rgba(232, 140, 130, .18) 70%, rgba(244, 242, 236, 0));
+  background: var(--practice-wash) top / 100% 240px no-repeat, var(--page); }
 .practice-tag[hidden] { display: none; }
 /* (and up behind the phone's status bar: Safari colours it from a bar fixed along the top of the page, and from the
    theme colour, js/practice.js) */
-body.in-practice::after { content: ""; position: fixed; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top) + 12px); background: #d8241e; z-index: 3; pointer-events: none; }
+body.in-practice::after { content: ""; position: fixed; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top) + 12px); z-index: 3; pointer-events: none;
+  background: var(--practice-wash) top / 100% 240px no-repeat; }   /* (the wash itself, so no edge where it ends) */
 /* its way out: a translucent white pill (ends practice and starts a real game) */
 .practice-exit { min-width: 64px; padding: 8px 16px; border: 0; border-radius: 100px; background: rgba(255, 255, 255, .7); color: #222;
   font: inherit; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0; cursor: pointer; transition: background .2s ease; }

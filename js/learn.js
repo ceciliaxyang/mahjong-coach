@@ -157,6 +157,7 @@ function say(text, fresh = false) {
   const box = $q(".nux-msgs");
   for (const old of box.querySelectorAll(".nux-line")) {
     if (CALM || fresh) { old.remove(); continue; }
+    Object.assign(old.style, { position: "absolute", top: "0", left: "0", right: "0" });   // (out of the way: the new line sets the height)
     old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-8px)" }], { duration: 220, easing: "ease-in", fill: "forwards" }).finished.then(() => old.remove());
   }
   const b = document.createElement("p");
@@ -206,14 +207,25 @@ function relay(step, groups, picked) { flip(() => board(step, groups, picked)); 
 // (tiles and outlines on both sides glide; new ones fade in, one after another)
 const key = (t) => (t.dataset.i != null ? `i${t.dataset.i}` : `s${t.dataset.s}`);
 function flip(render, enter = null) {
-  const before = new Map([...host.querySelectorAll(".nux-t[data-i], .nux-t[data-s]")].map((t) => [key(t), t.getBoundingClientRect()]));
+  const before = new Map([...host.querySelectorAll(".nux-t[data-i], .nux-t[data-s]")].map((t) => [key(t), t.getBoundingClientRect()]).filter(([, r]) => r.width));
+  // (the Set / Pair groups move as a whole, so their labels go with their tiles)
+  const groups = () => [...host.querySelectorAll(".nux-board .nux-g.set, .nux-board .nux-g.pair")];
+  const gBefore = groups().map((g) => g.getBoundingClientRect());
   // (the Set / Pair labels come in once, with their outlines; redrawn after that, they stay as they are)
   const board = $q(".nux-board"), labelled = !!board.querySelector(".nux-g.set, .nux-g.pair");
   render();
   board.classList.toggle("settled", labelled);
+  const shift = new Map();   // (a group's move, which its tiles' own moves leave out)
+  if (labelled) groups().forEach((g, j) => {
+    const a = gBefore[j], b = g.getBoundingClientRect();
+    if (!a || (Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1)) return;
+    shift.set(g, [a.left - b.left, a.top - b.top]);
+    g.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: "none" }], { duration: 560, easing: "cubic-bezier(.3, 0, .2, 1)" });
+  });
   let k = 0;
   host.querySelectorAll(".nux-t[data-i], .nux-t[data-s]").forEach((t) => {
-    const a = before.get(key(t)), b = t.getBoundingClientRect();
+    const a0 = before.get(key(t)), b = t.getBoundingClientRect(), [sx, sy] = shift.get(t.closest(".nux-g")) || [0, 0];
+    const a = a0 && { left: a0.left - sx, top: a0.top - sy, width: a0.width };
     // a tile going into an outline: the outline stays until the tile is resting in it, then goes
     const u = t.querySelector(".nux-under");
     if (u) {
@@ -246,7 +258,7 @@ function show(n) {
   const last = n + 1 === STEPS.length;
   progress(beatAt(n) + p0);
   // (in turn: her line, a sentence at a time; then the outlines; then the task; then the hand)
-  const ready = say(step.say ?? step.parts[p0].say, true);
+  let ready = 0;   // (her line goes in with the tiles' move, so they glide to where it leaves them: below)
   const task = $q(".nux-task"), next = $q(".nux-next"), pond = $q(".nux-pond");
   // a wrong tap's hint goes under the tiles; the task above them stays
   const err = $q(".nux-err");
@@ -264,18 +276,26 @@ function show(n) {
   $q(".nux-board").onclick = null;
   // the outlines and tiles stay from the step before, gliding to where this step has them
   // (the goal's outlines come in one by one, left to right, each dropping into place with a little bounce)
+  // (just the outlines, in the middle, until the task and your tiles come in above them: css, .nux-play.solo)
+  const play = $q(".nux-play"), wasSolo = play.classList.contains("solo") || !play.dataset.seen;
+  play.dataset.seen = "1";
+  const reveal = step.parts && wasSolo;
   const dealIn = step.sortTo
     ? (t, k) => t.animate([{ opacity: 0, transform: "translateY(-18px) scale(.8)" }, { opacity: 1, transform: "none" }],
       { duration: 360, delay: ready + 100 + k * 35, easing: "cubic-bezier(.3, 1.45, .5, 1)", fill: "backwards" })
     // (the hand, once her line and the task are in: a tile after another, left to right)
-    : step.parts ? (t, k) => t.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
+    : step.parts && !reveal ? (t, k) => t.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
       { duration: 320, delay: ready + 250 + k * 30, easing: "ease-out", fill: "backwards" })
     : null;
   flip(() => {
+    ready = say(step.say ?? step.parts[p0].say, true);
+    play.classList.toggle("solo", !step.parts || wasSolo);
     $q(".nux-board").classList.remove("slotted");
     const done = p0 ? [...step.slots, ...step.parts.slice(0, p0).flatMap((x) => x.find.map((g) => g.is))] : null;
     if (step.slots) slotBoard(step, done || (step.slots.length && lastPlaced?.length === step.slots.length ? lastPlaced : step.slots)); else board(step, step.groups);
   }, dealIn);
+  // the task and your tiles come in above the outlines, pushing them down
+  if (reveal) setTimeout(() => here() && flip(() => play.classList.remove("solo")), ready + 100);
   const wrong = (t, hint = step.hint) => {
     t.animate([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], { duration: 320 });
     setTask(hint, true);
@@ -286,7 +306,7 @@ function show(n) {
   if (step.sortTo) setTimeout(() => here() && relay(step, step.sortTo), sorted);
   if (step.then) {
     const at = sorted + 900;
-    setTimeout(() => { if (here()) { ok(say(step.then)); if (beatsIn(step) > 1) progress(beatAt(n) + 1); } }, at);
+    setTimeout(() => { if (here()) { let r = 0; flip(() => { r = say(step.then); }); ok(r); if (beatsIn(step) > 1) progress(beatAt(n) + 1); } }, at);
   } else if (!step.parts) ok(sorted + 600);
 
   // tap a tile of a group to pick the whole group; a wrong one shakes and she gives a hint; once all are found, they settle
@@ -299,6 +319,9 @@ function show(n) {
     const part = () => step.parts[p];
     setTask(part().task);
     appear(task, ready + 150);
+    // (from one task to the next, the line changes in place: out, then the new one in)
+    const swapTask = (t) => task.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: "ease-in", fill: "forwards" }).finished
+      .then(() => { if (!here()) return; task.getAnimations().forEach((x) => x.cancel()); setTask(t); task.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" }); });
     // left a while without a tap, the tiles she means give a little hop (one group not yet found, a tile at a time),
     // and again every few seconds until you tap
     let idle = 0;
@@ -335,9 +358,11 @@ function show(n) {
       if (found.size < part().find.length) return;
       found = new Set();
       p++;
-      setTask("");
-      if (p < step.parts.length) { setTimeout(() => { if (here()) { const r = say(part().say); setTask(part().task); appear(task, r + 150); progress(beatAt(n) + p); nudge(r + 5000); } }, 1000); return; }
+      if (p < step.parts.length) { setTimeout(() => { if (here()) { let r = 0; flip(() => { r = say(part().say); }); swapTask(part().task); progress(beatAt(n) + p); nudge(r + 5000); } }, 1000); return; }
       progress(beatAt(n) + p);   // (the last part done: its segment fills too)
+      // your tiles all in: the task goes, and the whole set moves back up to the middle
+      setTimeout(() => here() && task.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }), 700);
+      setTimeout(() => here() && flip(() => { play.classList.add("solo"); task.getAnimations().forEach((x) => x.cancel()); setTask(""); }), 1100);
       clearTimeout(idle);
       $q(".nux-board").onclick = null;
       setTimeout(() => here() && (next.classList.remove("nux-wait"), next.disabled = false), 900);
