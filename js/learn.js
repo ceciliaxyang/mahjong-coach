@@ -65,8 +65,9 @@ const STEPS = [
 const beatsIn = (s) => (s.parts ? s.parts.length : s.then && s.sortTo ? 2 : 1);
 const BEATS = STEPS.reduce((t, s) => t + beatsIn(s), 0);
 const beatAt = (n) => STEPS.slice(0, n).reduce((t, s) => t + beatsIn(s), 0);
-// (filled up to the beat you're on; the ones behind it can be tapped to go back)
-const progress = (k) => { beatNow = k; host?.querySelectorAll(".nux-dots").forEach((d) => [...d.children].forEach((x, i) => { x.classList.toggle("on", i <= k); x.classList.toggle("back", i < k); })); };
+// (`k`: the beat you're on. A segment fills once its beat is done, so the one you're on is still empty; the filled
+// ones can be tapped to go back)
+const progress = (k) => { beatNow = k; host?.querySelectorAll(".nux-dots").forEach((d) => [...d.children].forEach((x, i) => { x.classList.toggle("on", i < k); x.classList.toggle("back", i < k); })); };
 let host, resolveAll, midGame = false;
 let lastPlaced = null;   // (the order you made your sets in, so the last step keeps them where you put them)
 let cur = 0, beatNow = 0, partNext = 0;   // (the step showing, the progress beat it's on, and the part to open a step at)
@@ -243,7 +244,7 @@ function show(n) {
   // (Continue waits until everything on this step is in)
   (next.classList.add("nux-wait"), next.disabled = true);
   const ok = (at) => setTimeout(() => here() && (next.classList.remove("nux-wait"), next.disabled = false), at);
-  next.onclick = () => (last ? finish() : go(n + 1));
+  next.onclick = () => (last ? (progress(BEATS), finish()) : go(n + 1));
   $q(".nux-board").onclick = null;
   // the outlines and tiles stay from the step before, gliding to where this step has them
   // (the goal's outlines come in one by one, left to right, each dropping into place with a little bounce)
@@ -269,7 +270,7 @@ function show(n) {
   if (step.sortTo) setTimeout(() => here() && relay(step, step.sortTo), sorted);
   if (step.then) {
     const at = sorted + 900;
-    setTimeout(() => { if (here()) { ok(say(step.then)); progress(beatAt(n) + 1); } }, at);
+    setTimeout(() => { if (here()) { ok(say(step.then)); if (beatsIn(step) > 1) progress(beatAt(n) + 1); } }, at);
   } else if (!step.parts) ok(sorted + 600);
 
   // tap a tile of a group to pick the whole group; a wrong one shakes and she gives a hint; once all are found, they settle
@@ -320,6 +321,7 @@ function show(n) {
       p++;
       setTask("");
       if (p < step.parts.length) { setTimeout(() => { if (here()) { const r = say(part().say); setTask(part().task); appear(task, r + 150); progress(beatAt(n) + p); nudge(r + 5000); } }, 1000); return; }
+      progress(beatAt(n) + p);   // (the last part done: its segment fills too)
       clearTimeout(idle);
       $q(".nux-board").onclick = null;
       setTimeout(() => here() && (next.classList.remove("nux-wait"), next.disabled = false), 900);
