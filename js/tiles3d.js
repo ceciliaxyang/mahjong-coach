@@ -133,7 +133,27 @@ async function start() {
     scene.add(bodies, faces);
     return { bodies, faces, cells, show(v) { bodies.visible = faces.visible = v; } };
   }
-  const sets = [set(), set()];
+  // each layer twice: tiles on the table (they cast the sun's shadow) and tiles in the air (they don't: a soft
+  // shadow of their own lies under them instead, fainter, wider and blurrier the higher they are)
+  const sets = [[set(), set()], [set(), set()]];
+  sets.forEach((l) => { l[1].bodies.castShadow = false; });
+  const blobs = (() => {
+    const c = Object.assign(document.createElement("canvas"), { width: 128, height: 128 }), g = c.getContext("2d");
+    // (a tile's footprint, blurred: drawn off the canvas, so only its blur lands on it)
+    g.shadowColor = "#fff"; g.shadowBlur = 16; g.shadowOffsetX = 1000; g.fillStyle = "#fff";
+    g.beginPath(); g.roundRect(32 - 1000, 32, 64, 64, 8); g.fill();
+    const t = new THREE.CanvasTexture(c);
+    const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+    const shade = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 2), 1); geo.setAttribute("shade", shade);
+    const sh = shadowOf(THREE, PICK);
+    const mat = new THREE.MeshBasicMaterial({ map: t, color: sh.color, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    mat.onBeforeCompile = (sh2) => {
+      sh2.vertexShader = sh2.vertexShader.replace("void main() {", "attribute float shade;\nvarying float vShade;\nvoid main() {\nvShade = shade;");
+      sh2.fragmentShader = sh2.fragmentShader.replace("void main() {", "varying float vShade;\nvoid main() {").replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.a *= vShade;");
+    };
+    const mesh = new THREE.InstancedMesh(geo, mat, MAX * 2); mesh.frustumCulled = false; mesh.renderOrder = 1; scene.add(mesh);
+    return { mesh, shade, strength: sh.opacity };
+  })();
   // the Coach tile: her drawing is painted into the tile as the other tiles' art is (carved in, lit with the tile),
   // from the page's own pictures of her, piece by piece as the page has them posed (so she still moves); a little
   // smaller than the tile's top and fading out towards its edges, like ink on it and not a sticker. Drawn with yours.
@@ -179,7 +199,7 @@ async function start() {
   // width; tilt: how far from straight down we look, in degrees
   if (new URLSearchParams(location.search).has("style")) import("./tile-style.js").then((m) => m.panel({ LOOKS, now: { ...PICK, tall: +(DEPTH / Math.sin(SIDE)).toFixed(2), tilt: Math.round(TILT * 180 / Math.PI) },
     apply(o) {
-      stuff.set(o); const sh = shadowOf(THREE, o); ground.material.opacity = sh.opacity; ground.material.color.copy(sh.color);
+      stuff.set(o); const sh = shadowOf(THREE, o); ground.material.opacity = sh.opacity; ground.material.color.copy(sh.color); blobs.mesh.material.color.copy(sh.color); blobs.strength = sh.opacity;
       DEPTH = o.tall * Math.sin(SIDE); VIEW = o.tilt * Math.PI / 180; aim(VIEW);
     } }));
   await renderer.compileAsync(scene, camera);
@@ -271,6 +291,47 @@ async function start() {
     return true;
   }
 
+  /* A tile you drag along your hand is really lifted (the page slides it 12px up the screen to look lifted: here it
+     rises off the table that much instead, so its shadow falls away from it), held by its top as if between your
+     fingers: it leans into the way it's going, more the faster you move, and swings back level, with a little
+     wobble, when you stop or let go, as it settles back down onto the table. */
+  const CARRY_LIFT = 12 / K / Math.sin(TILT), LEAN = 0.035, MAX_LEAN = 0.22;
+  function carry(o, ms, now) {
+    const c = o.c || (o.c = { lift: 0, lv: 0, ax: 0, aav: 0, az: 0, azv: 0, vx: 0, vz: 0, x: o.cur.p.x, z: o.cur.p.z });
+    const dt = ms / 1000, live = o.drag || now - (o.carried ?? -1e9) < 1500;
+    if (!live && !c.lift && !c.ax && !c.az) { c.x = o.cur.p.x; c.z = o.cur.p.z; return false; }
+    // (how fast it's going, smoothed a little)
+    const k = 1 - Math.exp(-ms / 45);
+    c.vx += ((o.cur.p.x - c.x) / Math.max(dt, 1e-3) - c.vx) * k; c.vz += ((o.cur.p.z - c.z) / Math.max(dt, 1e-3) - c.vz) * k;
+    c.x = o.cur.p.x; c.z = o.cur.p.z;
+    const lim = (v) => Math.max(-MAX_LEAN, Math.min(MAX_LEAN, v));
+    const ax = live ? lim(c.vz * LEAN) : 0, az = live ? lim(-c.vx * LEAN) : 0;
+    // (springs: the lean and the height each chase where they should be, overshooting a touch, as a held tile swings)
+    for (let t = 0; t < ms; t += 4) {
+      const h = Math.min(4, ms - t) / 1000;
+      c.aav += (260 * (ax - c.ax) - 14 * c.aav) * h; c.ax += c.aav * h;
+      c.azv += (260 * (az - c.az) - 14 * c.azv) * h; c.az += c.azv * h;
+      c.lv += (420 * ((o.drag ? CARRY_LIFT : 0) - c.lift) - 34 * c.lv) * h; c.lift += c.lv * h;
+    }
+    if (!live && Math.abs(c.lift) < 1e-4 && Math.abs(c.lv) < 1e-3 && Math.abs(c.ax) + Math.abs(c.az) < 1e-4 && Math.abs(c.aav) + Math.abs(c.azv) < 1e-3) {
+      c.lift = c.lv = c.ax = c.aav = c.az = c.azv = 0; return false;
+    }
+    return true;
+  }
+  // the pose a tile is drawn at: where it is, lifted and leaning if it's being carried (turned about the middle of
+  // its top, where it's held)
+  const shown = pose(), E = new THREE.Euler(), HALF = new THREE.Vector3();
+  function drawn(o) {
+    const c = o.c;
+    shown.p.copy(o.cur.p); shown.q.copy(o.cur.q); shown.s.copy(o.cur.s);
+    if (!c || (!c.lift && !c.ax && !c.az)) return shown;
+    Q2.setFromEuler(E.set(c.ax, 0, c.az));
+    const hh = TT * o.cur.s.y / 2;
+    shown.q.premultiply(Q2);
+    shown.p.y += hh + Math.max(0, c.lift); shown.p.add(HALF.set(0, -hh, 0).applyQuaternion(Q2));
+    return shown;
+  }
+
   // which part of the table a tile is in
   const regionOf = (el) => el.closest(".nux") ? "nux" : el.closest("#hand") ? "hand" : el.closest("#meExposed") ? "mine" : el.closest(".wall") ? "wall"
     : el.closest("#discards") ? "pile" : el.closest("#bar") ? "box" : el.closest(".seat") ? `seat${el.closest(".seat").dataset.p}` : el.closest(".deal-layer") ? "deal" : "other";
@@ -304,6 +365,8 @@ async function start() {
       const shown = seen(el) || held(el);
       if ((!nux && el.closest(SKIP)) || !(shown || (keep && root.classList.contains("pm-can-slide")))) continue;
       const b = rest(el);
+      const dragging = el.classList.contains("dragging");
+      if (dragging) b.cy += 12;   // (the page's lift: the solid tile really rises instead, carry())
       if (b.w < 2 || (!keep && (b.cy + b.h / 2 < 0 || b.cy - b.h / 2 > H))) continue;
       // (a tile cut off by its box, as a side player's column scrolls or is cut shorter, is kept track of but not drawn:
       // when more of the column shows it simply appears, instead of flying in from the wall as if just drawn)
@@ -330,6 +393,7 @@ async function start() {
         o.to = to; o.down = down; o.k = k; o.away = away; o.region = region;
       }
       o.hidden = !shown || cut || (veil && !nux);
+      o.drag = dragging; if (dragging) o.carried = now;
       els.push(o);
     }
     // the ones that just left: each new tile takes over the nearest of them (the same kind first, then a face-down one)
@@ -387,6 +451,7 @@ async function start() {
           const m = take(o, (g) => g.region === o.region && sameKind(g, o));
           if (!m) continue;
           o.done = true; o.cur = m.g.cur; if (m.g.fly) o.fly = m.g.fly;
+          o.c = m.g.c; o.carried = m.g.carried;   // (a tile you were carrying, redrawn as you let go: it settles from where it was)
           if (m.d > 6) fly(o, m.g.cur, m.d, false);
           o.from = m.g.mine;
           continue;
@@ -404,7 +469,7 @@ async function start() {
           : pass === 2 ? take(o, (g) => allowed(g, o) && (g.k === o.k || g.k === -1 || o.k === -1)) : null;
         if (pass < 3 && !m) continue;
         o.done = true;
-        if (m) { o.cur = m.g.cur; if (m.g.fly) { o.fly = m.g.fly; } if (m.d > 6 || m.g.down !== o.down) fly(o, m.g.cur, m.d, m.g.down !== o.down); o.from = m.g.mine; }
+        if (m) { o.cur = m.g.cur; o.c = m.g.c; o.carried = m.g.carried; if (m.g.fly) { o.fly = m.g.fly; } if (m.d > 6 || m.g.down !== o.down) fly(o, m.g.cur, m.d, m.g.down !== o.down); o.from = m.g.mine; }
         else if (o.region === "box" && objs.size) drop(o);   // (a called set's copy in the white box)
         else if (o.region === "hand" && !o.back && !o.away && wall && objs.size) fly(o, wall.to, px(wall.to, o.to), wall.down !== o.down);   // (drawn from the wall: only your own draws are shown, never an opponent's)
       }
@@ -425,20 +490,35 @@ async function start() {
     fresh.forEach((o) => { o.fresh = false; o.back = false; });
     picked.forEach((a) => { a.used = false; });
     objs = new Map(els.map((o) => [o.el, o]));
-    window.tiles3d = { yours: () => els.filter((o) => o.mine || (o.fly && o.from)).map((o) => o.region), flying: () => els.filter((o) => o.fly).map((o) => ({ k: o.k, region: o.region, h: +(o.cur.p.y - o.to.p.y).toFixed(3), left: Math.round(px(o.cur, o.to)), turned: o.down, from: [Math.round(o.fly.from.p.x * K), Math.round(o.fly.from.p.z * Math.cos(TILT) * K)], to: [Math.round(o.to.p.x * K), Math.round(o.to.p.z * Math.cos(TILT) * K)] })) };   // (for checking)
+    window.tiles3d = { carried: () => els.filter((o) => o.c && (o.c.lift || o.drag)).map((o) => ({ k: o.k, p: o.cur.p.toArray().map((v) => +v.toFixed(3)), s: o.cur.s.toArray().map((v) => +v.toFixed(3)), lift: +o.c.lift.toFixed(3), ax: +o.c.ax.toFixed(3), az: +o.c.az.toFixed(3) })), hand: () => els.filter((o) => o.region === 'hand').map((o) => [o.k, +o.cur.p.x.toFixed(2), +o.cur.p.z.toFixed(2), +o.cur.p.y.toFixed(3)]), yours: () => els.filter((o) => o.mine || (o.fly && o.from)).map((o) => o.region), flying: () => els.filter((o) => o.fly).map((o) => ({ k: o.k, region: o.region, h: +(o.cur.p.y - o.to.p.y).toFixed(3), left: Math.round(px(o.cur, o.to)), turned: o.down, from: [Math.round(o.fly.from.p.x * K), Math.round(o.fly.from.p.z * Math.cos(TILT) * K)], to: [Math.round(o.to.p.x * K), Math.round(o.to.p.z * Math.cos(TILT) * K)] })) };   // (for checking)
 
     // draw: your tiles (and any tile on its way from or to you) over the others'
-    const n = [0, 0], key = [];
-    let busy = false;
+    const n = [[0, 0], [0, 0]], key = [];
+    let busy = false, nb = 0;
+    // (a tile lifted a little, as you carry it, keeps the sun's shadow, which falls on its neighbours; one flying
+    // higher than AIR swaps it for its own soft one, the two crossing over in the last 0.1 below)
+    const AIR = 0.35, SUN_X = 3.2 / 9, SUN_Z = -0.6 / 9;   // (where the sun throws a shadow, per unit of height: layout())
     for (const o of els) {
       busy = step(o, ms) || busy;
+      busy = carry(o, ms, now) || busy;
       if (o.away || o.hidden) continue;
+      const P = drawn(o), up = Math.max(0, P.p.y - TT * P.s.y / 2), air = up > AIR ? 1 : 0;
       // (yours: in your hand or your sets, or on its way from you. A tile only borrows that while it flies, never keeps
       // it: the deal's stand-ins are yours, and the wall tile, pile tiles and opponents' rows once kept it, drawn over
       // their neighbours with their shadows painted on them)
-      const layer = o.mine || (o.fly && o.from) ? 1 : 0, s = sets[layer], i = n[layer]++;
+      const layer = o.mine || (o.fly && o.from) ? 1 : 0, s = sets[layer][air], i = n[layer][air]++;
       if (i >= MAX) continue;
-      s.bodies.setMatrixAt(i, M.compose(o.cur.p, o.cur.q, o.cur.s));
+      s.bodies.setMatrixAt(i, M.compose(P.p, P.q, P.s));
+      // (its own soft shadow, once it's off the table: under it, thrown away from the sun, and fading in as it rises
+      // so it takes over from the sun's shadow smoothly)
+      if (up > AIR - 0.1 && nb < MAX * 2) {
+        const hc = P.p.y, grow = 1 + up * 0.9;
+        E.setFromQuaternion(P.q, "YXZ"); Q1.setFromAxisAngle(UP, E.y);
+        V.set(P.p.x + hc * SUN_X, 0.002, P.p.z + hc * SUN_Z);
+        blobs.mesh.setMatrixAt(nb, M.compose(V, Q1, HALF.set(TW * P.s.x * 2 * grow, 1, TL * P.s.z * 2 * grow)));
+        const fade = Math.min(1, (up - AIR + 0.1) / 0.1);
+        blobs.shade.setX(nb++, blobs.strength * 0.9 * fade * fade * (3 - 2 * fade) / (1 + up * 1.4));
+      }
       const k = Math.max(0, o.k);
       s.cells.setXY(i, k % COLS, ROWS - 1 - Math.floor(k / COLS));
       if (!busy) key.push(`${layer}${k}${o.down ? "d" : ""}:${o.cur.p.x.toFixed(3)},${o.cur.p.z.toFixed(3)},${o.cur.s.x.toFixed(3)},${o.cur.q.y.toFixed(3)}`);
@@ -495,15 +575,17 @@ async function start() {
     const sig = busy ? "" : key.join("|");
     if (!busy && sig === last && !moved) return;
     last = sig;
-    sets.forEach((s, j) => { s.bodies.count = s.faces.count = Math.min(n[j], MAX); s.bodies.instanceMatrix.needsUpdate = true; s.cells.needsUpdate = true; });
+    sets.forEach((l, j) => l.forEach((s, a) => { s.bodies.count = s.faces.count = Math.min(n[j][a], MAX); s.bodies.instanceMatrix.needsUpdate = true; s.cells.needsUpdate = true; }));
+    blobs.mesh.count = nb; blobs.mesh.instanceMatrix.needsUpdate = true; blobs.shade.needsUpdate = true;
     coachSet.bodies.count = coachSet.faces.count = nc; coachSet.bodies.instanceMatrix.needsUpdate = true;
     renderer.clear();
-    sets[0].show(true); sets[1].show(false); coachSet.show(false); renderer.render(scene, camera);
+    const show = (j, v) => sets[j].forEach((s) => s.show(v));
+    show(0, true); show(1, false); blobs.mesh.visible = true; coachSet.show(false); renderer.render(scene, camera);
     renderer.clearDepth();
-    sets[0].show(false); sets[1].show(true); renderer.render(scene, camera);
+    show(0, false); show(1, true); blobs.mesh.visible = false; renderer.render(scene, camera);
     // (the Coach tile last of all, over every tile: one flying high, or one of yours beside her, never covers her)
     renderer.clearDepth();
-    sets[1].show(false); coachSet.show(true); renderer.render(scene, camera);
+    show(1, false); coachSet.show(true); renderer.render(scene, camera);
     root.classList.add("t3ok");
   }
   // the discards' count badges sat on the page's tiles: copies of them ride on top of the solid ones

@@ -344,6 +344,154 @@ function pushShuffle(ghosts, pile, keep = null) {
   return { stop: () => { running = false; return finished; } };
 }
 
+/* Hands mixing the pile with real physics (Rapier, as the dice): every tile is a solid block sliding on the table,
+   slowed by the table's friction, and tiles knock into and shove each other as real ones do. A hand presses on a
+   group of neighbouring tiles and drags it a couple of tile-widths, turning it a little; whatever it runs into is
+   shoved along, turns as it's hit off-centre, and slides to a stop. The hands are chosen as pushShuffle's are (mixing
+   round the pile, gathering strays back, leaning against drift), so the pile keeps its size and place. Tiles never
+   leave the table, never ride over each other, and stay out of `keep` (the start screen's words and button).
+   Falls back to pushShuffle if the physics can't load. Runs until stop(); resolves once the tiles have come to rest. */
+function physicsShuffle(ghosts, pile, keep = null) {
+  let running = true, inner = null, stopped;
+  const finished = new Promise((r) => { stopped = r; });
+  (async () => {
+    let RAPIER;
+    try { ({ default: RAPIER } = await import("rapier")); await RAPIER.init(); }
+    catch { if (running) { inner = pushShuffle(ghosts, pile, keep); } else stopped(); return; }
+    if (!running) { stopped(); return; }
+    inner = run(RAPIER);
+  })();
+  return { stop: async () => { running = false; if (inner) await inner.stop(); else await finished; } };
+
+  function run(RAPIER) {
+    const n = ghosts.length, U = pile.w;   // (in the physics, a tile is 1 wide)
+    const t3 = document.documentElement.classList.contains("t3");   // (flat tiles draw their edge below them: room for it)
+    const GAP = 0.03, hw = 0.5 + GAP, hh = 0.75 + GAP + (t3 ? 0 : dropOf(U) / U / 2);
+    const world = new RAPIER.World({ x: 0, y: 0, z: 0 });
+    world.timestep = 1 / 120;
+    const yaw = (deg) => { const a = -deg * Math.PI / 360; return { x: 0, y: Math.sin(a), z: 0, w: Math.cos(a) }; };
+    const degOf = (q) => -Math.atan2(q.y, q.w) * 360 / Math.PI;
+    const bodies = ghosts.map((g) => {
+      const b = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(g.x / U, 0, g.y / U).setRotation(yaw(g.rot))
+        .setLinearDamping(5.5).setAngularDamping(7).enabledTranslations(true, false, true).enabledRotations(false, true, false).setCanSleep(true));
+      world.createCollider(RAPIER.ColliderDesc.cuboid(hw, 0.3, hh).setFriction(0.25).setRestitution(0.08), b);
+      return b;
+    });
+    const cx = pile.cx / U, cy = pile.cy / U, rx = pile.rx / U, ry = pile.ry / U;
+    const pos = (i) => { const p = bodies[i].translation(); return { x: p.x, y: p.z }; };
+    const norm = (i) => { const p = pos(i); return Math.hypot((p.x - cx) / rx, (p.y - cy) / ry); };
+    const spread = () => { let m = 0; for (let i = 0; i < n; i++) m += norm(i); return m / n; };
+    const spread0 = spread(), edge0 = Math.max(...ghosts.map((g, i) => norm(i)));
+    const inKeep = (x, y) => !!keep && keep({ x: x * U, y: y * U });
+
+    /* a new hand: where it presses, which way it goes and how far (as pushShuffle chooses), and the tiles under it */
+    function newHand(busy, others) {
+      let hand, tang, dist;
+      const free = [...Array(n).keys()].filter((i) => !busy.has(i));
+      let mx = 0, my = 0; for (let i = 0; i < n; i++) { const p = pos(i); mx += p.x; my += p.y; }
+      mx = mx / n - cx; my = my / n - cy;
+      const drift = Math.hypot(mx, my);
+      const strays = free.filter((i) => norm(i) > edge0 * 1.02).sort((i, j) => norm(j) - norm(i));
+      for (let attempt = 0; attempt < 6; attempt++) {
+        if (strays.length && attempt < 3) {
+          const out = pos(strays[Math.min(attempt, strays.length - 1)]);
+          hand = out; tang = Math.atan2(cy - out.y, cx - out.x) + (Math.random() - 0.5) * 0.3;
+          dist = Math.min(4, Math.max(1.8, (Math.hypot((out.x - cx) / rx, (out.y - cy) / ry) - edge0 * 0.8) * Math.min(rx, ry)));
+        } else if (drift > 0.4) {
+          const ux = mx / drift, uy = my / drift;
+          const side = free.slice().sort((i, j) => ((pos(j).x - cx) * ux + (pos(j).y - cy) * uy) - ((pos(i).x - cx) * ux + (pos(i).y - cy) * uy));
+          if (!side.length) return null;
+          hand = pos(side[Math.floor(Math.random() * Math.min(6, side.length))]);
+          tang = Math.atan2(-uy, -ux) + (Math.random() - 0.5) * 0.5; dist = 2 + Math.random();
+        } else if (spread() > spread0 * 1.04 && Math.random() < 0.75) {
+          const out = free.sort((i, j) => norm(j) - norm(i))[Math.floor(Math.random() * 4)];
+          if (out === undefined) return null;
+          hand = pos(out); tang = Math.atan2(cy - hand.y, cx - hand.x) + (Math.random() - 0.5) * 0.5;
+          dist = Math.min(4, Math.max(1.6, (norm(out) - 0.5) * 5));
+        } else {
+          const a0 = Math.random() * Math.PI * 2, rr = 0.2 + Math.random() * 0.6;
+          hand = { x: cx + Math.cos(a0) * rr * rx, y: cy + Math.sin(a0) * rr * ry };
+          const side = (Math.random() < 0.5 ? 1 : -1) * (Math.PI / 2) * (1.15 - rr) + (Math.random() - 0.5) * 0.6;
+          tang = a0 + (spread() < spread0 * 0.94 ? 0 : Math.PI) + side;
+          if (drift > 0.15) {
+            const lean = Math.min(1.2, drift), vx = Math.cos(tang) - (mx / drift) * lean, vy = Math.sin(tang) - (my / drift) * lean;
+            tang = Math.atan2(vy, vx);
+          }
+          dist = 1.8 + Math.random() * 1.4;
+        }
+        if (others.every((o) => Math.hypot(o.x - hand.x, o.y - hand.y) > 5)) break;
+        if (attempt === 5) return null;
+      }
+      // (the palm: the few tiles nearest it, and any that sit among them)
+      const byDist = free.sort((i, j) => Math.hypot(pos(i).x - hand.x, pos(i).y - hand.y) - Math.hypot(pos(j).x - hand.x, pos(j).y - hand.y));
+      const group = byDist.slice(0, 4 + Math.floor(Math.random() * 4));
+      const from = group.map((i) => ({ ...pos(i), r: degOf(bodies[i].rotation()) }));
+      const gx = from.reduce((m, f) => m + f.x, 0) / group.length, gy = from.reduce((m, f) => m + f.y, 0) / group.length;
+      const dur = 650 + Math.random() * 250, spin = (Math.random() - 0.5) * 30;
+      shuffleRattle(dur / 1000, 6);
+      return { x: hand.x, y: hand.y, group, from, gx, gy, tang, dist, dur, spin, age: 0 };
+    }
+    const ease = (p) => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
+    // where a hand wants each of its tiles at time e: the group dragged along, turning about its middle
+    function want(h, m, e) {
+      const ph = h.spin * e * Math.PI / 180, c = Math.cos(ph), s = Math.sin(ph), f = h.from[m];
+      const dx = f.x - h.gx, dy = f.y - h.gy;
+      return { x: h.gx + dx * c - dy * s + Math.cos(h.tang) * h.dist * e, y: h.gy + dx * s + dy * c + Math.sin(h.tang) * h.dist * e, r: f.r + h.spin * e };
+    }
+    const hands = [];
+    let nextStart = performance.now() + 350, last = performance.now(), acc = 0, quiet = 0;
+    const STEP = 1000 / 120, GRIP = 0.05;   // (s: how quickly the palm's tiles catch up with it)
+    function frame(now) {
+      const dt = Math.min(50, now - last); last = now;
+      if (running && now >= nextStart && hands.length < 3) {
+        const h = newHand(new Set(hands.flatMap((x) => x.group)), hands);
+        if (h) hands.push(h);
+        nextStart = now + 280 + Math.random() * 420;
+      }
+      for (acc += dt; acc >= STEP; acc -= STEP) {
+        for (const h of hands) {
+          h.age += STEP;
+          const e = ease(Math.min(1, h.age / h.dur));
+          h.group.forEach((i, m) => {
+            const b = bodies[i], w = want(h, m, e), p = b.translation(), r = degOf(b.rotation());
+            // (the palm drags its tiles: they're pulled towards where it has them, not put there, so a jam slows it)
+            let vx = (w.x - p.x) / GRIP, vy = (w.y - p.z) / GRIP;
+            const sp = Math.hypot(vx, vy), MAXV = 9; if (sp > MAXV) { vx *= MAXV / sp; vy *= MAXV / sp; }
+            let dr = w.r - r; dr -= Math.round(dr / 360) * 360;
+            b.setLinvel({ x: vx, y: 0, z: vy }, true); b.setAngvel({ x: 0, y: -dr * Math.PI / 180 / GRIP * 0.5, z: 0 }, true);
+          });
+        }
+        for (let q = hands.length - 1; q >= 0; q--) if (hands[q].age >= hands[q].dur) hands.splice(q, 1);
+        // the words and the button: a tile that slides in is nudged back out the shortest way
+        if (keep) for (let i = 0; i < n; i++) {
+          const p = bodies[i].translation();
+          if (!inKeep(p.x, p.z)) continue;
+          let best = null;
+          for (let d = 0.25; d < 6 && !best; d += 0.25) for (let a = 0; a < 8; a++) {
+            const ux = Math.cos(a * Math.PI / 4), uy = Math.sin(a * Math.PI / 4);
+            if (!inKeep(p.x + ux * d, p.z + uy * d)) { best = [ux, uy]; break; }
+          }
+          if (best) bodies[i].setLinvel({ x: best[0] * 4, y: 0, z: best[1] * 4 }, true);
+        }
+        world.step();
+      }
+      // the page's tiles follow the physics (the 3D tiles follow the page)
+      let moving = false;
+      bodies.forEach((b, i) => {
+        const p = b.translation(), g = ghosts[i], r = degOf(b.rotation());
+        if (!b.isSleeping()) { const l = b.linvel(); if (Math.hypot(l.x, l.z) > 0.03) moving = true; }
+        if (Math.abs(g.x - p.x * U) < 0.05 && Math.abs(g.y - p.z * U) < 0.05 && Math.abs(g.rot - r) < 0.05) return;
+        g.x = p.x * U; g.y = p.z * U; g.rot = r; setPlace(g);
+      });
+      quiet = moving || hands.length ? 0 : quiet + dt;
+      if (running || hands.length || quiet < 120) requestAnimationFrame(frame);
+      else { world.free(); stopped(); }
+    }
+    requestAnimationFrame(frame);
+    return { stop: () => { running = false; return finished; } };
+  }
+}
+
 /* NOT USED right now (kept for another time): the swirl.
    Hands mixing the tiles, like at a real table, where tiles only slide along it and never over or under each other.
    The tiles lie in loose bands round the middle (irregular gaps and offsets, so it still looks scattered), and
@@ -915,7 +1063,7 @@ export async function introDeal(startNew, hooks = {}) {
       // hand the tiles back from the flip's animation to their own position, so the mixing can move them
       ghosts.forEach((g) => { setPlace(g); g.el.getAnimations().forEach((a) => a.cancel()); });
       if (left) await left;   // (the mixing waits until she's out of the pile, so nothing is pushed onto her)
-      if (!stopping) mixing = pushShuffle(ghosts, pile, keepOut);
+      if (!stopping) mixing = new URLSearchParams(location.search).has("oldmix") ? pushShuffle(ghosts, pile, keepOut) : physicsShuffle(ghosts, pile, keepOut);
     })();
     // Start pressed: let a flip in progress finish, and the pushes already going land
     return { stop: async () => { stopping = true; await ready; if (mixing) await mixing.stop(); } };

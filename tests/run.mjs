@@ -54,7 +54,7 @@ check("coach: the end of four in a row is 'touching' the other three, not part o
 const read = (f) => readFileSync(join(root, f), "utf8");
 check("rule 1: the Coach tile is drawn last, over every tile (3D), and sits above the 3D canvas (page)", () => {
   const t = read("js/tiles3d.js"), lastDraw = t.slice(t.lastIndexOf("renderer.clearDepth()"));
-  assert(/sets\[0\]\.show\(false\)[\s\S]*sets\[1\]\.show\(false\); coachSet\.show\(true\); renderer\.render/.test(t.slice(t.indexOf("renderer.clearDepth()"))) && !/sets\[\d\]\.show\(true\)/.test(lastDraw),
+  assert(/show\(0, false\)[\s\S]*show\(1, false\); coachSet\.show\(true\); renderer\.render/.test(t.slice(t.indexOf("renderer.clearDepth()"))) && !/show\(\d, true\)|blobs\.mesh\.visible = true/.test(lastDraw),
     "js/tiles3d.js: the last thing drawn must be the Coach tile alone, after the depth is cleared");
   const canvasZ = +t.match(/\.t3d \{[^}]*z-index: (\d+)/)[1], coachZ = Math.min(...[...read("css/style.css").matchAll(/^\.coach \{[^}]*z-index: (\d+)/gm)].map((m) => +m[1]));
   assert(coachZ > canvasZ, `the Coach (z-index ${coachZ}) must sit above the 3D tiles (z-index ${canvasZ})`);
