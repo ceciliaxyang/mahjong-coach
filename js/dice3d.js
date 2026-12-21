@@ -91,9 +91,11 @@ export async function createDice(parent, spot = () => ({ x: innerWidth / 2, y: i
   };
 
   /* A throw from a seat (0 you, at the bottom of the screen; 1 on the right; 2 at the top; 3 on the left): tried a few
-     times, keeping the one whose dice settle flat, close together, near the middle. */
+     times, keeping the one whose dice settle flat, close together, near the middle. The tries stop after a quarter of a
+     second with the best so far: the screen stands still while they run, so the roll mustn't wait on them. */
   function simulate(seat) {
     let best = null;
+    const t0 = performance.now();
     const a = (seat * Math.PI) / 2;
     const put = (x, z) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];   // turned round to the seat
     for (let attempt = 0; attempt < 30; attempt++) {
@@ -130,7 +132,7 @@ export async function createDice(parent, spot = () => ({ x: innerWidth / 2, y: i
       for (const r of rec) for (const p of r) { p[0] -= mx; p[2] -= mz; }
       const off = end.reduce((m, p) => m + Math.max(0, Math.abs(p[0]) - 0.9) + Math.max(0, Math.abs(p[2]) - 0.45) + (Math.abs(p[1] - DS / 2) > 0.03 ? 9 : 0), 0) + (still < 6 ? 9 : 0);
       if (!best || off < best.off) best = { off, rec, hits };
-      if (!off) break;
+      if (!off || performance.now() - t0 > 250) break;
     }
     best.top = best.rec[best.rec.length - 1].map((p) => topOf(p[3], p[4], p[5], p[6]));
     return best;
@@ -149,8 +151,12 @@ export async function createDice(parent, spot = () => ({ x: innerWidth / 2, y: i
 
   /* Throws the dice from a seat (here, always yours); resolves to the three numbers they land on, once they've come to rest. */
   let last = null;   // (the latest throw, so it can be played backwards)
+  let ready = null;   // (a throw worked out ahead, while the words are read: see prepare)
+  /* Works out the next throw now, while nothing is moving, so the roll starts the moment it's asked for. */
+  function prepare(seat) { if (!last && !ready) ready = { seat, r: simulate(seat) }; }
   function throwFrom(seat) {
-    const r = last = simulate(seat);
+    const r = last = ready?.seat === seat ? ready.r : simulate(seat);
+    ready = null;
     cancelAnimationFrame(raf);
     fit();   // (aimed at the spot as it is now)
     return new Promise((resolve) => {
@@ -214,7 +220,7 @@ export async function createDice(parent, spot = () => ({ x: innerWidth / 2, y: i
     canvas.remove();
   }
 
-  return { throwFrom, unthrow, clear, dispose };
+  return { prepare, throwFrom, unthrow, clear, dispose };
 }
 
 /* A die's face: one big red pip for 1, red for 4, black for the rest, as on Chinese dice. */

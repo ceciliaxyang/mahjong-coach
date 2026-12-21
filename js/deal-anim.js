@@ -959,7 +959,8 @@ async function diceRoll(layer, hooks) {
   const LINE = DICE_LINE;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // the dice load while you read (Three.js and the physics); without them your roll just shows its total
-  const diceReady = reduced ? Promise.resolve(null) : import("./dice3d.js?v=4").then((m) => m.createDice(layer, spot)).catch(() => null);
+  const diceReady = reduced ? Promise.resolve(null) : import("./dice3d.js?v=5").then((m) => m.createDice(layer, spot))
+    .then((d) => { if (d) setTimeout(() => d.prepare(0), 0); return d; }).catch(() => null);
   let dice = null;
   for (;;) {
     await ask(LINE, "Roll the dice");

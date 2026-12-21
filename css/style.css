@@ -4,7 +4,7 @@
 :root {
   color-scheme: light;
   --bg: #ffffff;
-  --page: #f4f2ec;   /* page background, warm beige (Figma Beige/beige 200); the phone sheet stays white */
+  --page: #f2efe8;   /* page background, warm beige (Figma Beige/beige 200); the phone sheet stays white */
   --tag: rgba(223, 220, 214, .6);  /* wind circles: #dfdcd6 at 60% */
   --turn: #d7251c;   /* the tag of whoever has to act */
   --fg: #000000;
@@ -670,6 +670,23 @@ body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(calc(-3px 
 @keyframes ctShadow { 0%, 100% { transform: scaleX(1); opacity: .55; } 50% { transform: scaleX(.82); opacity: .35; } }
 @keyframes ctBreathe { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .ct-body, .ct-shadow, .coach.has-note .ct-glow { animation: none; } .ct-body { transform: rotate(-5deg); } }
+/* Your win: the Coach spins all the way round once, lifted a little, while red blossoms drift down (js/ui.js coachCheer
+   adds .cheer for about 3s; in 3D the solid tile turns with her, js/tiles3d.js) */
+.coach.cheer .coach-tile { animation: ctSpin 1.6s cubic-bezier(.45, .05, .3, 1) .15s both; }
+@keyframes ctSpin {
+  0% { transform: perspective(calc(var(--w) * 8)) translateY(0) rotateY(0deg); }
+  60% { transform: perspective(calc(var(--w) * 8)) translateY(calc(var(--w) * -.12)) rotateY(300deg); }
+  100% { transform: perspective(calc(var(--w) * 8)) translateY(0) rotateY(360deg); }
+}
+.cheer-bits { position: absolute; pointer-events: none; }
+.cheer-bits i { position: absolute; left: 50%; top: 40%; width: calc(var(--w) * .2); height: calc(var(--w) * .14); opacity: 0;
+  background: radial-gradient(circle at 30% 30%, #e8565a, #b8202a); border-radius: 70% 0 70% 0; animation: cheerPetal 2s ease-out both; }
+@keyframes cheerPetal {
+  0% { opacity: 0; transform: translate(calc(-50% + var(--x0) * var(--w)), calc(-50% + var(--y0) * var(--w))) rotate(0deg); }
+  12%, 70% { opacity: 1; }
+  45% { transform: translate(calc(-50% + (var(--x0) + var(--x)) / 2 * var(--w) + var(--w) * .35), calc(-50% + (var(--y0) + var(--y)) / 2 * var(--w))) rotate(calc(var(--r) / 2)); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x) * var(--w)), calc(-50% + var(--y) * var(--w))) rotate(var(--r)); }
+}
 /* when the hand is over the Coach steps away (nothing left to coach, and New game is the one thing to do);
    it comes back with the next game */
 .coach { transition: opacity .3s ease, visibility 0s; }
@@ -1070,7 +1087,7 @@ body.dealing .bar { background: transparent; box-shadow: none; transition: backg
 body.undealing .bar { transition: box-shadow .4s ease; }
 /* first visit: "Start new game" sits under the face-down pile */
 /* the landing (Figma 2450:36099): warm background, the name in Instrument Serif, Start new game near the bottom */
-body.landing, html:has(body.landing) { background: #f4f2ec; }
+body.landing, html:has(body.landing) { background: #f2efe8; }
 /* the landing: no bottom sheet from the very first paint (before ui.js marks it .away), so it never flashes up */
 body.landing #sheet { visibility: hidden; transform: translateY(calc(100% + 32px)); transition: none; }
 html, body { transition: background-color .5s ease; }
