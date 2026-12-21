@@ -63,7 +63,7 @@ function goneWhere(state) {
 const goneNote = (unseen, k, skipMine) => { const w = unseen.where && unseen.where(k, skipMine); return w ? `: ${w}` : ""; };
 
 /* What job a tile was doing in hand c (14-tile shape including it). */
-function roleOf(k, c, unseen) {
+export function roleOf(k, c, unseen) {
   const n = c[k];
   if (n >= 3) return { kind: "set", text: "already part of a group of three" };
   if (n === 2) {
@@ -80,7 +80,17 @@ function roleOf(k, c, unseen) {
     };
   }
   const run = runWith(k, c);
-  if (run) return { kind: "seq", text: `part of your ${run.seq} run` };
+  if (run) {
+    // four in a row (1-2-3-4): an end tile isn't holding a run together, the other three are a run without it
+    const s = suitOf(k), has = (x) => x >= 0 && x < 27 && suitOf(x) === s && c[x] > 0;
+    const other = run.lo === k && has(k + 3) ? k + 1 : run.lo + 2 === k && has(k - 3) ? k - 3 : null;
+    if (other !== null) {
+      const rest = [other, other + 1, other + 2].map(numOf).join("-");
+      const four = [Math.min(k, other), Math.min(k, other) + 1, Math.min(k, other) + 2, Math.min(k, other) + 3].map(numOf).join("-");
+      return { kind: "seq", text: `touching your ${rest} run. Together they make ${four}, so it could still become a pair or a second run` };
+    }
+    return { kind: "seq", text: `part of your ${run.seq} run` };
+  }
   const near = [];
   for (const d of [-2, -1, 1, 2]) {
     const x = k + d;

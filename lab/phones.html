@@ -90,7 +90,7 @@ async function show() {
   // (slide and scroll are tried by hand, so their frames take taps and scrolling; the others don't, to stay identical)
   document.body.classList.toggle("live", ["slide", "scroll", "both"].includes(pick.o));   // (a link to it opens the same one)
   localStorage.setItem("mahjong-coach:test", await (await fetch(pick.g, { cache: "no-store" })).text());
-  const src = "../index.html?sandbox&phone=new" + (pick.o ? "&overlap=" + pick.o : "") + "&t=" + Date.now();   // (never an old copy)
+  const src = "../index.html?sandbox" + (pick.o ? "&overlap=" + pick.o : "") + "&t=" + Date.now();   // (never an old copy)
   figs.forEach((f) => { const i = f.querySelector("iframe"); i.src = "about:blank"; setTimeout(() => (i.src = src), 50); });
 }
 document.querySelector(".picks").addEventListener("click", (e) => {

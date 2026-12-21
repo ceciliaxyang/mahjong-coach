@@ -2,32 +2,42 @@
 // decisions, and keeps a snapshot before each one so a coach note can "take it back".
 import * as G from "./game.js";
 import * as St from "./strategy.js";
-import * as Coach from "./coach.js?v=4";   // (bump ?v= when coach.js changes)
+import * as Coach from "./coach.js";
 import { kindOf, isSuited, RULES } from "./engine.js";
-import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js?v=2";   // (deal-anim.js imports the same URL: one copy, one chosen coach)
-import { dealAnimation, introDeal, cancelDice } from "./deal-anim.js?v=34";   // (bump ?v= when deal-anim.js changes, as phones keep old copies)
+import { coachTileHtml, coachPortraitHtml, setCoachFigure, coachIconHtml, coachPickHtml } from "./coach-art.js";
+import { dealAnimation, introDeal, cancelDice } from "./deal-anim.js";   // (every file's ?v=: the import map in index.html, scripts/stamp.mjs)
 import { setSoundEnabled, clack } from "./sound.js";
 import * as Snd from "./sound.js";   // (CALL_SOUNDS, WIN_SOUNDS: read from the module so an older cached sound.js can't stop the game loading)
 import { tileConfetti } from "./confetti.js";
 import { setLang, zh, term, callChar, localize } from "./lang.js";
+// ?tune: sliders for the start screen Coach tile's angle (js/coach-tuner.js)
+if (new URLSearchParams(location.search).has("tune")) import("./coach-tuner.js");
 import { swipeToClose } from "./swipe.js";
 import { haptic, NATIVE } from "./native.js";
 import { spring } from "./spring.js";
 import { tileHtml, backHtml, tileName, WINDS, WIND_EN } from "./tiles.js";
+import * as Practice from "./practice.js";   // (the practice hand after "Learn to play")
 
 // ?autoplay and ?sandbox are for testing: they save to their own slot so your real game is untouched.
 const QS = new URLSearchParams(location.search);
 // the preview site (or this computer): where the start screen's other versions (?start=…) can be tried; the public site
 // ignores ?start= and always shows its own
-const PREVIEW = /localhost|127\.0\.0\.1/.test(location.hostname) || location.pathname.includes("mahjong-coach-preview");
+// (the iPhone app is served from "localhost" too, but it isn't the preview: no developer settings or ?start= there)
+const APP = document.documentElement.classList.contains("native");
+const PREVIEW = (!APP && /localhost|127\.0\.0\.1/.test(location.hostname)) || location.pathname.includes("mahjong-coach-preview");
 const START = PREVIEW ? QS.get("start") : null;
+// Features still being worked on: on the preview site (and this computer) only, or anywhere with ?<name> in the
+// address. Going live is a matter of turning one on here.
+//   learn: "Learn to play" (js/learn.js): her first-visit offer, the Settings row and the practice hand after it
+const FEATURES = { learn: true };   // (on everywhere since 2026-12-21: live, preview and the iPhone app)
+// The phone layout (js/phone-layout.js, which index.html loads on phones and which marks the page .pm): the table is
+// laid out as on a phone held sideways (the move stays on the table, with the phone's compass), not in the bottom sheet
+const NEW_PHONE = document.documentElement.classList.contains("pm");
 const dev = { advice: false };   // Developer settings (Settings → Developer): states forced for checking how they look
-const TEST = QS.has("autoplay") || QS.has("sandbox") || START !== null;   // (?start=…: trying start screens, js/deal-anim.js)
+const TEST = QS.has("autoplay") || QS.has("sandbox") || QS.has("style") || START !== null;   // (?start=…: trying start screens, js/deal-anim.js)
 const KEY = TEST ? "mahjong-coach:test" : "mahjong-coach:v1";
 const $ = (id) => document.getElementById(id);
 const clone = (o) => JSON.parse(JSON.stringify(o));
-// The 3D version (3d.html, js/3d/) moves and draws the tiles itself. On the ordinary page this is always null.
-const in3d = () => (window.mahjong3d?.on ? window.mahjong3d : null);
 
 const PREFS = TEST ? "mahjong-coach:test-prefs" : "mahjong-coach:prefs";
 // noFlowers: play without the flower and season tiles (on by default; applies from the next hand dealt)
@@ -43,9 +53,16 @@ Coach.setVoice(prefs.coach);  // ...and in her bubbles
 // specialHands: seven pairs and thirteen orphans also win (off by default: a win is always four sets and a pair)
 RULES.special = prefs.specialHands;
 setLang(prefs.lang);
-const brandNew = !savedPrefs.learnOffered && !load() && !Object.keys(loadPrefs()).length;   // never been here: the coach offers to teach you
-const firstVisit = !load() || START !== null;  // no saved game: start with the face-down pile and a "Start new game" button (?start=…: every time, on the test save)
-let state = (START === null && load()) || G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });   // (?start=…: always a fresh game)
+// never been here (or ?start=offer): at the table's first step (the dice, if there are dice) the coach offers to teach you
+// (not in the phone layout yet: the walkthrough was made for the bottom sheet. Decided 9 Dec 2026)
+let offerTour = false && FEATURES.learn && (START === "offer" || START === "offer-page" || (START === null && !NEW_PHONE && !savedPrefs.learnTaken && !load()));   // (off, 2026-12-20: the walkthrough is only for Menu → Learn to play. When on, she kept offering, each new start with no saved game, until you opened it)
+// ?style (trying tile looks, js/tile-style.js): always the same table in play, on the test save (your game is untouched)
+if (QS.has("style")) try { localStorage.setItem(KEY, await (await fetch("lab/phones-game-called.json")).text()); } catch { /* the usual start instead */ }
+// (just reloaded for the other layout, the window having crossed 600px: index.html. The game was saved just before,
+// so it comes back to the table even with ?start=…, which otherwise always begins a fresh game)
+const LAYOUT_BACK = (() => { try { const b = sessionStorage.getItem("mc-layout-back") === "1"; sessionStorage.removeItem("mc-layout-back"); return b && !!load(); } catch { return false; } })();
+const firstVisit = !load() || (START !== null && !LAYOUT_BACK);  // no saved game: start with the face-down pile and a "Start new game" button (?start=…: every time, on the test save)
+let state = ((START === null || LAYOUT_BACK) && load()) || G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });   // (?start=…: always a fresh game)
 state.points = prefs.showScores;  // Scores on = playing with points (a win needs points); off = any complete hand wins
 G.refreshNames(state);
 let notes = [];            // coach notes this session; `snapshot` = state before your move
@@ -57,6 +74,7 @@ let selected = null;       // tile id raised in your hand
 let extra = [];            // more of the same tile raised with it, to set down four of a kind as a kong
 let dealing = false;       // the shuffle-and-deal animation is playing: nothing else moves
 let diceBar = null;        // the dice start screen's words in the white box: { say, btn }
+let noDice = false;         // the next hand of the same game is being dealt: no dice follow it
 let diceSeats = null;      // the dice start screen: the circles say You, 1, 2, 3 ("before" the roll; "after": the dealer's is red)
 let handDown = false;      // the dice start screen: your tiles lie face down until the game starts
 /* Sound during play (the user's choice): only your pung, chow or kong (the tiles snapping together: three quick clacks)
@@ -92,6 +110,10 @@ function load() {
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage unavailable */ }
 }
+// The page is about to reload for the other layout (the window crossed 600px wide, index.html): keep the game where it
+// is, so the reload comes back to the table, even mid-deal or at the dice, before anything else saved it (on the start
+// screen there's nothing to keep)
+addEventListener("mc:layout-reload", () => { if (!document.body.classList.contains("landing")) save(); });
 
 /* ---------------- game loop ---------------- */
 
@@ -120,13 +142,54 @@ function celebrate() {
   const me = state.players[0];
   tileConfetti(el ? el.getBoundingClientRect() : null, [...me.hand.map(kindOf), ...me.melds.flatMap((m) => m.tiles.map(kindOf))]);
 }
+/* The Coach celebrates your win as she comes back with its summary (css/style.css, .coach.cheer): from her resting pose at her resting size (never her
+   advice pose), her tile spins all the way round once while red blossoms (Li's hair flower's) drift down around her.
+   The same for Grandma and Li Qingzhao. In 3D the solid tile turns with her (js/tiles3d.js). */
+const CHEER_MS = 3200;
+let cheerTimer = 0;
+function coachCheer(any = false) {
+  const c = $("coach"), tile = c.querySelector(".coach-tile");
+  if (!tile || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  clearTimeout(cheerTimer);
+  const end = () => { c.classList.remove("cheer", "cheer-wait"); c.querySelectorAll(".cheer-bits").forEach((b) => b.remove()); };
+  end();
+  // she stays at rest from now on (renderCoach: no advice pose while either class is on), and starts once she's back
+  // on the table (she's off it until the hand's summary is up) and has faded in
+  c.classList.add("cheer-wait"); renderCoach();
+  let tries = 0;
+  const go = () => {
+    if (!any && state.phase !== "over") { end(); renderCoach(); return; }   // (the next hand's already on)
+    if (getComputedStyle(c).visibility === "hidden" && ++tries < 40) { cheerTimer = setTimeout(go, 100); return; }
+    if (tries && tries < 40) { tries = 40; cheerTimer = setTimeout(go, 300); return; }
+    void c.offsetWidth;   // (so it plays again from the start)
+    c.classList.replace("cheer-wait", "cheer");
+    // the blossoms fall in a layer of their own over her tile (not in it, so they don't spin with her)
+    const bits = document.createElement("span"), w = tile.offsetWidth;
+    bits.className = "cheer-bits"; bits.setAttribute("aria-hidden", "true");
+    bits.style.cssText = `left:${tile.offsetLeft}px;top:${tile.offsetTop}px;width:${w}px;height:${tile.offsetHeight}px;--w:${w}px`;
+    for (let i = 0; i < 14; i++) {
+      const b = document.createElement("i"), x = Math.random() * 3 - 1.5;
+      // (from above her, in tile widths from her middle, drifting down past her)
+      b.style.setProperty("--x0", x.toFixed(2));
+      b.style.setProperty("--y0", (-1.4 - Math.random() * .8).toFixed(2));
+      b.style.setProperty("--x", (x + Math.random() * .8 - .4).toFixed(2));
+      b.style.setProperty("--y", (1.2 + Math.random() * .8).toFixed(2));
+      b.style.setProperty("--r", `${Math.round(Math.random() * 520 - 260)}deg`);
+      b.style.animationDelay = `${Math.round(Math.random() * 1100)}ms`;
+      bits.append(b);
+    }
+    c.append(bits);
+    cheerTimer = setTimeout(() => { end(); renderCoach(); }, CHEER_MS);
+  };
+  go();
+}
 
 function delay() {
   const ph = state.phase;
   if (!AUTO && canAutoWin()) return 450;  // a moment to see the tile arrive, then the win
   if (ph === "draw") return state.current === 0 ? 280 : 260;
   if (AUTO && ph !== "over") return 120;
-  if (ph === "act") return state.current === 0 ? null : 720;
+  if (ph === "act") return state.current === 0 ? null : Practice.on() ? 1400 : 720;
   if (ph === "claim") return G.claimPendingFor(state, 0) ? null : 1000;
   if (AUTO && ph === "over") return 600;
   return null;
@@ -142,7 +205,7 @@ function schedule() {
 
 function botsRespond() {
   for (const q of Object.keys(state.claim.options)) {
-    if (+q !== 0 && !state.claim.responses[q]) G.respond(state, +q, St.botClaim(state, +q, state.claim.options[q], prefs.difficulty));
+    if (+q !== 0 && !state.claim.responses[q]) G.respond(state, +q, Practice.on() ? { type: "pass" } : St.botClaim(state, +q, state.claim.options[q], prefs.difficulty));
   }
 }
 
@@ -167,6 +230,11 @@ function tick() {
   if (AUTO && ph === "over") { (state.noFlowers = prefs.noFlowers, G.nextHand(state)); return update(); }
   if (canAutoWin()) return autoWin();
   if (ph === "draw") G.drawTurn(state);
+  else if (ph === "act" && state.current !== 0 && Practice.on()) {
+    // (practice: each throws the tile the script gives them, never winning or calling)
+    const p = state.current, a = St.botAct(state, p, G.actOptions(state, p), prefs.difficulty);
+    G.discard(state, p, Practice.botDiscard(state, p, a.type === "discard" ? a.id : state.players[p].hand.at(-1)));
+  }
   else if (ph === "act" && state.current !== 0) {
     const p = state.current;
     const a = St.botAct(state, p, G.actOptions(state, p), prefs.difficulty);
@@ -185,7 +253,7 @@ function update() {
   save();
   schedule();
   guideStep();
-  learnStep();
+  sayHelpLine();
 }
 
 /* The guided first hand (a game started from the "tip" start screen): in your first few turns the coach says a
@@ -214,57 +282,33 @@ function guideStep() {
   else if (myTurn() && guide.turns >= 3 && tell("done", Coach.say("That's all you need to begin. I'll stay close and help when I can.", "That's all you need. Go on, play! I'll tell you if you go wrong."))) guide = null;
 }
 
-/* ("Learn to play", ?start=learn-inline, preview only) For someone who has never played: the game looks and plays as
-   usual (the white box is never taken over). The teaching happens beside the Coach tile: short lessons in her
-   bubble, once each, the first time they matter, and on each of your moves a line on what she'd do. Tapping her (or
-   her bubble) opens her sheet, where your hand is laid out in groups with a line under each. */
-// on with ?start=learn-inline, or Extra help (her sheet's switch; turned on by finishing the walkthrough)
-const learnOn = () => PREVIEW && (prefs.extraHelp ?? START === "learn-inline");   // (still a prototype: preview only)
-let learn = null;
+/* ("Learn to play", preview only) After the walkthrough the game plays as usual. */
 
-function learnStep() {
-  if (!learnOn()) return;
-  learn ||= { said: new Set(), sets: null, turn: "" };
-  if (dealing || AUTO || handDown || state.phase === "over" || pane.open) return;
-  const b = $("bubble");
-  const moveKey = `${state.handNo}:${state.wall.length}:${state.players[0].hand.length}:${state.phase}`;
-  // her line about a move you've since made goes away
-  if (!b.hidden && b.dataset.id === "learn" && b.dataset.key && b.dataset.key !== moveKey) { clearTimeout(bubbleTimer); hideBubble(); }
-  if (!b.hidden) return;   // one thing at a time (her real tips come first)
-  const tell = (id, text, ms = 10000) => {
-    if (learn.said.has(id)) return false;
-    learn.said.add(id);
-    showBubble({ id: "learn", bubble: text }, ms);
-    return true;
-  };
-  const sets = Coach.learnGroups(state).sets.length + state.players[0].melds.length;
-  const madeSet = learn.sets !== null && sets > learn.sets;
-  if (learn.sets === null || myTurn()) learn.sets = sets;
-  if (myTurn() && tell("goal", Coach.say("Let's start with the goal: four sets and a pair. A set is three in a row in one suit, like 3-4-5, or three of the same tile.", "Listen carefully: four sets and a pair. A set is three in a row in one suit, like 3-4-5, or three of the same tile."))) return;
-  if (myTurn() && tell("tap", "Tap me any time to see your hand sorted into sets, and what I'd do next.")) return;
-  if (madeSet && tell(`set${sets}`, Coach.say("A new set. Well done! Tap me to see it.", "A new set! I knew you could do it."))) return;
-  if (myTurn() && Coach.distance(state) === 0 && tell("ready", Coach.say("You're one tile from winning. I'll tell you when it comes.", "One more tile and you've won!"))) return;
-  if (!myTurn() && learn.said.has("tap") && state.phase !== "claim" && tell("watch", "Now the others take their turns. Watch what they throw away.")) return;
-  // her line on this move: which tile she'd throw away, or whether she'd take the one just thrown
-  if (learn.turn === moveKey) return;
-  let line = null;
-  if (myTurn() && selected === null && !G.actOptions(state, 0).tsumo?.legal) {
-    const sug = Coach.suggestDiscard(state);
-    if (sug) line = Coach.say(`I'd let the ${tileName(sug.k)} go. Tap me and I'll explain.`, `Throw the ${tileName(sug.k)}. Tap me and I'll tell you why.`);
-  } else if (G.claimPendingFor(state, 0)) {
-    const o = state.claim.options[0];
-    if (!o.none && !o.win && !state.lastDiscard.robbing) {
-      const pick = Coach.hint(state).pick;
-      line = pick && !/^Let it go/.test(pick.label)
-        ? Coach.say(`I'd take the ${tileName(kindOf(state.lastDiscard.id))}. Tap the tiles it makes a set with, then Call.`, `Take the ${tileName(kindOf(state.lastDiscard.id))}. Tap the tiles it goes with, then Call.`)
-        : Coach.say(`I'd let the ${tileName(kindOf(state.lastDiscard.id))} go. Tap Continue.`, `Let the ${tileName(kindOf(state.lastDiscard.id))} go. Tap Continue.`);
-    }
-  }
-  if (!line) return;
-  learn.turn = moveKey;
-  showBubble({ id: "learn", bubble: line }, 9000);
-  b.dataset.key = moveKey;
+/* After the walkthrough, one line from her: tap her for help (said once the table is showing). */
+let helpLinePending = false;
+function sayHelpLine() {
+  if (!helpLinePending || (dealing && !document.body.classList.contains("dice-seated"))) return;
+  const line = typeof helpLinePending === "string" ? helpLinePending : "If you need any help, just tap me.";
+  helpLinePending = false;
+  if (Practice.on()) return void setTimeout(() => Practice.say(line), 600);   // (practice: it stays up until your discard)
+  setTimeout(() => showBubble({ id: "help", bubble: line }, line.length > 40 ? 14000 : 8000), 600);
 }
+
+/* Stuck: when it's your move, the page is on screen and in front, and you haven't touched anything for a while,
+   she offers to help (once per move). */
+const STUCK_MS = 30000;
+let lastInput = Date.now(), moveKey = "", moveStart = Date.now(), stuckSaid = "";
+["pointerdown", "keydown"].forEach((t) => addEventListener(t, () => { lastInput = Date.now(); }, true));
+setInterval(() => {
+  const claim = G.claimPendingFor(state, 0) && !state.claim.options[0].none;
+  const key = myTurn() || claim ? `${state.handNo}:${state.wall.length}:${state.phase}:${state.players[0].hand.length}` : "";
+  if (key !== moveKey) { moveKey = key; moveStart = Date.now(); }
+  if (!key || key === stuckSaid || dealing || AUTO || Practice.on() || handDown || pane.open || !$("settings").hidden || !$("bubble").hidden) return;
+  if (document.visibilityState !== "visible" || !document.hasFocus()) return;
+  if (Date.now() - Math.max(lastInput, moveStart) < STUCK_MS) return;
+  stuckSaid = key;
+  showBubble({ id: "help", bubble: "Not sure what to do? Tap me for help." }, 15000);
+}, 1000);
 
 /* ---------------- your moves ---------------- */
 
@@ -279,6 +323,7 @@ function act(action) {
   if (action.type === "discard") {
     G.discard(state, 0, action.id);
     moves.push({ type: "discard", ok: !n, away: Coach.distance(state) });
+    Practice.discarded();
   }
   else if (action.type === "tsumo") G.tsumo(state, 0);
   else if (action.type === "kong") G.declareKong(state, 0, action.k, action.kongType);
@@ -305,6 +350,7 @@ function resolveClaims() {
 
 function claim(resp) {
   if (!G.claimPendingFor(state, 0)) return;
+  if (resp.type === "pass" && Practice.wantedCall(state)) return Practice.say("Let's take this one.", true);
   const before = clone(state);
   remember(before, resp.type !== "win");
   const n = Coach.reviewClaim(before, resp);
@@ -313,6 +359,7 @@ function claim(resp) {
   if (resp.type !== "pass") haptic(resp.type === "win" ? "win" : "firm");
   if (resp.type === "win") winSound(); else if (resp.type !== "pass") callSound();
   G.respond(state, 0, resp);
+  Practice.called(resp.type);
   // a real choice (you could have taken it, and didn't win with it) counts towards the summary
   if (!before.claim.options[0].none && resp.type !== "win") moves.push({ type: "claim", ok: !n, away: Coach.distance(state) });
   botsRespond();
@@ -379,48 +426,6 @@ function mahjongOnTurn(from = null) {
 }
 /* Your win: tiles from your hand burst out of the Mahjong button as confetti. Where the button is has to be
    measured before the win re-renders the bar, so this measures first and returns the burst to fire after. */
-/* The Coach celebrates your win as she comes back with its summary (css/style.css, .coach.cheer): from her resting pose at her resting size (never her
-   advice pose), her tile spins all the way round once while red blossoms (Li's hair flower's) drift down around her.
-   The same for Grandma and Li Qingzhao. In 3D the solid tile turns with her (js/tiles3d.js). */
-const CHEER_MS = 3200;
-let cheerTimer = 0;
-function coachCheer(any = false) {
-  const c = $("coach"), tile = c.querySelector(".coach-tile");
-  if (!tile || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  clearTimeout(cheerTimer);
-  const end = () => { c.classList.remove("cheer", "cheer-wait"); c.querySelectorAll(".cheer-bits").forEach((b) => b.remove()); };
-  end();
-  // she stays at rest from now on (renderCoach: no advice pose while either class is on), and starts once she's back
-  // on the table (she's off it until the hand's summary is up) and has faded in
-  c.classList.add("cheer-wait"); renderCoach();
-  let tries = 0;
-  const go = () => {
-    if (!any && state.phase !== "over") { end(); renderCoach(); return; }   // (the next hand's already on)
-    if (getComputedStyle(c).visibility === "hidden" && ++tries < 40) { cheerTimer = setTimeout(go, 100); return; }
-    if (tries && tries < 40) { tries = 40; cheerTimer = setTimeout(go, 300); return; }
-    void c.offsetWidth;   // (so it plays again from the start)
-    c.classList.replace("cheer-wait", "cheer");
-    // the blossoms fall in a layer of their own over her tile (not in it, so they don't spin with her)
-    const bits = document.createElement("span"), w = tile.offsetWidth;
-    bits.className = "cheer-bits"; bits.setAttribute("aria-hidden", "true");
-    bits.style.cssText = `left:${tile.offsetLeft}px;top:${tile.offsetTop}px;width:${w}px;height:${tile.offsetHeight}px;--w:${w}px`;
-    for (let i = 0; i < 14; i++) {
-      const b = document.createElement("i"), x = Math.random() * 3 - 1.5;
-      // (from above her, in tile widths from her middle, drifting down past her)
-      b.style.setProperty("--x0", x.toFixed(2));
-      b.style.setProperty("--y0", (-1.4 - Math.random() * .8).toFixed(2));
-      b.style.setProperty("--x", (x + Math.random() * .8 - .4).toFixed(2));
-      b.style.setProperty("--y", (1.2 + Math.random() * .8).toFixed(2));
-      b.style.setProperty("--r", `${Math.round(Math.random() * 520 - 260)}deg`);
-      b.style.animationDelay = `${Math.round(Math.random() * 1100)}ms`;
-      bits.append(b);
-    }
-    c.append(bits);
-    cheerTimer = setTimeout(() => { end(); renderCoach(); }, CHEER_MS);
-  };
-  go();
-}
-
 function celebrateFrom(extra = null, from = null) {
   const btn = from || document.querySelector("#bar .btn.red");
   const rect = btn ? btn.getBoundingClientRect() : null;
@@ -435,7 +440,7 @@ function runExample(k) {
 }
 
 function addNote(n, before) {
-  if (!n) return;
+  if (!n || Practice.on()) return;   // (practice: her own lines instead)
   n.snapshot = before;
   n.read = false;
   notes.push(n);
@@ -488,264 +493,11 @@ function takeBack(id) {
 
 // Default: the latest move stacked and centered. If that would push your "You" label below the bottom of the
 // window, use the compact one-row version instead (72px shorter). Checked after every render and on resize.
-const PHONE = window.matchMedia("(max-width: 600px)");
+// (the phone layout: always the sideways layout, whichever way the phone is held)
+const fixed = (matches) => ({ matches, addEventListener() {} });
 // phones held sideways: everything on one screen (see the matching block at the end of style.css)
-const LANDSCAPE = window.matchMedia("(orientation: landscape) and (max-height: 500px) and (min-width: 601px)");
+const LANDSCAPE = NEW_PHONE ? fixed(true) : window.matchMedia("(orientation: landscape) and (max-height: 500px) and (min-width: 601px)");
 LANDSCAPE.addEventListener("change", () => render());
-let sheetMinH = 0;
-// a new screen size, or a new hand, starts the steady height over
-// (sheetFloor: the height the start screen measured the sheet would need, kept until that game is under way)
-let sheetFloor = 0;
-function resetSheetHeight() { sheetMinH = sheetFloor; $("sheet").style.minHeight = sheetFloor ? `${sheetFloor}px` : ""; }
-window.addEventListener("resize", () => { sheetMinH = 0; $("sheet").style.minHeight = ""; if (PHONE.matches) placeSheet(); });
-function placeSheet() {
-  const sheet = $("sheet"), bar = $("bar"), me = $("me"), plate = $("mePlate"), felt = document.querySelector(".felt"), center = document.querySelector(".center");
-  if (PHONE.matches) {
-    if (bar.parentElement !== sheet) { sheet.prepend(bar); sheet.append(me); }
-    if (plate.parentElement !== sheet) sheet.prepend(plate);  // "You" label sits at the top of the sheet
-    // Steady height: the sheet never shrinks back between turns. If a turn needs more room (a longer
-    // prompt, extra called sets) it grows once and stays at that height, so the floating buttons don't bob.
-    // (the end-of-hand screen doesn't count: it can be taller for a moment without keeping the next hand's sheet tall)
-    if (state.phase !== "over" && sheet.offsetHeight > sheetMinH) { sheetMinH = sheet.offsetHeight; sheet.style.minHeight = `${sheetMinH}px`; }
-    // the sheet's full height (even while tucked away): the coach's sheet is at least this tall, so it covers it
-    document.documentElement.style.setProperty("--sheet-full", `${sheet.offsetHeight}px`);
-    // While the sheet is open the page doesn't scroll, so the table (every player's tiles) always stays in view;
-    // to see what's behind the sheet, collapse it. Collapsed, the page scrolls if the table is still too tall.
-    const open = !sheet.classList.contains("collapsed");
-    document.documentElement.classList.toggle("lock-scroll", open);
-    if (open && scrollY) scrollTo(0, 0);
-    if (!open) {
-      // collapsed: show down to just below your row of tiles (which now sits right under the compass)
-      const peek = Math.round(me.offsetTop + me.offsetHeight + 16);
-      sheet.style.setProperty("--sheet-peek", `${peek}px`);
-      document.documentElement.style.setProperty("--sheet-h", `${peek}px`);
-      if (!tableByHand) growTable(peek);
-    } else {
-      if (!tableByHand) shrinkTable();
-      sheet.style.removeProperty("--sheet-peek");
-      document.documentElement.style.setProperty("--sheet-h", `${sheet.offsetHeight}px`);
-    }
-  } else if (bar.parentElement === sheet) {
-    shrinkTable();
-    document.documentElement.classList.remove("lock-scroll");
-    felt.append(bar);
-    center.append(me);
-    me.append(plate);
-  }
-}
-PHONE.addEventListener("change", () => render());
-
-/* Phones, sheet dragged down: the discards take the biggest tile size (up to 1.4× your hand's, 36px at most) at
-   which every one of them still fits between the top of the pile and the floating buttons above the sheet.
-   Worked out from the pile's width and count, not measured, so it's right before the tiles have grown. */
-function growPool(peek) {
-  const pool = $("discards"), handTile = $("hand").querySelector(".tile"), fab = document.querySelector(".fab");
-  if (!pool || !handTile) return;
-  const cs = getComputedStyle(pool), root = getComputedStyle(document.documentElement);
-  const colGap = parseFloat(cs.columnGap) || 0, rowGap = parseFloat(cs.rowGap) || 0;
-  const tileR = parseFloat(root.getPropertyValue("--tile-r")) || 1.5, depth = parseFloat(root.getPropertyValue("--depth")) || .35;
-  const base = handTile.getBoundingClientRect().width, width = pool.clientWidth, n = pool.children.length;
-  const top = pool.getBoundingClientRect().top + scrollY;
-  const limit = innerHeight - peek - 17 - (fab ? fab.offsetHeight : 40) - 12;  // 12px clear of the buttons
-  let best = base;
-  for (let w = Math.min(base * 1.4, 36); w > base; w -= 1) {
-    const cols = Math.max(1, Math.floor((width + colGap) / (w + colGap)));
-    const rows = Math.ceil(n / cols);
-    if (top + rows * (w * (tileR + depth) + 1) + (rows - 1) * rowGap <= limit) { best = w; break; }
-  }
-  pool.style.setProperty("--dw", `${Math.floor(best)}px`);
-}
-
-/* Phones, sheet dragged down: the whole table grows into the room it gave up. All three opponents' tiles grow to
-   one size, the biggest (up to 1.6x) at which the side columns still end above the floating buttons and the player
-   opposite's hidden tiles fit in one row across the whole table (their row reaches over the tops of the side columns,
-   which start just below it), with their flowers and called sets on a row below; the discards fit in what's left (growPool). The sizes are
-   worked out with the end layout in place, then set from where they were, so they grow in step with the sheet. */
-let tableByHand = false;  // true while a drag (or its settle) sets the table's sizes itself, frame by frame
-function growTable(peek, apply = true) {
-  const table = $("table"), pool = $("discards"), center = document.querySelector(".center"), fab = document.querySelector(".fab");
-  const leftSeat = document.querySelector(".seat-left");
-  if (!table || !pool || !center || !leftSeat) return;
-  const rootCs = getComputedStyle(document.documentElement);
-  const base = parseFloat(rootCs.getPropertyValue("--opp")) || 18;
-  const gap = parseFloat(rootCs.getPropertyValue("--tgap")) || 2;
-  const limit = innerHeight - peek - 17 - (fab ? fab.offsetHeight : 40) - 12;  // 12px clear of the buttons
-  const VARS = ["--side-w", "--top-w", "--pull", "--drop"];
-  const was = VARS.map((v) => table.style.getPropertyValue(v)).concat(pool.style.getPropertyValue("--dw"));
-  const wasRoomy = table.classList.contains("roomy"), wasMeasuring = table.classList.contains("measuring");
-  table.classList.add("measuring", "roomy");  // no transitions while trying sizes
-  const n = table.querySelectorAll(".seat-top .backs .tile").length || 13;
-  const tableGap = parseFloat(getComputedStyle(table).columnGap) || 8;
-  // One size for all three opponents: the biggest (up to 1.6x) at which the player opposite's hidden tiles fit in one row
-  // across the whole table (over the tops of the side columns, which start just below it) and the side columns still end
-  // above the buttons.
-  const tryW = (w) => {
-    table.style.setProperty("--side-w", `${w}px`);
-    table.style.setProperty("--top-w", `${w}px`);
-    const pull = leftSeat.getBoundingClientRect().width + tableGap;
-    table.style.setProperty("--pull", `${pull}px`);
-    const backs = table.querySelector(".seat-top .backs");
-    const drop = backs ? backs.getBoundingClientRect().bottom - table.getBoundingClientRect().top + 10 : 0;
-    table.style.setProperty("--drop", `${drop}px`);
-    if (n * w + (n - 1) * gap > center.clientWidth + 2 * pull) return false;
-    const tiles = [...table.querySelectorAll(".seat-left .tile, .seat-right .tile")];
-    return !tiles.length || Math.max(...tiles.map((t) => t.getBoundingClientRect().bottom)) + scrollY <= limit;
-  };
-  let w = Math.floor(base * 1.6);
-  while (w > base && !tryW(w)) w--;
-  if (w <= base) tryW(base);
-  growPool(peek);
-  const end = VARS.map((v) => table.style.getPropertyValue(v)).concat(pool.style.getPropertyValue("--dw"));
-  // back to where they were (nothing set = the normal layout), then on to the new sizes, animated with the sheet
-  const put = (vals) => {
-    VARS.forEach((v, i) => (vals[i] ? table.style.setProperty(v, vals[i]) : table.style.removeProperty(v)));
-    vals[4] ? pool.style.setProperty("--dw", vals[4]) : pool.style.removeProperty("--dw");
-  };
-  put(was);
-  if (!apply) {  // just finding out: leave everything as it was
-    if (!wasRoomy) table.classList.remove("roomy");
-    if (!wasMeasuring) table.classList.remove("measuring");
-    return end.map((v) => parseFloat(v) || 0);
-  }
-  void table.offsetWidth;
-  table.classList.remove("measuring");
-  put(end);
-}
-
-/* While you drag the sheet, the table's sizes follow it: at 0 (open) everything is its normal size, at 1 (tucked
-   away) the sizes growTable works out, and in between in proportion. Set directly each frame (no transitions). */
-function tableRange(peek) {
-  const rootCs = getComputedStyle(document.documentElement);
-  const opp = parseFloat(rootCs.getPropertyValue("--opp")) || 18;
-  const handTile = $("hand").querySelector(".tile");
-  const dw = handTile ? handTile.getBoundingClientRect().width : opp;
-  const end = growTable(peek, false) || [opp, opp, 0, 0, dw];
-  if (!end[4]) end[4] = dw;
-  return { from: [opp, opp, 0, 0, dw], to: end };
-}
-function tableAt(range, p) {
-  const table = $("table"), pool = $("discards");
-  if (!table || !pool || !range) return;
-  p = Math.max(0, Math.min(1, p));
-  table.classList.add("measuring");
-  table.classList.toggle("roomy", p > 0.001);
-  const v = range.from.map((a, i) => a + (range.to[i] - a) * p);
-  ["--side-w", "--top-w", "--pull", "--drop"].forEach((name, i) => table.style.setProperty(name, `${v[i].toFixed(2)}px`));
-  pool.style.setProperty("--dw", `${v[4].toFixed(2)}px`);
-}
-function shrinkTable() {
-  const table = $("table");
-  table?.classList.remove("roomy");
-  ["--side-w", "--top-w", "--pull", "--drop"].forEach((v) => table?.style.removeProperty(v));
-  $("discards")?.style.removeProperty("--dw");
-}
-
-/* Bottom sheet grabber: tap to collapse/expand, or drag it down/up. */
-function setSheet(collapsed) {
-  const sheet = $("sheet");
-  sheet.classList.toggle("collapsed", collapsed);
-  $("sheetGrab").setAttribute("aria-expanded", String(!collapsed));
-  $("sheetGrab").setAttribute("aria-label", collapsed ? "Show your hand" : "Collapse your hand");
-  placeSheet();
-}
-/* The sheet follows your finger. Drag it by its grabber, by the compass at its top, or anywhere once it's tucked
-   away. Past either end it stretches a little and resists. Let go and it springs open or closed, chosen by where
-   it is and how fast it was moving (a flick is enough), carrying that speed into the spring. A tap toggles it.
-   The floating buttons (New game, Settings, the Coach) ride along with its top edge. */
-{
-  const sheet = $("sheet"), grab = $("sheetGrab");
-  const riders = () => [...document.querySelectorAll(".fab, .coach, .bubble")];
-  let lastPeek = 0;   // the tucked-away height, measured last time it was tucked away
-  let g = null;       // the drag in progress
-  let settle = null;  // the spring after a release
-  const collapsed = () => sheet.classList.contains("collapsed");
-  // how far the sheet travels down to tuck away (estimated from the open layout until it has been measured)
-  const travel = () => {
-    const peek = collapsed() ? parseFloat(sheet.style.getPropertyValue("--sheet-peek")) || lastPeek
-      : lastPeek || 36 + $("mePlate").offsetHeight + 24 + $("hand").offsetHeight + 16;
-    return Math.max(0, sheet.offsetHeight - peek);
-  };
-  const rubber = (x, max) => (x < 0 ? x * 0.3 : x > max ? max + (x - max) * 0.3 : x);
-  // draw the sheet at `pos` (0 = open, travel = tucked away); the riders sit `pos - rest` from where CSS puts them
-  const draw = (pos, rest) => {
-    sheet.style.transition = "none";
-    sheet.style.transform = `translateY(${pos}px)`;
-    riders().forEach((r) => { r.style.transition = "none"; if (r.classList.contains("fab")) r.style.translate = `0 ${pos - rest}px`; else r.style.setProperty("--ride", `${pos - rest}px`); });   // (moved up and down only: CSS keeps the coach's nudge to the left)
-  };
-  const release = () => {
-    sheet.style.transform = ""; sheet.style.transition = "";
-    riders().forEach((r) => { r.style.removeProperty("--ride"); r.style.translate = ""; r.style.transition = ""; });
-  };
-  // the table's sizes, open to tucked away, for this drag (worked out once, when it starts)
-  let range = null, rangeMax = 1;
-  const startSizing = () => {
-    if (range) return;
-    rangeMax = travel() || 1;
-    range = tableRange(sheet.offsetHeight - rangeMax);
-    tableByHand = true;
-  };
-  const sizeTo = (pos) => tableAt(range, pos / rangeMax);
-  function settleTo(toCollapsed, from, velocity) {
-    startSizing();
-    if (toCollapsed !== collapsed()) setSheet(toCollapsed);
-    if (toCollapsed) lastPeek = parseFloat(sheet.style.getPropertyValue("--sheet-peek")) || lastPeek;
-    const target = toCollapsed ? travel() : 0;
-    draw(from, target); sizeTo(from);
-    settle = spring({ from, to: target, velocity, stiffness: 420, damping: 36,
-      onUpdate: (v) => { draw(v, target); sizeTo(v); },
-      onDone: () => {
-        settle = null; release();
-        // hand the sizes back: placeSheet sets the exact end sizes (the same as where the drag left them)
-        range = null; tableByHand = false;
-        $("table").classList.remove("measuring");
-        placeSheet();
-      } });
-  }
-  const begin = (e) => {
-    if (!PHONE.matches || e.button > 0 || sheet.classList.contains("away")) return;
-    const from = settle ? settle.value : collapsed() ? travel() : 0;
-    settle?.stop(); settle = null;
-    g = { id: e.pointerId, y0: e.clientY, from, rest: from, max: travel(), moved: false, pos: from, samples: [[e.timeStamp, e.clientY]] };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-  const move = (e) => {
-    if (!g || e.pointerId !== g.id) return;
-    const dy = e.clientY - g.y0;
-    if (!g.moved && Math.abs(dy) < 6) return;
-    g.moved = true;
-    g.pos = rubber(g.from + dy, g.max);
-    g.samples.push([e.timeStamp, e.clientY]);
-    if (g.samples.length > 6) g.samples.shift();
-    draw(g.pos, g.rest);
-    startSizing(); sizeTo(g.pos);
-  };
-  const end = (e) => {
-    if (!g || e.pointerId !== g.id) return;
-    const d = g; g = null;
-    if (!d.moved) return settleTo(!collapsed(), d.from, 0);  // a tap
-    // the finger's speed over its last tenth of a second, in px per second (held still before letting go = 0)
-    d.samples.push([e.timeStamp, e.clientY]);
-    const recent = d.samples.filter(([t]) => e.timeStamp - t <= 100);
-    const [t0, y0] = recent[0], [t1, y1] = recent[recent.length - 1];
-    const v = t1 > t0 ? ((y1 - y0) / (t1 - t0)) * 1000 : 0;
-    const projected = d.pos + v * 0.2;  // where a flick would carry it
-    settleTo(projected > d.max / 2, d.pos, v);
-  };
-  [grab, sheet].forEach((el) => {
-    el.addEventListener("pointerdown", (e) => {
-      if (el === sheet && e.target.closest("#sheetGrab")) return;  // the grabber handles its own
-      // the sheet itself only drags while tucked away, or by the compass at its top
-      if (el === sheet && !collapsed() && !e.target.closest("#mePlate")) return;
-      begin(e);
-    });
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", end);
-    el.addEventListener("pointercancel", end);
-  });
-  // keyboard (Enter or Space on the grabber) still toggles it
-  grab.addEventListener("click", (e) => { if (e.detail === 0) settleTo(!collapsed(), collapsed() ? travel() : 0, 0); });
-}
-
 // a tile's 3D edge as a share of its width, read from --depth in style.css
 const DEPTH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--depth")) || 0.35;
 function fitLayout() {
@@ -773,7 +525,7 @@ function keepSayClear(bar) {
 function markPlateOverTiles() {
   const plate = $("mePlate");
   if (!plate) return;
-  if (PHONE.matches || LANDSCAPE.matches) { plate.classList.remove("on-tiles"); return; }
+  if (LANDSCAPE.matches) { plate.classList.remove("on-tiles"); return; }
   plate.classList.remove("on-tiles");
   const p = plate.getBoundingClientRect();
   const over = [...document.querySelectorAll("#hand .tile, #meExposed .tile")].some((t) => {
@@ -786,7 +538,6 @@ function markPlateOverTiles() {
 function fitLayoutInner(bar, hand, center) {
   bar.classList.remove("compact");  // measure with the centred, stacked layout
   center?.style.removeProperty("--lg-max");
-  if (PHONE.matches) return;  // phones: always stacked, in the sheet
   // sideways: your hand is pinned to the bottom and the box has a set height; stacked and centred if it fits, else one row
   if (LANDSCAPE.matches) { if (bar.scrollHeight > bar.clientHeight + 1) bar.classList.add("compact"); return; }
   // The floating buttons along the bottom (New game, Settings, You, Coach) may cover at most 20% of your tiles
@@ -814,8 +565,10 @@ window.addEventListener("resize", () => fitLayout());
 window.addEventListener("scroll", () => markPlateOverTiles(), { passive: true });
 
 function render() {
+  Practice.sync(state);
   if (state.phase === "over" && state.result && state.result !== heldResult) {
     heldResult = state.result;
+    if (!AUTO) Practice.won();
     // the coach sums up the hand, once the win (and its confetti) or the result has had its moment
     const r = state.result;
     if (!AUTO) setTimeout(() => {
@@ -844,9 +597,7 @@ function render() {
   renderCoach();
   renderPane();
   renderModal();
-  placeSheet();
   fitLayout();
-  if (in3d()) return in3d().drawn(freshDiscards);
   // an opponent's discard that has just come into the white box (for you to call or let go) is thrown there from
   // their hand; it leaves the box for the pile later, from wherever it then is
   const ldBox = state.lastDiscard;
@@ -855,6 +606,7 @@ function render() {
   }
   flyDiscards(boxRects);
   slidePile(pileBefore);
+  document.dispatchEvent(new Event("mc:render"));   // (the phone layout, js/phone-layout.js, fits itself to it)
 }
 
 /* Where each pile entry sits on screen, keyed by what it is: the wall, a kind (Autosort on: one entry per kind) or
@@ -908,6 +660,8 @@ const rand = (a, b) => a + Math.random() * (b - a);
    spreading and fading as it climbs. It touches down just short of its place (the clack, and a tap in the app, come
    then), skids the rest of the way and settles, slightly crooked. Speed, height and spin vary a little every time. */
 function flyDiscards(boxRects) {
+  // (who threw each: the 3D tiles, js/tiles3d.js, fly it from their side)
+  for (const { id, from } of freshDiscards) document.querySelector(`#discards [data-tile-id~="${id}"] .tile, #discards .tile[data-tile-id="${id}"]`)?.setAttribute("data-from", from);
   if (!freshDiscards.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   for (const { id, from } of freshDiscards) {
     const target = document.querySelector(`#discards [data-tile-id~="${id}"] .tile, #discards .tile[data-tile-id="${id}"]`);
@@ -956,19 +710,12 @@ function flyDiscards(boxRects) {
       if (already > 1) badge.innerHTML = `<span class="dx">×</span>${already}`; else badge.style.visibility = "hidden";
     }
 
-    // Phones: a place in the pile that's under the bottom sheet. The tile flies over the sheet only while it's leaving
-    // it (from the white box); once clear of the sheet's top edge it goes behind the sheet, so it lands under the
-    // sheet's edge rather than on top of it and then vanishing.
-    const sheetTop = PHONE.matches ? $("sheet").getBoundingClientRect().top : Infinity;
-    const hidden = to.bottom + to.width * DEPTH > sheetTop;
-    let behindAt = hidden && sy + src.height / 2 < sheetTop ? 0 : null;   // (an opponent's discard starts clear of it)
     // the flight, sampled into keyframes: forward motion eases off a little; the arc is a parabola
     const N = 22, frames = [], shade = [], total = fly + slide;
     for (let i = 0; i <= N; i++) {
       const u = i / N, f = 1 - Math.pow(1 - u, 1.6), h = 4 * u * (1 - u);
       const x = sx + (lx - sx) * f, y = sy + (ly - sy) * f;
       const s = sc + (1 - sc) * f;
-      if (hidden && behindAt === null && y - lift * h + (to.height / 2 + to.width * DEPTH) * s * (1 + 0.08 * h) < sheetTop) behindAt = u * fly;
       frames.push({ offset: (u * fly) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty - lift * h).toFixed(2)}px) rotate(${(endRot * f + spin * Math.sin(Math.PI * u) * (1 - 0.25 * u)).toFixed(2)}deg) scale(${(s * (1 + 0.08 * h)).toFixed(3)})` });
       shade.push({ offset: (u * fly) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty + lift * h * 0.12).toFixed(2)}px) scale(${(s * (1 + 0.5 * h)).toFixed(3)})`, opacity: (0.9 - 0.65 * h).toFixed(3) });
     }
@@ -981,7 +728,6 @@ function flyDiscards(boxRects) {
       frames.push({ offset: (fly + u * slide) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty).toFixed(2)}px) rotate(${(endRot + wob).toFixed(2)}deg) scale(1)` });
       shade.push({ offset: (fly + u * slide) / total, transform: `translate(${(x - tx).toFixed(2)}px, ${(y - ty).toFixed(2)}px) scale(1)`, opacity: (0.9 * (1 - u)).toFixed(3) });  // the tile's own shadow takes over
     }
-    if (hidden) setTimeout(() => { ghost.style.zIndex = 19; shadow.style.zIndex = 19; }, behindAt ?? fly / 2);   // (the sheet is 20)
     ghost.style.transformOrigin = "50% 50%";
     const opts = { duration: total, easing: "linear", fill: "both" };
     ghost.animate(frames, opts).finished.then(() => {
@@ -1020,8 +766,8 @@ function toggleSettings(open = $("settings").hidden) {
   document.body.classList.toggle("settings-open", open);
   if (open) { clearTimeout(bubbleTimer); hideBubble(); }   // (a coach bubble would sit over the menu)
   // the menu opens upward from the button: it never runs off the top of the screen (it scrolls instead)
-  // (phones show it as a bottom sheet instead, sized in the CSS)
-  if (open) $("settings").style.maxHeight = matchMedia("(max-width: 600px)").matches || LANDSCAPE.matches ? "" : `${Math.max(200, $("settingsBtn").getBoundingClientRect().top - 8 - 12)}px`;
+  // (phones show it as a sheet from the bottom instead, sized in the CSS)
+  if (open) $("settings").style.maxHeight = LANDSCAPE.matches ? "" : `${Math.max(200, $("settingsBtn").getBoundingClientRect().top - 8 - 12)}px`;
   $("settingsBtn").setAttribute("aria-expanded", String(open));
 }
 
@@ -1088,8 +834,18 @@ function compassHtml() {
   // the label names whoever's turn it is (you when nobody's: between hands)
   const who = diceSeats === "after" ? state.dealer : turnHolder() ?? 0;
   const pts = prefs.showScores ? `<span class="pts">${state.players[who].score}</span>` : "";
-  // (the dice start screen: no name under the circles until the roll, as they already say who's who)
-  return `<div class="compass"><div class="compass-ring">${circles}</div><span class="pname${windsIn ? " name-in" : ""}${diceSeats === "before" ? " held" : ""}">${who === 0 ? "You" : state.players[who].name}${pts}</span></div>`;
+  // (the phone layout with the compass in the corner, where the label is the page's title: whose turn it is, "Your turn",
+  // "Player 1's turn"; between hands, just the name)
+  // (with the dice: "Roll the dice" before the roll, "Get started" once they've landed, then whose turn it is)
+  const name = who === 0 ? "You" : state.players[who].name, corner = document.documentElement.classList.contains("pm-corner");
+  // (and "Roll the dice" already while the tiles are dealt, before the dice come in; never on the way into practice,
+  // which skips them)
+  const b = document.body.classList, preDice = !diceSeats && !noDice && prefs.rollDealer && b.contains("dealing") && !b.contains("dice-rolled");
+  const label = !corner ? name : (diceSeats === "before" || preDice) && !practiceNext && !Practice.on() ? "Rolling the dice…" : diceSeats === "after" ? "Get started"
+    : turnHolder() == null ? name : who === 0 ? "Your turn" : `${name}'s turn`;
+  // (the dice start screen: no name under the circles until the roll, as they already say who's who; the corner
+  // layout's title always shows)
+  return `<div class="compass"><div class="compass-ring">${circles}</div><span class="pname${windsIn ? " name-in" : ""}${diceSeats === "before" && !corner ? " held" : ""}">${label}${corner && diceSeats ? "" : pts}</span></div>`;
 }
 
 function meldsHtml(pl, size) {
@@ -1225,7 +981,7 @@ function winSay(p, selfDraw, from, k) {
 
 function renderMe() {
   const pl = state.players[0];
-  $("mePlate").innerHTML = PHONE.matches || LANDSCAPE.matches ? compassHtml() : plateHtml(0);
+  $("mePlate").innerHTML = LANDSCAPE.matches ? compassHtml() : plateHtml(0);
   $("meExposed").innerHTML = meldsHtml(pl, "md");
   const live = myTurn();
   const hand = pl.hand.slice();
@@ -1335,7 +1091,7 @@ function renderBar() {
     // the set you're forming: the discard plus every tile you've lifted, in order (tap one of yours to drop it)
     const set = [{ k, id: null }, ...callPick.map((id) => ({ k: kindOf(id), id }))].sort((a, b) => a.k - b.k || (a.id === null ? -1 : 1));
     play = set.map((t) => t.id === null
-      ? tileHtml(t.k, { size: "lg", cls: arrive(`d${ld.id}`) }).replace('<span class="tile', `<span data-fly-id="${ld.id}" class="tile`)
+      ? tileHtml(t.k, { size: "lg", cls: arrive(`d${ld.id}`) }).replace('<span class="tile', `<span data-fly-id="${ld.id}" data-from="${ld.from}" class="tile`)
       : `<button type="button" class="inplay-pick" data-unpick="${t.id}" aria-label="Put back ${tileName(t.k)}">${tileHtml(t.k, { size: "lg", title: false, cls: `mine ${arrive(`m${ld.id}-${t.id}`)}` })}</button>`).join("");
     // one button: Continue, which becomes Call once you've lifted tiles from your hand
     // after any call that doesn't work, Call becomes Undo: it puts the lifted tiles back in your hand
@@ -1379,7 +1135,7 @@ function renderBar() {
     const k = kindOf(ld.id);
     const who = ld.from === 0 ? "You" : state.players[ld.from].name;
     say = `<b>${who}</b> ${ld.from === 0 ? "are" : "is"} adding <b>${tileName(k)}</b> to a kong.`;
-    play = tileHtml(k, { size: "lg", cls: arrive(`d${ld.id}`) });
+    play = tileHtml(k, { size: "lg", cls: arrive(`d${ld.id}`) }).replace('<span class="tile', `<span data-from="${ld.from}" class="tile`);
   }
   // a finished discard needs no words: it flies into the discard pile (see flyDiscards)
   const why = nudge && nudge.key === nudgeKey();
@@ -1415,6 +1171,8 @@ function renderCoach() {
   const u = unread();
   // opened while she had advice, she stays large until the sheet closes, then shrinks back
   c.classList.toggle("has-note", !c.matches(".cheer, .cheer-wait") && (u > 0 || dev.advice || (pane.open && pane.held)));
+  // (with the speech bubbles hidden, a red dot on her tile says she has a tip you haven't read: css/style.css)
+  c.classList.toggle("has-unread", u > 0);
   $("coach").setAttribute("aria-label", u ? `Coach: ${u} new note${u > 1 ? "s" : ""}` : "Open coach");
 }
 
@@ -1423,12 +1181,25 @@ function showBubble(n, ms = 6000) {
   b.textContent = n.bubble;
   b.dataset.id = n.id;
   delete b.dataset.key;
+  // her own lines (not a note): she stays her resting size, so the bubble sits down on her, not on her grown size
+  b.classList.toggle("rest", ["guide", "offer", "help", "dice", "practice"].includes(n.id));
   b.hidden = false;
   b.style.animation = "none"; void b.offsetWidth; b.style.animation = "";
   clearTimeout(bubbleTimer);
-  bubbleTimer = setTimeout(() => { hideBubble(); guideStep(); learnStep(); }, ms);   // (a guide line waiting on this tip comes next)
+  bubbleTimer = setTimeout(() => { hideBubble(); guideStep(); }, ms);   // (a guide line waiting on this tip comes next)
 }
 function hideBubble() { $("bubble").hidden = true; }
+// (practice mode's lines, js/practice.js: each stays up until the next one)
+// (each of her practice lines comes out after a short pause, so the table settles first)
+let practiceSoon = null;
+Practice.init({
+  show(text) {
+    clearTimeout(practiceSoon); clearTimeout(bubbleTimer);
+    practiceSoon = setTimeout(() => { practiceSoon = null; showBubble({ id: "practice", bubble: text }, 1e9); clearTimeout(bubbleTimer); }, 1000);
+  },
+  hide() { clearTimeout(practiceSoon); practiceSoon = null; clearTimeout(bubbleTimer); hideBubble(); },
+  shown: () => !!practiceSoon || $("bubble").dataset.id === "practice",
+});
 
 function openNote(id) {
   const n = notes.find((x) => x.id === id);
@@ -1440,13 +1211,14 @@ function openNote(id) {
   $("paneBody").scrollTop = 0;  // always open at the top
 }
 function openList() {
-  if (learnOn() && learn) learn.said.add("tap");   // (she needn't say to tap her once you have)
   pane = { ...pane, open: true, view: "list", id: null };
   hideBubble();
   render();
   $("paneBody").scrollTop = 0;  // always open at the top
 }
-function closePane() { pane.open = false; pane.held = false; render(); learnStep(); }
+function closePane() {
+  pane.open = false; pane.held = false; render();
+}
 
 /* A call's set in the green box: one row, your own tiles a little see-through, the name of the tile taken under it. */
 function setTilesHtml(set, k) {
@@ -1470,17 +1242,13 @@ function renderPane() {
     if (over && (!state.result || (state.result.type !== "draw" && state.result.winner === 0))) return "";
     const groups = Coach.awayShape(state, skip);
     let gap = 0;
-    // (learn) a line under each group: green a finished set, gold the pair, dotted still short of tiles
-    const kind = (g) => (!g.done ? "part" : g.tiles.length === 2 ? "pair" : "set");
-    const lined = learnOn();
-    const shape = groups ? `<div class="foot-shape${lined ? " lined" : ""}" aria-hidden="true">${groups.map((g) => `<span class="fs-tiles${lined ? ` ${kind(g)}` : ""}">${
+    const shape = groups ? `<div class="foot-shape" aria-hidden="true">${groups.map((g) => `<span class="fs-tiles">${
       g.tiles.map((k) => (k === null ? `<span class="tile fs empty"><span>${++gap}</span></span>` : tileHtml(k, { size: "fs", title: false }))).join("")}</span>`).join("")}</div>` : "";
     let line = over ? Coach.awayNote(state).replace(/^You're /, "You ended ") : Coach.awayNote(state);
     // at the end of a hand, if you were closer at some point, say how close (Coach Copy v12)
     const best = over && moves.length ? Math.min(...moves.map((m) => m.away)) : null;
     if (best !== null && best >= 0 && best < Coach.distance(state)) line += ` The closest you got during this game was ${best + 1} tile${best === 0 ? "" : "s"} away.`;
-    const key = lined && groups ? `<p class="fs-key"><span class="set">A set</span><span class="pair">Your pair</span><span class="part">Needs tiles</span></p>` : "";
-    return `<div class="pane-foot"><p>${line}</p>${shape}${key}</div>`;
+    return `<div class="pane-foot"><p>${line}</p>${shape}</div>`;
   };
   if (pane.view === "note") {
     const n = notes.find((x) => x.id === pane.id);
@@ -1491,7 +1259,7 @@ function renderPane() {
     </div>` : "";
     const setCard = n.set ? `<div class="compare single"><div class="compare-card best"><span class="lbl">${n.set.label}</span>${setTilesHtml(n.set.tiles, n.set.k)}</div></div>` : "";
     const canUndo = n.snapshot && n.handNo === state.handNo;
-    body.innerHTML = `<h3>${n.title}</h3>${cmp}${setCard}${n.html}${foot()}${paneLearnHtml()}
+    body.innerHTML = `<h3>${n.title}</h3>${cmp}${setCard}${n.html}${foot()}
       <div class="pane-actions">
         ${canUndo ? `<button type="button" class="btn light" data-undo="${n.id}">${UNDO_ICON}Take it back</button>` : ""}
         <button type="button" class="btn" data-close>Got it</button>
@@ -1500,7 +1268,7 @@ function renderPane() {
   }
   // One level only: the panel shows either the tip the coach just raised (the note view above) or, when you
   // ask, "Here's what I'd do". Notes aren't kept in a list.
-  const yourMove = myTurn() || G.claimPendingFor(state, 0);
+  const yourMove = !diceBar && (myTurn() || G.claimPendingFor(state, 0));   // (the dice: your tiles are still face down)
   const h = pane.hint || (yourMove ? Coach.hint(state) : null);
   // one tile, or every equally good tile side by side, each with its name under it
   const ks = h?.pick ? (h.pick.ks || (h.pick.k !== undefined ? [h.pick.k] : [])) : [];
@@ -1510,28 +1278,49 @@ function renderPane() {
     : ks.length ? `<div class="pick-tiles">${ks.map((k) => `<span class="pick-tile">${tileHtml(k, { size: "md" })}<span class="sub">${tileName(k)}</span></span>`).join("")}</div>` : "";
   const pickCard = h?.pick ? `<div class="compare single"><div class="compare-card best"><span class="lbl">${h.pick.label}</span>${pickTiles}</div></div>` : "";
   const action = h?.win ? `<button type="button" class="btn red" data-pane-mahjong>Mahjong</button>` : `<button type="button" class="btn" data-close>Got it</button>`;
-  const suggestion = h ? `<h3>${h.title}</h3>${pickCard}${h.html}${foot(h.pick?.k ?? null)}${paneLearnHtml()}<div class="pane-actions">${action}</div>` : "";
+  const suggestion = h ? `<h3>${h.title}</h3>${pickCard}${h.html}${foot(h.pick?.k ?? null)}<div class="pane-actions">${action}</div>` : "";
   // not your move: one quiet line so the panel isn't empty
-  body.innerHTML = h ? suggestion : `<p class="empty">It's not your turn yet. I'll speak up if I spot something.</p>${foot()}` + paneLearnHtml();
+  body.innerHTML = h ? suggestion : `<p class="empty">${diceBar ? "The dice are rolling. Once the game starts, I'm here for every move." : "It's not your turn yet. I'll speak up if I spot something."}</p>${diceBar ? "" : foot()}`;
 }
 
 /* The walkthrough (js/learn.js). Finishing it turns Extra help on. `midGame`: from her sheet, back to the game after. */
-async function runTour(midGame = false) {
-  const m = await import("./learn.js?v=2");
+// (loaded ahead, when it may be wanted, so a tap opens it at once: Safari's Back only counts history steps a tap made)
+let tourModule = null;
+const loadTour = () => (tourModule ||= import("./learn.js"));
+// (a page of its own on every screen size, Figma 2679:98193)
+async function runTour(midGame = false, beforeDeal = false) {
+  offerOpen = false;
+  if (!prefs.learnTaken) { prefs.learnTaken = true; savePrefs(); }   // (opened once: her first-visit offer stops)
+  const go = diceGo;   // (the dice wait while it's open)
+  diceHold?.();
+  const m = await loadTour();
   const how = await m.walkthrough({ midGame });
-  if (how === "done" && !prefs.extraHelp) { prefs.extraHelp = true; savePrefs(); }
+  if (how !== "done" && diceSkip) go?.();
+  // finished: back at the table with no dice to roll: your hand face up, and your turn to throw a tile away
+  if (how === "done" && diceSkip) {
+    // (said once the hand is face up)
+    helpLinePending = "In every round, you need to discard a tile you don't want. If you need help picking a tile, tap me.";
+    Practice.start(state);
+    diceSkip(); return how;
+  }
+  // (?start=learn: the walkthrough before the first deal; the deal that follows is the practice hand, no dice)
+  if (how === "done" && beforeDeal) { practiceNext = true; return how; }
+  // (from Settings, mid-game: finishing still goes to the practice hand, in a new game whose dice it skips)
+  if (how === "done") { practiceNext = true; newGame(); return how; }
+  if (how !== "back") { helpLinePending = true; sayHelpLine(); }
   if (midGame) render();
+  return how;
 }
 
-/* The bottom of her sheet: the walkthrough, and the Extra help switch. */
-function paneLearnHtml() {
-  if (!PREVIEW) return "";   // (the tour and Extra help are still prototypes: preview only)
-  return `<div class="pane-learn">
-    <button type="button" class="pane-tour" data-tour>New to mahjong? <b>Take the tour</b></button>
-    <button type="button" class="set-row set-toggle" data-extra-help role="switch" aria-checked="${learnOn()}">
-      <span class="set-text"><b>Extra help</b><small>Short lessons and my pick for each move</small></span><span class="switch" aria-hidden="true"></span>
-    </button>
-  </div>`;
+/* (first visit) Her offer, in her bubble at the table's first step: tapping it opens the walkthrough over the table. */
+let offerOpen = false;   // her offer is standing (shown, and the walkthrough not taken yet)
+function offerTourNow() {
+  if (!offerTour) return;
+  offerTour = false;
+  offerOpen = true;
+  loadTour();
+  // (it stays up while the dice wait: rolling them, or taking the walkthrough, puts it away)
+  setTimeout(() => { if (offerOpen) showBubble({ id: "offer", bubble: "First time playing? I can teach you." }, 1e9); }, 500);
 }
 
 /* ---------------- modals ---------------- */
@@ -1589,7 +1378,7 @@ function resultHtml() {
   const delta = r.delta || [0, 0, 0, 0];
   const scores = state.players.map((pl, i) => `<div class="score-cell"><b>${pl.name}</b>${prefs.showScores ? `<span>${pl.score}</span>` : ""}
     <em class="${delta[i] > 0 ? "up" : delta[i] < 0 ? "down" : ""}">${delta[i] > 0 ? "+" : ""}${delta[i] || "–"}</em></div>`).join("");
-  // for now a finished hand always leads to a fresh game (a "next hand" that carries scores on may come later)
+  // (after a finished hand, Start new game deals the next hand: see newGame)
   return `<button type="button" class="icon-btn modal-close" data-close-result aria-label="Close">${CLOSE_ICON}</button>
     <h2>${head}</h2><p class="lede">${lede}</p>${body}${prefs.showScores ? `<div class="scores">${scores}</div>` : ""}
     <div class="btns">
@@ -1599,12 +1388,30 @@ function resultHtml() {
 
 /* ---------------- events ---------------- */
 
+// (practice mode) a tile she wouldn't throw: it shakes and she says so
+const shake = (el) => el.animate([{ translate: "0" }, { translate: "-5px 0" }, { translate: "5px 0" }, { translate: "-3px 0" }, { translate: "0" }], { duration: 320 });
+function practiceNo(id, el) {
+  if (id === selected || extra.includes(id) || !Practice.wrongPick(state, id)) return false;
+  haptic();
+  shake(el);
+  Practice.say("I wouldn't pick that one.", true);
+  return true;
+}
+
+// (the X on the Practice mode label: out of practice, into a real game)
+document.querySelector(".practice-exit").addEventListener("click", () => newGame());
+
 $("hand").addEventListener("click", (e) => {
   const b = e.target.closest(".tile");
   if (dragJustEnded) return;
   if (b && G.claimPendingFor(state, 0) && !state.lastDiscard.robbing) {
     if (state.claim.options[0].win) return;  // the discard wins it for you: the only move is Mahjong
     const id = +b.dataset.id;
+    const want = Practice.wantedCall(state);
+    if (want && !callPick.includes(id) && !want.includes(kindOf(id))) {
+      shake(b);
+      return Practice.say("I wouldn't pick that one.", true);
+    }
     const adding = !callPick.includes(id) && callPick.length < 3, from = b.getBoundingClientRect();
     callPick = callPick.includes(id) ? callPick.filter((x) => x !== id) : callPick.length < 3 ? [...callPick, id] : callPick;
     nudge = null;
@@ -1617,6 +1424,7 @@ $("hand").addEventListener("click", (e) => {
   const wins = G.actOptions(state, 0).tsumo;
   if (wins && wins.legal) return;  // a winning hand: the only move is Mahjong
   const id = +b.dataset.id;
+  if (practiceNo(id, b)) return;
   if (id === selected || extra.includes(id)) putBack(id);
   // more of the tile you've lifted go up with it, but only when you hold all four (a kong you can declare)
   else if (selected !== null && kindOf(id) === kindOf(selected) && G.actOptions(state, 0).kongs.some((x) => x.type === "concealed" && x.k === kindOf(id))) extra.push(id);
@@ -1640,7 +1448,7 @@ function seatTileRect(p) {
 /* A tile you pick from your hand travels up into the white box (the tile to discard, or one you're adding to a
    call): it lifts off your row in a small arc, growing to the box's size, and settles there. */
 function flyToBox(id, from, thrown = false) {
-  if (in3d() || !from?.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!from?.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const el = document.querySelector(`#bar [data-fly-id="${id}"], #bar [data-unpick="${id}"] .tile`);
   if (!el) return;
   el.classList.remove("arrive");  // this flight replaces its little drop-in
@@ -1704,6 +1512,9 @@ $("bar").addEventListener("click", (e) => {
 
 $("coach").addEventListener("click", () => {
   if (pane.open) return closePane();
+  // while her "I can teach you" offer stands (its bubble, or the dice step it came with): tapping her takes it;
+  // once the walkthrough has run, she opens her usual panel
+  if ((diceBar && offerOpen) || (!$("bubble").hidden && $("bubble").dataset.id === "offer")) { clearTimeout(bubbleTimer); hideBubble(); return runTour(true); }
   // the dice: nothing to advise yet (your tiles are face down), so she says so in a bubble, like her other lines
   // (tap her again to close it)
   if (diceBar) return toggleDiceBubble();
@@ -1711,19 +1522,21 @@ $("coach").addEventListener("click", () => {
   const fresh = notes.filter((n) => !n.read);
   if (fresh.length) return openNote(fresh[fresh.length - 1].id);  // the coach has something new to say: that first
   // otherwise, on your move, "Coach me" means you want help: answer straight away, as "What would you do?" does
-  if (myTurn() || G.claimPendingFor(state, 0)) pane.hint = Coach.hint(state);
+  if (!diceBar && (myTurn() || G.claimPendingFor(state, 0))) pane.hint = Coach.hint(state);   // (not during the dice: your tiles are still face down)
   openList();
 });
 $("bubble").addEventListener("click", () => { if (["guide", "dice"].includes($("bubble").dataset.id)) return hideBubble();
-  if ($("bubble").dataset.id === "learn") { clearTimeout(bubbleTimer); if (myTurn() || G.claimPendingFor(state, 0)) pane.hint = Coach.hint(state); return openList(); }
+  if ($("bubble").dataset.id === "offer") { clearTimeout(bubbleTimer); hideBubble(); return runTour(true); }
+  if ($("bubble").dataset.id === "help" && diceBar) return toggleDiceBubble();
+  if ($("bubble").dataset.id === "help") { clearTimeout(bubbleTimer); if (!diceBar && (myTurn() || G.claimPendingFor(state, 0))) pane.hint = Coach.hint(state); return openList(); }
   pane.held = $("coach").classList.contains("has-note"); openNote(+$("bubble").dataset.id); });
 function toggleDiceBubble() {
   const b = $("bubble");
   if (!b.hidden && b.dataset.id === "dice") { clearTimeout(bubbleTimer); return hideBubble(); }
   // (before the roll: roll first; once rolled: Start game)
   const rolled = document.body.classList.contains("dice-rolled");
-  showBubble({ id: "dice", bubble: rolled ? "Tap Start game when you're ready. Once it starts, I'm here for every move."
-    : "Roll the dice first. Once the game starts, I'm here for every move." });
+  showBubble({ id: "dice", bubble: rolled ? "Tap Continue when you're ready. Once it starts, I'm here for every move."
+    : "The dice are rolling. Once the game starts, I'm here for every move." });
 }
 $("paneClose").addEventListener("click", closePane);
 // phones: swipe either sheet down to close it
@@ -1737,12 +1550,7 @@ $("paneBody").addEventListener("click", (e) => {
   const mj = e.target.closest("[data-pane-mahjong]");
   if (mj) { mahjongOnTurn(mj); return closePane(); }
   if (e.target.closest("[data-hint]")) { pane.hint = Coach.hint(state); render(); }
-  if (e.target.closest("[data-tour]")) { closePane(); return runTour(true); }
-  if (e.target.closest("[data-extra-help]")) {
-    prefs.extraHelp = !learnOn(); savePrefs();
-    if (!prefs.extraHelp && $("bubble").dataset.id === "learn") hideBubble();
-    return render();
-  }
+
 });
 
 $("modal").addEventListener("click", (e) => {
@@ -1788,22 +1596,26 @@ $("devGrow").addEventListener("input", (e) => {
   setGrow(e.target.value, true);
   if (!dev.advice) { dev.advice = true; $("devAdviceBtn").setAttribute("aria-checked", "true"); renderCoach(); }   // show it grown
 });
-// the earlier phone layout, the bottom sheet, instead of the phone layout (js/phone-layout.js): remembered on this
-// device, and the page reloads, since the layout is picked as it loads (index.html)
-{
-  const SHEET_KEY = "mahjong-coach:dev-sheet";
-  let on = false; try { on = localStorage.getItem(SHEET_KEY) === "1"; } catch {}
-  $("devSheetBtn").setAttribute("aria-checked", String(on));
-  $("devSheetBtn").addEventListener("click", () => {
-    try { if (on) localStorage.removeItem(SHEET_KEY); else localStorage.setItem(SHEET_KEY, "1"); } catch {}
-    const u = new URL(location.href); u.searchParams.delete("phone");
-    location.replace(u.href.replace(/=(?=&|$)/g, ""));   // (?sandbox stays ?sandbox, not ?sandbox=)
-  });
-}
+// the Coach's speech bubbles: hidden for now (2026-12-10), on every screen, to see how the game plays without
+// them. Settings → Developer → Speech bubbles (remembered on this device), or ?bubbles in the address, brings them back.
+const BUBBLES_KEY = "mahjong-coach:dev-bubbles";
+const setBubbles = (on, save) => {
+  document.documentElement.classList.toggle("bubbles-on", on);
+  $("devBubblesBtn").setAttribute("aria-checked", String(on));
+  if (save) try { localStorage.setItem(BUBBLES_KEY, on ? "1" : "0"); } catch {}
+};
+{ let b = null; try { b = localStorage.getItem(BUBBLES_KEY); } catch {} setBubbles(QS.has("bubbles") || b === "1", false); }
+$("devBubblesBtn").addEventListener("click", () => setBubbles(!document.documentElement.classList.contains("bubbles-on"), true));
 $("devBubbleBtn").addEventListener("click", () => {
   toggleSettings(false);
+  setBubbles(true, true);   // (a sample needs the bubbles on to be seen)
   showBubble({ id: "dev-sample", bubble: "Keep the 5 Bamboo: it fits two of your runs." });
 });
+// Learning: the walkthrough, over the table
+$("settingsBtn").addEventListener("pointerdown", () => loadTour());
+$("tourBtn").addEventListener("click", () => { toggleSettings(false); runTour(true); });
+// (Learn to play off: no Learning section in Settings)
+if (!FEATURES.learn) for (const el of [$("tourBtn").parentElement, $("learnLabel"), $("learnLabel").previousElementSibling]) el.hidden = true;
 $("sortBtn").addEventListener("click", () => {
   // turning it off starts your own order from the sorted one you were looking at
   if (prefs.autoSort) {
@@ -1961,20 +1773,16 @@ $("scoresBtn").addEventListener("click", () => {
 });
 // New game starts straight away (Undo and the saved game make a stray tap cheap, so there's no confirm step)
 $("newBtn").addEventListener("click", (e) => { e.stopPropagation(); newGame(); });
-/* Phones: tuck the bottom sheet away while the pile gathers (so the animation sits in the middle of the
-   screen), and open it again just as the tiles are dealt into your hand. */
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-function dealHooks() {
-  if (!PHONE.matches) return {};
-  // Phones: the sheet drops fully out of view, the tiles shuffle and deal (yours land where your hand will be),
-  // then the sheet rises up behind them; the buttons and labels fade back last.
-  const sheet = $("sheet");
-  return {
-    beforePile: async () => { sheet.classList.add("away"); setSheet(false); await sleep(380); },
-    sheetShift: () => sheet.getBoundingClientRect().top - (innerHeight - sheet.offsetHeight),
-    afterLand: async () => { sheet.classList.remove("away"); await sleep(420); },
-  };
+// (phones: New game is also the first row of Settings; css decides where it shows instead of the button)
+if (!$("pmNewRow")) {
+  document.querySelector("#settings .settings-head")?.insertAdjacentHTML("afterend", '<button type="button" class="set-row" id="pmNewRow"><svg class="set-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 2.5v11M2.5 8h11"/></svg><span class="set-text"><b>New game</b></span></button><hr class="set-sep" id="pmNewSep">');
+  $("pmNewRow")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!$("settings").hidden) $("settingsClose").click();
+    $("newBtn").click();
+  });
 }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* Start new hand (from the results card): the card goes away, then the same shuffle-and-deal plays into the next hand. */
 /* The coach panel slides away first (its .45s transition) so the deal plays on a clear table. */
@@ -1985,6 +1793,7 @@ async function dismissPane() {
 }
 
 async function startNextHand() {
+  Practice.end();
   if (dealing) return;
   dealing = true;
   await dismissPane();
@@ -1995,14 +1804,14 @@ async function startNextHand() {
   resultAsked = false;
   $("modal").hidden = true;
   let roundDone = false;
-  await (in3d()?.deal || dealAnimation)(() => {
+  noDice = true;
+  await dealAnimation(() => {
     roundDone = (state.noFlowers = prefs.noFlowers, G.nextHand(state));
     history = []; moves = []; tookBack = 0;
-    resetSheetHeight();
     render();
     save();
-  }, dealHooks());
-  dealing = false;
+  });
+  dealing = false; noDice = false;
   if (roundDone) showBubble({ id: 0, bubble: Coach.say(`The wind has turned. On to the ${WIND_EN[state.prevailing]} round.`, `${WIND_EN[state.prevailing]} round now. Sit up straight.`) });
   update();
 }
@@ -2029,19 +1838,53 @@ const setDealer = (dealer) => {
 // "" keeps the box with no words; null gives it back to the game)
 // Roll the dice: the words and button fade out as the dice come in (their room kept, so nothing moves), and the
 // result then rises in, with Start game
+let practiceNext = false;   // (the next new game is the practice hand: see runTour)
+let diceSkip = null;   // (set while Roll the dice waits: skips the dice, see runTour)
+let diceHold = null, diceGo = null;   // (pause and restart the automatic roll: while the walkthrough is open)
 let diceOff = null;   // (stops listening for the last button, if it's still waiting: a new ask replaces it)
+// (Roll the dice isn't a button any more: the dice roll on their own a moment after the table is set up, RULES.md 21)
+const AUTO_ROLL_MS = 1100;
 const diceAsk = (say, btn = null) => {
   diceOff?.(); diceOff = null;
+  const auto = btn === "Roll the dice";
+  if (auto) btn = null;
   const prev = diceBar;
   const out = !!(prev?.out && prev.say === say && !btn);
   diceBar = say === null ? null : { say, btn, out, held: out ? prev.held : null, enter: !!(prev?.out && !out && say) };
   document.body.classList.toggle("dice-asking", !!diceBar);
   render();
+  if ((btn || auto) && diceSeats === "before") { offerTourNow(); sayHelpLine(); }
   if (diceBar?.enter) setTimeout(() => { if (diceBar) diceBar.enter = false; }, 0);   // (it rises in once, not on every render)
+  if (auto) return new Promise((resolve) => {
+    const roll = () => {
+      diceSkip = null; diceOff = null; diceHold = diceGo = null;
+      if (offerOpen) { offerOpen = false; if ($("bubble").dataset.id === "offer") hideBubble(); }   // (rolled: her offer goes)
+      if (diceSeats !== "before" || !diceBar) return resolve();
+      diceBar.out = true;   // (the words fade out as the dice come in, their room kept)
+      $("bar").classList.add("dice-leaving");
+      setTimeout(resolve, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220);
+    };
+    // (a little longer while her first-visit offer is up, so there's time to take it)
+    let timer = setTimeout(roll, offerOpen ? 5000 : AUTO_ROLL_MS);
+    diceHold = () => clearTimeout(timer);
+    diceGo = () => { clearTimeout(timer); timer = setTimeout(roll, AUTO_ROLL_MS); };
+    // (the walkthrough, finished: no dice, straight to your hand and your turn)
+    diceSkip = () => { diceSkip = null; diceHold = diceGo = null; clearTimeout(timer); resolve("skip"); };
+    diceOff = () => { diceHold = diceGo = null; clearTimeout(timer); };
+    if (practiceNext) {   // (the walkthrough, finished from Settings: this new game is the practice hand)
+      practiceNext = false;
+      helpLinePending = "In every round, you need to discard a tile you don't want. If you need help picking a tile, tap me.";
+      Practice.start(state); diceSkip();
+    }
+  });
   if (!btn) return Promise.resolve();
   return new Promise((resolve) => {
+    // (the walkthrough, finished: no dice, straight to your hand and your turn)
+    diceSkip = btn === "Roll the dice" ? () => { diceSkip = null; $("bar").removeEventListener("click", on); resolve("skip"); } : null;
     const on = (e) => {
       if (!e.target.closest("[data-dice-roll]")) return;
+      diceSkip = null;
+      if (offerOpen) { offerOpen = false; if ($("bubble").dataset.id === "offer") hideBubble(); }   // (rolled: her offer goes)
       $("bar").removeEventListener("click", on);
       if (diceSeats !== "before" || !diceBar) return resolve();
       diceBar.out = true; diceBar.held = diceBar.btn;
@@ -2050,6 +1893,11 @@ const diceAsk = (say, btn = null) => {
     };
     $("bar").addEventListener("click", on);
     diceOff = () => $("bar").removeEventListener("click", on);
+    if (practiceNext && diceSkip) {   // (the walkthrough, finished from Settings: this new game is the practice hand)
+      practiceNext = false;
+      helpLinePending = "In every round, you need to discard a tile you don't want. If you need help picking a tile, tap me.";
+      Practice.start(state); diceSkip();
+    }
   });
 };
 // (New game right after the roll) the result fades out where it is, its room kept, so the first step can rise back in
@@ -2076,43 +1924,17 @@ const flipHand = async () => {
   handDown = false;
   tiles.forEach((t) => t.getAnimations().forEach((a) => a.cancel()));
 };
-// Phones, before the coach flies from the start screen to her corner: the sheet (still out of view) is measured with
-// what it will hold (the dice step's words, if that's on) and keeps that height, so she and Settings land where they stay
-const sheetAhead = (asks) => {
-  if (!PHONE.matches) return;
-  const sheet = $("sheet"), keep = [diceBar, diceSeats];
-  let h = 0;
-  for (const [say, btn] of [[null, null], ...asks]) {
-    diceBar = say === null ? null : { say, btn, out: false, held: null, enter: false };
-    diceSeats = say === null ? null : "before";
-    sheetMinH = 0; sheet.style.minHeight = "";
-    render();
-    h = Math.max(h, sheet.offsetHeight);
-  }
-  [diceBar, diceSeats] = keep;
-  sheetFloor = h;
-  // (her corner jumps straight there, without its slide, so the flight aims at where she'll stay)
-  const corner = $("coach");
-  corner.style.transition = "none";
-  resetSheetHeight();
-  render();
-  corner.offsetHeight;
-  requestAnimationFrame(() => { corner.style.transition = ""; });
-};
 function diceHooks() {
-  return { holdBack, setDealer, diceAsk, diceFadeOut, handFaceDown, flipHand, setDiceSeats, sheetAhead, useDice: () => !!prefs.rollDealer && START !== "learn-inline" && START !== "learn",
-    walkthrough: runTour,
-    // (first visit only, or ?start=offer) she offers the walkthrough on the start screen
-    offerLearn: () => {
-      if (START === "offer") return true;
-      if (START !== null || !brandNew) return false;
-      prefs.learnOffered = true; savePrefs();
-      return true;
-    } };
+  return { holdBack, setDealer, diceAsk, diceFadeOut, handFaceDown, flipHand, setDiceSeats, straight: () => practiceNext, useDice: () => practiceNext || (!!prefs.rollDealer && START !== "learn-inline" && START !== "learn"),   // (practice: the dice step, which it skips)
+    walkthrough: () => runTour(false, true) };
 }
 
 /* A new game plays the shuffle-and-deal transition first (see deal-anim.js); the bots wait until it's done. */
 async function newGame() {
+  // a hand that's over (a win, or the wall ran out) leads to the next hand of the same game: who deals follows from
+  // how it ended, so no dice. The dice are only for a brand new game (a first visit, Start over, or New game mid-hand)
+  if (!dealing && !practiceNext && !Practice.on() && state.phase === "over" && state.result) return startNextHand();
+  Practice.end();   // (practice mode ends here: Start new game)
   // after the dice are rolled (New game shows then): back to "Roll the dice", the same tiles, no new deal
   if (dealing) { cancelDice(); return; }
   dealing = true;
@@ -2125,15 +1947,14 @@ async function newGame() {
   selected = null; extra = [];
   closePane();
   render();
-  await (in3d()?.deal || dealAnimation)(() => {
+  await dealAnimation(() => {
     state = G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores });
     notes = [];
     history = [];
     moves = []; tookBack = 0;
-    resetSheetHeight();
     render();
     save();
-  }, { ...dealHooks(), ...diceHooks() });   // ("Determine dealer" on: the dice step follows the deal)
+  }, diceHooks());   // ("Determine dealer" on: the dice step follows the deal)
   dealing = false;
   update();
 }
@@ -2164,21 +1985,13 @@ document.addEventListener("pointerdown", (e) => {
 
 if (TEST) window.__mc = { tick, get state() { return state; }, get notes() { return notes; } };
 
-if (window.mahjong3d) window.mahjong3d.game = () => ({ state, announce, dealing });
 if (firstVisit && !AUTO) {
   // First visit: the tiles wait face down in the middle until you press "Start new game", then get dealt.
-  // Phones: the bottom sheet starts fully off screen and only slides up as the tiles are dealt.
   dealing = true;
   // a coach at random on each visit: the one on the start screen is the one who takes you through the game
   chooseCoach(Math.random() < 0.5 ? "liqingzhao" : "grandma");
-  const sh = $("sheet");
-  sh.style.transition = "none";  // start off screen without sliding there
-  // (phones only: only the phones' deal brings it back, so on a wide window it would stay away if the window is then
-  // made narrow)
-  if (PHONE.matches) sh.classList.add("away");
   render();
-  requestAnimationFrame(() => requestAnimationFrame(() => { sh.style.transition = ""; }));
-  (in3d()?.intro || introDeal)(() => render(), { ...dealHooks(), ...diceHooks(), start: START }).then(() => { dealing = false; sheetFloor = 0; document.body.classList.remove("from-landing"); update(); });
+  introDeal(() => render(), { ...diceHooks(), start: START }).then(() => { dealing = false; document.body.classList.remove("from-landing"); update(); offerTourNow(); });
 } else {
   update();
 }

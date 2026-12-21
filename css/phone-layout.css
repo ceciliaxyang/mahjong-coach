@@ -15,7 +15,9 @@ html.pm .center { gap: 19px; display: flex; flex-direction: column; min-height: 
 
 /* middle: the discards at the top, the latest move centred in the space under them (no white box) */
 html.pm .felt { flex: 1; gap: 16px; margin: 0; padding: 0 4px; display: flex; flex-direction: column; min-height: 0; }
-html.pm .discards { --dw: 24px; }
+/* the discards as a block, centred across the table: as many columns as fit, the columns centred, each row filling
+   from the left (a short last row starts under the first column, not in the middle) */
+html.pm .discards { --dw: 24px; display: grid; grid-template-columns: repeat(auto-fill, var(--dw)); justify-content: center; align-content: start; }
 html.pm .felt .bar, html.pm .felt .bar.compact { flex: 1; background: none; box-shadow: none; border: 0; padding: 0; min-height: 0; height: auto;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 44px; position: static; }
 html.pm .bar .act-left { flex-direction: column; align-items: center; gap: 16px; text-align: center; }
@@ -26,11 +28,8 @@ html.pm .bar .inplay { height: auto; }
 html.pm .bar .inplay .tile { --w: 54px; }
 html.pm .bar .btn { height: 40px; padding: 0 18px; font-size: 14px; }
 
-/* the sheet: just the grabber, the compass and your hand */
+/* your part of the game along the bottom (#sheet): just the compass and your hand */
 html.pm .sheet { min-height: 0 !important; justify-content: flex-start; gap: 8px; padding: 36px 0 calc(14px + env(safe-area-inset-bottom)); }
-html.pm .sheet.collapsed { transform: none; }
-html.pm .sheet-grab { pointer-events: none; }
-html.pm .sheet-div { display: none; }
 html.pm .sheet > .me-plate { order: 0; margin: 0; align-self: center; }
 html.pm .sheet > .me { order: 1; margin: 0; }
 html.pm .me .me-plate:empty { display: none; }
@@ -56,10 +55,11 @@ html.pm.pm2 .bar .act-right .btn { flex: 1; height: 40px; }
 html.pm.pm2 .sheet { padding: 36px 0 calc(env(safe-area-inset-bottom) + 20px + 40px + 22px); }
 /* the table (and so the move's buttons drawn down in the sheet) in front of the sheet; the table itself ends above it */
 html.pm.pm2 .table { z-index: 22; }
-/* Layout 2 has no sheet: your hand and the move's buttons sit straight on the table, no white panel or grabber */
+/* ...but not on the start screen: there the (still empty) table would sit over Start new game and take its taps */
+html.pm.pm2 body.landing .table { pointer-events: none; }
+/* Layout 2 has no sheet: your hand and the move's buttons sit straight on the table, no white panel */
 html.pm.pm2 .sheet { background: none !important; box-shadow: none !important; border-radius: 0; }
 html.pm.pm2 .sheet::before { display: none; }
-html.pm.pm2 .sheet-grab { display: none; }
 html.pm.pm2 .sheet { padding-top: 12px; }
 /* Layout 2: every opponent's tiles one size, the biggest at which the top player's 13 fit across the screen */
 html.pm.pm2 { --opp-side: var(--opp-top); }
@@ -121,7 +121,7 @@ html.pm.pm2.pm-corner .page { padding-top: calc(env(safe-area-inset-top) + var(-
 html.pm.pm2.pm-corner .felt > .me-plate { position: fixed; top: calc(env(safe-area-inset-top) + 11px); left: auto; right: 12px;
   transform: none !important; z-index: 30; }
 /* (the name's middle on the Settings button's: the button is 40px from 22px down, the name's line 14px tall) */
-html.pm.pm2.pm-corner .me-plate .pname { position: fixed; top: calc(env(safe-area-inset-top) + 22px + 20px - 7px); left: 0; right: 0; margin: 0; text-align: center; pointer-events: none; }
+html.pm.pm2.pm-corner .me-plate .pname { font-size: 16px; line-height: 20px; font-weight: 500; position: fixed; top: calc(env(safe-area-inset-top) + 22px + 20px - 10px); left: 0; right: 0; margin: 0; text-align: center; pointer-events: none; }
 html.pm.pm2.pm-corner body.dealing:not(.landing) .me-plate { opacity: 1; }
 html.pm.pm2.pm-corner .fab { top: calc(env(safe-area-inset-top) + 22px) !important; left: 18px !important; right: auto !important; }
 html.pm.pm2.pm-corner .fab .settings-wrap { order: 0; margin-left: 0; }
@@ -187,5 +187,37 @@ html.pm.pm-tucked .pm-grab { transform: translateY(calc(var(--pm-hoff, 0px) - 24
 /* the discards' count badges (and the wall's, tiles left): just the number (no ×), low on the tile, across its bottom edge, so the suit above it stays
    in view */
 html.pm .discards .dcount .dx { display: none; }
-html.pm .discards .dstack .dcount { bottom: calc(var(--dw) * var(--depth) - 1px); min-width: 12px; height: 12px; padding: 0 3px;
+html.pm .discards .dstack .dcount { bottom: calc(var(--dw) * var(--depth) + 4px); min-width: 12px; height: 12px; padding: 0 3px;
   box-sizing: border-box; border-radius: 6px; font-size: 9px; line-height: 12px; }
+
+/* 3D on phones: seen almost from above, a tile's thickness barely shows, so the room the flat layout leaves for it
+   reads as empty space. Side players' tiles sit closer together, and so do the rows of discards. */
+html.pm.t3 .seat-left, html.pm.t3 .seat-right { --side-overlap-keep: .25; }
+html.pm.t3 .discards { row-gap: 0; }
+html.pm.t3 .discards > * { margin-bottom: calc(2px - var(--dw) * .29); }
+
+/* tapping the greyed Discard on your turn: your tiles jiggle (a small hop, every other tile a beat behind) */
+@keyframes pm-jiggle { 0%, 100% { translate: 0 0; } 25% { translate: 0 -6px; } 50% { translate: 0 0; } 70% { translate: 0 -3px; } }
+html.pm.pm-jiggle #hand .tile { animation: pm-jiggle .42s ease-out; }
+html.pm.pm-jiggle #hand .tile:nth-child(even) { animation-delay: .06s; }
+/* the tile you just drew keeps its own drop-in in the list, so it isn't replayed when the jiggle ends */
+html.pm.pm-jiggle #hand .tile.new { animation: rise .45s var(--spring), pm-jiggle .42s ease-out; }
+html.pm.pm-jiggle #hand .tile.new:nth-child(even) { animation-delay: 0s, .06s; }
+@media (prefers-reduced-motion: reduce) { html.pm.pm-jiggle #hand .tile:not(.new) { animation: none; } html.pm.pm-jiggle #hand .tile.new { animation: rise .45s var(--spring); } }
+/* the start screen's Coach tile lying in the pile (--lc-lift 0: deal-anim.js): no shadow of a floating tile, no bobbing */
+html.pm .landing-coach .lc-shadow { opacity: var(--lc-lift, 1); }
+html.pm .landing-coach.lc-in .ct-body { animation: none; transform: none; }
+/* Start pressed: whose turn it is and the compass wait until the start screen's words have slid off the top */
+html.pm.pm2 body.dealing.words-out .me-plate { opacity: 0 !important; }
+/* the start screen's Start new game sits exactly where the game's own buttons do (Roll the dice, Discard…): the same
+   edges, height and distance from the bottom, so the button is in one place from the start screen into the game */
+html.pm.pm2 .deal-layer > .deal-start { left: var(--pm-edge-l, 14px); right: var(--pm-edge-r, 14px); bottom: calc(env(safe-area-inset-bottom) + 20px);
+  transform: none; height: 40px; padding: 0 18px; font-size: 14px; }
+
+/* Practice mode: the banner across the top (css/style.css, .practice-tag) is a little shorter here, and the top row
+   (Settings, New game, whose turn it is, the compass) moves down under it */
+html.pm .practice-tag { padding: calc(12px + env(safe-area-inset-top)) 16px 12px; }
+html.pm.pm2 body.in-practice .fab { top: calc(env(safe-area-inset-top) + 22px + 56px) !important; }
+html.pm.pm2.pm-top body.in-practice .fab { top: calc(env(safe-area-inset-top) + 52px + 56px) !important; }
+html.pm.pm2.pm-corner body.in-practice .felt > .me-plate { top: calc(env(safe-area-inset-top) + 11px + 56px); }
+html.pm.pm2.pm-corner body.in-practice .me-plate .pname { top: calc(env(safe-area-inset-top) + 22px + 20px - 10px + 56px); }

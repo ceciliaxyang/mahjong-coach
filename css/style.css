@@ -63,6 +63,7 @@ body {
 }
 /* the page itself doesn't rubber-band when you drag past its edge */
 html, body { overscroll-behavior: none; }
+html, body { overflow-anchor: none; }   /* the practice banner arriving pushes the table down, not the page scroll */
 img, svg { -webkit-user-drag: none; }
 button { font: inherit; color: inherit; }
 p { text-wrap: pretty; }
@@ -550,8 +551,14 @@ span.scope { cursor: default; }
   /* the speech bubble sits on top of the Coach tile as it is with advice (grown), its corner tucked 10px behind it */
   --bubble-lift: calc(6px + (var(--coach-tw) * (1.5 + var(--depth)) + 1px) * var(--coach-grow, 1.6) - 10px); }
 @media (max-width: 600px) { :root { --coach-nudge: 14px; } }
-.coach { translate: calc(-1 * var(--coach-nudge)) var(--ride, 0px); z-index: 65; }   /* in front of its bubble (55) */
-.bubble { translate: calc(-1 * var(--coach-nudge) - 6px + var(--coach-tw) * (var(--coach-grow, 1.6) - 1) / 2) var(--ride, 0px); }   /* its right edge on the grown tile's */
+/* the Coach tile in play (her pick with ?tune, 2026-12-15, phones and computers): 12px right, leaning 6.5deg right,
+   tipped 27deg away from you and turned 2deg on her long side (the last two with the 3D tiles: js/tiles3d.js) */
+:root { --coach-dx: 12px; --coach-lean: 6.5deg; --coach-tip: -27; --coach-turn: 2; }
+/* and on the start screen (her pick, 2026-12-15): leaning 2.5deg right (turned 10deg toward you and 3deg on her long side: js/tiles3d.js) */
+:root { --lc-lean: 2.5deg; }
+/* (--coach-dx/-dy: ?tune moves her, and her bubble with her: js/coach-tuner.js) */
+.coach { translate: calc(-1 * var(--coach-nudge) + var(--coach-dx, 0px)) calc(var(--ride, 0px) + var(--coach-dy, 0px)); z-index: 65; }   /* in front of its bubble (55) */
+.bubble { translate: calc(-1 * var(--coach-nudge) - 6px + var(--coach-tw) * (var(--coach-grow, 1.6) - 1) / 2 + var(--coach-dx, 0px)) calc(var(--ride, 0px) + var(--coach-dy, 0px)); }   /* its right edge on the grown tile's */
 /* (--ride: phones, following the bottom sheet while it's dragged: ui.js. Not on .fab: a translate there, even 0, would
    make it the box its fixed Settings sheet is placed in, so ui.js moves the .fab with its own translate only mid-drag) */
 /* The Coach button is just a small floating tile with Guanyin on it (no pill; "Coach me" is its hover tip and
@@ -584,7 +591,7 @@ body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(calc(-3px 
 .ct-shadow { transition: left .45s ease, right .45s ease, top .45s ease, bottom .45s ease, height .45s ease, border-radius .45s ease,
   background .45s ease, box-shadow .45s ease, transform .45s ease; }
 .coach.has-note .ct-shadow { animation: none; opacity: 1; left: 22%; right: -6%; top: 28%; bottom: -6%; height: auto;
-  border-radius: calc(var(--w) * .3); background: rgba(0, 0, 0, .2); box-shadow: 0 0 calc(22px * var(--coach-g)) calc(12px * var(--coach-g)) rgba(0, 0, 0, .25); transform: rotate(-5deg); }
+  border-radius: calc(var(--w) * .3); background: rgba(0, 0, 0, .2); box-shadow: 0 0 calc(22px * var(--coach-g)) calc(12px * var(--coach-g)) rgba(0, 0, 0, .25); transform: rotate(var(--coach-lean, -5deg)); }
 .ct-face, .ct-edge, .ct-rim { position: absolute; left: 0; width: var(--w); height: calc(var(--w) * 1.5); border-radius: calc(var(--w) * .16); }
 .ct-rim { top: calc(var(--w) * var(--depth)); background: linear-gradient(var(--tm-up-1) calc(100% - var(--w) * var(--depth) * 0.95), var(--tm-up-2) calc(100% - var(--w) * var(--depth) * 0.85), var(--tm-up-3) calc(100% - var(--w) * var(--depth) * 0.75), var(--tm-up-4) calc(100% - var(--w) * var(--depth) * 0.65), var(--tm-up-5) calc(100% - var(--w) * var(--depth) * 0.55), var(--tm-up-6) calc(100% - var(--w) * var(--depth) * 0.45), var(--tm-up-7) calc(100% - var(--w) * var(--depth) * 0.35), var(--tm-up-8) calc(100% - var(--w) * var(--depth) * 0.25), var(--tm-up-9) calc(100% - var(--w) * var(--depth) * 0.15), var(--tm-up-10) calc(100% - var(--w) * var(--depth) * 0.05)); }   /* (its strip below the face: the shared style's side, css/tile-materials.css) */
 .ct-edge { display: none; }   /* (the side is one smooth band now: .ct-rim) */
@@ -666,10 +673,11 @@ body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(calc(-3px 
 @keyframes gmGlint { 0% { opacity: 1; background-position: 100% 0; } 100% { opacity: 1; background-position: 0% 0; } }
 .coach.has-note .gma .ct-glow { opacity: 0; animation: none; }
 @media (prefers-reduced-motion: reduce) { .gm-part { transition: none !important; } .coach.has-note .gm-glint { animation: none; } }
-@keyframes ctFloat { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(calc(-3px * var(--coach-g, 1))) rotate(-5deg); } }
+/* (her lean in the game: --coach-lean, -5deg; ?tune: js/coach-tuner.js) */
+@keyframes ctFloat { 0%, 100% { transform: translateY(0) rotate(var(--coach-lean, -5deg)); } 50% { transform: translateY(calc(-3px * var(--coach-g, 1))) rotate(var(--coach-lean, -5deg)); } }
 @keyframes ctShadow { 0%, 100% { transform: scaleX(1); opacity: .55; } 50% { transform: scaleX(.82); opacity: .35; } }
 @keyframes ctBreathe { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.08); } }
-@media (prefers-reduced-motion: reduce) { .ct-body, .ct-shadow, .coach.has-note .ct-glow { animation: none; } .ct-body { transform: rotate(-5deg); } }
+@media (prefers-reduced-motion: reduce) { .ct-body, .ct-shadow, .coach.has-note .ct-glow { animation: none; } .ct-body { transform: rotate(var(--coach-lean, -5deg)); } }
 /* Your win: the Coach spins all the way round once, lifted a little, while red blossoms drift down (js/ui.js coachCheer
    adds .cheer for about 3s; in 3D the solid tile turns with her, js/tiles3d.js) */
 .coach.cheer .coach-tile { animation: ctSpin 1.6s cubic-bezier(.45, .05, .3, 1) .15s both; }
@@ -691,6 +699,7 @@ body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(calc(-3px 
    it comes back with the next game */
 .coach { transition: opacity .3s ease, visibility 0s; }
 body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .3s ease, visibility 0s .3s; }
+body.hand-over.in-practice:not(.has-summary) .coach { opacity: 1; visibility: visible; pointer-events: auto; }   /* (practice: she sees it through) */
 .coach-badge {
   position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--red); color: #fff;
   font-size: 12px; line-height: 22px; font-weight: 600; box-shadow: 0 0 0 2px #fff;
@@ -734,7 +743,7 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
 .pane-body p { margin: 0 0 14px; font-size: 15px; line-height: 23px; color: var(--text); }
 .pane-body p .tile, .pane-body li .tile { vertical-align: -7px; margin: 0 1px; }
 /* drawn flat (no side or shadow) with a fine outline: a tile inside a sentence, so it reads like a word, and the coach panel's small tiles (its green suggestion box keeps them 3D) */
-:is(.pane, .why-list, .bar .say) .tile:not(.compare-card .tile) { margin-bottom: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+:is(.pane, .why-list, .bar .say) .tile:not(.compare-card .tile, .nux .tile) { margin-bottom: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
 .pane .tile.empty:not(.compare-card .tile) { box-shadow: none; }   /* an empty slot keeps just its dotted outline */
 /* the footnote at the end of every coach card (Figma 2467:40844): how far you are from winning, then your hand as
    four sets and a pair in 20px tiles, an empty tile numbered 1, 2, … for each tile still missing */
@@ -905,45 +914,30 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
 }
 
 
-/* ---------------- Phones: bottom sheet ----------------
-   Your part of the game (the latest move, then your flowers / hand / label) sits in a white sheet pinned
-   to the bottom; opponents and the discards stay on the grey page above it. Wider screens never show it. */
+/* ---------------- Phones: your part of the game along the bottom ----------------
+   Your part of the game (#sheet: your flowers, called sets and hand) is pinned to the bottom of the screen;
+   css/phone-layout.css lays the rest out. Wider screens never show it. */
 .sheet { display: none; }
 @media (max-width: 600px) {
   :root { --tgap: 2px; --ggap: 8px; }
   .page { padding-bottom: calc(var(--sheet-h, 480px) + 16px); }
-  /* sheet open: the page stays put (see placeSheet) */
-  html.lock-scroll, html.lock-scroll body { overflow: hidden; overscroll-behavior: none; }
   .felt { background: none; padding: 12px 12px 0; }
   .felt-div { display: none; }
   .sheet {
-    --sheet-peek: calc(24px + 76px + env(safe-area-inset-bottom));
     display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 24px;
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
     min-height: min(497px, 60vh); box-sizing: border-box;
     padding: 20px 24px calc(76px + env(safe-area-inset-bottom));
-    border-radius: 24px 24px 0 0; background: #fff;
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, .10), 0 -2px 16px rgba(0, 0, 0, .04), 0 0 0 1px rgba(0, 0, 0, .02);
+    /* (no white panel: your hand sits straight on the table. The white bottom sheet is gone for good; it used to show
+       for a moment here when a computer's window was narrowed, before the phone layout loaded) */
+    background: none;
   }
-  .sheet-div { order: 1; margin: 0; border: 0; height: 1px; background: var(--hair); }
   .sheet > .bar { order: 0; height: auto; min-height: 0; gap: 24px; padding: 0; border-radius: 0; background: none; }
   /* just an instruction (no tile, no button): it fills the space above your tiles and sits centred in it */
   .sheet > .bar.solo { flex: 1; justify-content: center; }
   .sheet > .me { order: 2; margin: 0; }
   .sheet > .me-plate { order: -1; margin: 0; align-self: center; }
-  /* grabber: tap or drag down to tuck the sheet away, leaving just the grabber above the buttons */
   .sheet { transition: transform .35s var(--ease); touch-action: none; }
-  .sheet-grab { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 96px; height: 24px; padding: 0; border: 0; background: none; cursor: grab; }
-  .sheet-grab::before { content: ""; display: block; width: 36px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: #d0d0d0; }
-  .sheet.collapsed { transform: translateY(calc(100% - var(--sheet-peek))); }
-  /* Collapsed: the grabber, the compass and a peek of your row of tiles stay in view (your tiles move up to
-     sit right under the compass; the white box and your called sets are hidden). The peek height is measured
-     in placeSheet. Tapping anywhere on the collapsed sheet opens it again. */
-  .sheet.collapsed > .bar, .sheet.collapsed > .sheet-div { visibility: hidden; transition: visibility 0s .35s; }
-  .sheet.collapsed > .me-plate { order: -2; }
-  .sheet.collapsed > .me { order: -1; margin-top: 0; pointer-events: none; }
-  .sheet.collapsed .me .exposed { display: none; }
-  .sheet.collapsed { cursor: pointer; }
   .sheet .act-left { gap: 16px; }
   .sheet .bar .say { font-size: 16px; line-height: 20px; white-space: normal; }
   .sheet .bar .say .say-more { display: block; }
@@ -970,12 +964,8 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
   .seat-top { gap: 14px; }
   .seat-left .who, .seat-right .who { gap: 2px; }  /* same circle-to-name gap as the player opposite */
   .seat-top .who { flex-direction: column; gap: 2px; }
-  /* collapsed: the grabber plus your wind and "You" label stay visible (36 + 32 + 16) */
-  .sheet { --sheet-peek: calc(84px + env(safe-area-inset-bottom)); min-height: min(452px, 58vh); justify-content: space-between;
+  .sheet { min-height: min(452px, 58vh); justify-content: space-between;
     padding: 36px 24px calc(24px + env(safe-area-inset-bottom)); }
-  /* a thin divider between the white box's buttons and your tiles, sitting just above your tiles */
-  /* as wide as a full row of your tiles (they run 8px from the screen edges, past the sheet's 24px padding) */
-  .sheet-div { display: block; margin: auto -16px 0; }
   .sheet > .me { margin-top: 4px; }  /* your tiles sit 12px closer to the divider */
   /* Figma 2350:25132: the players' labels leave the seats and sit together in the sheet as a compass */
   .seat .who { display: none; }
@@ -985,16 +975,11 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
   .compass .c-l { left: 0; top: 24px; } .compass .c-t { left: 28px; top: 0; }
   .compass .c-r { left: 56px; top: 24px; } .compass .c-b { left: 28px; top: 48px; }
   .compass .pname { font-size: 11px; line-height: 14px; }
-  /* collapsed: the grabber and the compass stay visible (36 + 102 + 12) */
-  .sheet { --sheet-peek: calc(150px + env(safe-area-inset-bottom)); }
-  /* first visit: no sheet at all until the deal slides it up (past its shadow too) */
-  .sheet.away, .sheet.away.collapsed { transform: translateY(calc(100% + 32px)); }
   .fab, .coach { bottom: calc(var(--sheet-h, 446px) + 17px); transition: bottom .35s var(--ease); }
   .fab { left: max(10px, env(safe-area-inset-left)); }
   .coach { right: max(10px, env(safe-area-inset-right)); }
   .bubble { right: max(10px, env(safe-area-inset-right)); bottom: calc(var(--sheet-h, 446px) + 17px + var(--bubble-lift)); transition: bottom .35s var(--ease); }
-  /* Sheet dragged down: the discards grow to fill the room it gave up (placeSheet works out the size, as big
-     as fits above the buttons) and shrink back when it comes up, in step with the sheet */
+  /* the discards' and the opponents' tile sizes ease into place when they change */
   .discards { transition: --dw .35s var(--ease); }
   .table { transition: --side-w .35s var(--ease), --top-w .35s var(--ease); }
   .seat-top, .seat-left, .seat-right { transition: margin .35s var(--ease); }
@@ -1006,18 +991,12 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
   .table.roomy .seat-left, .table.roomy .seat-right { margin-top: var(--drop, 0px); }
   .table.roomy .seat-top .line { flex-wrap: wrap; justify-content: center; row-gap: 8px; }
   .table.roomy .seat-top .backs { order: -1; flex: 0 0 100%; justify-content: center; }
-  /* The sheet is a thick material: 80% white, blurring whatever passes behind it. The material is its own layer
-     (::before). The sheet itself has a solid colour that's never seen (clipped to its text, under the words), because
-     iPhone Safari fills the area under its toolbar with the colour of the solid fixed element at the bottom edge;
-     see-through ones are skipped, and it falls back to body's beige. */
-  .sheet { background: #fdfcfa; -webkit-background-clip: text; background-clip: text; }
-  .sheet::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-    background: rgba(255, 255, 255, .8); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); }
 }
 
 /* New-game transition (deal-anim.js): labels and buttons fade, real tiles hide under flying stand-ins */
 /* the pile sits underneath everything (sheet, buttons); tiles only rise above while they fly to their places */
-.deal-layer { position: fixed; inset: 0; z-index: 1; overflow: hidden; }
+.deal-layer { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }   /* (only to look at: a layer still up, like the one for your own tiles during the dice, never takes a tap) */
+.deal-layer :is(button, a, [tabindex]) { pointer-events: auto; }   /* (except the start screen's own buttons: Start new game) */
 .deal-layer.flying { z-index: 2; }   /* tiles in the air: under the table, over the start screen */
 .deal-layer .tile { position: absolute; left: 0; top: 0; margin: 0; --w: 40px; transform-origin: center; will-change: transform; }
 /* Loose tiles lie at all angles, but the light is the same for all of them: each tile's angle (--rot, set by
@@ -1071,24 +1050,30 @@ body.hand-over:not(.has-summary) .coach { opacity: 0; visibility: hidden; pointe
 .deal-layer .tile.flip-side { background: linear-gradient(to right, var(--tm-face-ivory-1) 0 8%, var(--tm-up-1) 8%, var(--tm-up-5) 52%, var(--tm-up-10) 100%); box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
 .deal-layer .tile.flip-side.rev { background: linear-gradient(to left, var(--tm-face-ivory-1) 0 8%, var(--tm-up-1) 8%, var(--tm-up-5) 52%, var(--tm-up-10) 100%); }
 body.dealing .fab, body.dealing .coach, body.dealing .bubble, body.dealing .who, body.dealing #bar > *,
-body.dealing .me-plate, body.dealing .sheet-grab, body.dealing .dcount, body.dealing .sheet-div {
+body.dealing .me-plate, body.dealing .dcount {
   opacity: 0; pointer-events: none; transition: opacity .25s ease;
 }
+/* the wall's tile count shows as soon as the table is set (through the dice too), not only once the deal is done */
+body.dealing:not(.dealing-hide):not(.landing) .wall .dcount { opacity: 1; }
+/* (the start screen: "You" is hidden outright, not just see-through: it sits right over the middle of Start new game,
+   and a see-through one still caught the click in some browsers, so only the button's edges worked) */
+body.landing .me-plate { visibility: hidden; }
+/* the start screen: the game's table underneath (hidden) never takes a tap meant for Start new game, wherever it sits */
+body.landing .table, body.landing .table * { pointer-events: none !important; }
 /* the start screen's Coach tile has flown to her corner: the real one stays showing there through the deal */
 body.dealing.coach-here .coach { opacity: 1; transition: bottom .35s var(--ease); }
 /* after the deal: the buttons and labels fade back in, last */
-body.undealing :is(.fab, .coach, .who, #bar > *, .me-plate, .sheet-grab, .dcount, .sheet-div) { transition: opacity .4s ease; }
+body.undealing :is(.fab, .coach, .who, #bar > *, .me-plate, .dcount) { transition: opacity .4s ease; }
 body.dealing-hide #table .tile, body.dealing-hide #sheet .tile { visibility: hidden; }
 /* your tiles don't answer taps until the game starts (the deal, the dice) */
 body.dealing #hand, body.dealing #meExposed { pointer-events: none; }
-body.dealing-hide.table-ready #table .tile { visibility: visible; }  /* phones: opponents' tiles are in place before the sheet rises */
 /* the white box steps aside, and on desktop the line between the prompt and your tiles fades out with it */
 body.dealing .bar { background: transparent; box-shadow: none; transition: background .25s ease, box-shadow .25s ease; }
 body.undealing .bar { transition: box-shadow .4s ease; }
 /* first visit: "Start new game" sits under the face-down pile */
 /* the landing (Figma 2450:36099): warm background, the name in Instrument Serif, Start new game near the bottom */
 body.landing, html:has(body.landing) { background: #f2efe8; }
-/* the landing: no bottom sheet from the very first paint (before ui.js marks it .away), so it never flashes up */
+/* the landing: your part of the game (phones) stays out of view from the very first paint, so it never flashes up */
 body.landing #sheet { visibility: hidden; transform: translateY(calc(100% + 32px)); transition: none; }
 html, body { transition: background-color .5s ease; }
 /* the words under the pile: the name, what the game is, and Start new game, in a column near the bottom */
@@ -1122,9 +1107,16 @@ html, body { transition: background-color .5s ease; }
 .landing-coach .lc-side .ct-shadow { display: none; }
 .landing-coach .lc-shadow { position: absolute; left: 0; top: 0; }
 .landing-coach .lc-shadow .ct-shadow { bottom: calc(-16px * var(--lc-k, 1)); height: calc(10px * var(--lc-k, 1)); }
+/* her lean on the start screen: --lc-lean (0deg, upright; the game's Coach leans left, -5deg, and she turns to
+   that on her way to her corner: deal-anim.js). ?tune: sliders for it (js/coach-tuner.js) */
+.landing-coach .ct-body { animation-name: lcFloat; }
 .landing-coach .lc-back .ct-body { animation-name: ctFloatBack; }
-@keyframes ctFloatBack { 0%, 100% { transform: translateY(0) rotate(5deg); } 50% { transform: translateY(-3px) rotate(5deg); } }
-@media (prefers-reduced-motion: reduce) { .landing-coach .lc-back .ct-body { transform: rotate(5deg); } }
+/* while she lies in the pile (before she spins out of it): flat on the table like the rest, no float, no shadow */
+.landing-coach .lc-shadow { opacity: var(--lc-lift, 1); }
+.landing-coach.lc-in .ct-body { animation: none; transform: none; }
+@keyframes lcFloat { 0%, 100% { transform: translateY(0) rotate(var(--lc-lean, 0deg)); } 50% { transform: translateY(calc(-3px * var(--coach-g, 1))) rotate(var(--lc-lean, 0deg)); } }
+@keyframes ctFloatBack { 0%, 100% { transform: translateY(0) rotate(calc(-1 * var(--lc-lean, 0deg))); } 50% { transform: translateY(-3px) rotate(calc(-1 * var(--lc-lean, 0deg))); } }
+@media (prefers-reduced-motion: reduce) { .landing-coach .ct-body { transform: rotate(var(--lc-lean, 0deg)); } .landing-coach .lc-back .ct-body { transform: rotate(calc(-1 * var(--lc-lean, 0deg))); } }
 @media (max-width: 600px) {
   .landing-copy { font-size: 16px; line-height: 22px; }
 }
@@ -1149,7 +1141,7 @@ html, body { transition: background-color .5s ease; }
 }
 
 /* ("dice" start screen) the dice are thrown in the white box; its words and Roll the dice show there while the rest waits */
-.dice-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dice-canvas { position: fixed; left: 0; top: 0; pointer-events: none; }   /* (sized by dice3d.js to the window) */
 body.dealing.dice-asking #bar > * { opacity: 1; pointer-events: auto; }
 .dice-spot { display: block; width: 200px; height: 100%; }   /* (the size of the tile-in-play spot) */
 /* (phones: taller, so the dice land clear of the words and the button) */
@@ -1185,10 +1177,8 @@ body.dealing.landing .fab { opacity: 1; pointer-events: auto; }
 body.landing #newBtn { display: none; }
 /* (phones: in the bottom-left corner, as on computers: there's no sheet yet for it to sit on) */
 @media (max-width: 600px) { body.landing .fab { bottom: calc(16px + env(safe-area-inset-bottom)); } }
-/* Settings is on the start screen and in the game, so it stays through the deal rather than going and coming back
-   (phones: it waits in its corner while the sheet is away, then rides up with the sheet) */
+/* Settings is on the start screen and in the game, so it stays through the deal rather than going and coming back */
 body.dealing.from-landing .fab { opacity: 1; pointer-events: auto; }
-@media (max-width: 600px) { body.from-landing:has(#sheet.away) .fab { bottom: calc(16px + env(safe-area-inset-bottom)); } }
 /* (and Settings, without New game, which the dice screen already is) */
 body.dealing.dice-seated .fab { opacity: 1; pointer-events: auto; transition: opacity .4s ease; }
 /* New game only once a game has begun: the hand has started, or (with the dice) you have rolled them */
@@ -1270,6 +1260,14 @@ body.dealing:not(.dice-rolled) #newBtn { display: none; }
    - New game and Settings sit top left, the compass of winds (as on a phone held upright) floats top right,
      the Coach stays bottom right; all three just inside the side players' tiles.
    - Your hand is pinned to the bottom of the screen; the discards and the white box fill the middle. */
+/* New game as the first row of Settings: on phones only (the upright phone layout shows it itself, css/phone-layout.css;
+   a phone held sideways, below). Everywhere else New game stays a button and the row isn't there. */
+html:not(.pm) #pmNewRow, html:not(.pm) #pmNewSep { display: none; }
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) {
+  html:not(.pm) #pmNewRow { display: flex; }
+  html:not(.pm) #pmNewSep { display: block; }
+  html:not(.pm) .fab #newBtn { display: none; }
+}
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) {
   /* a hair taller than the whole screen, so a swipe scrolls it and Safari tucks its address bar and tabs away (it only does that
      when the page is taller than the screen without them); the table then fills the freed space */
@@ -1353,11 +1351,6 @@ body.dealing:not(.dice-rolled) #newBtn { display: none; }
   .pane { top: calc(10px + env(safe-area-inset-top)); bottom: calc(10px + env(safe-area-inset-bottom)); right: calc(var(--edge-r) + 72px); max-height: none; }
 }
 
-/* Phones: once the bottom sheet has slid fully away (the landing page, and the moment before a deal), hide it.
-   Otherwise iPhone Safari shows its white through the see-through toolbar at the bottom of the screen. It slides
-   away first, then hides; it shows again the moment it starts sliding back up. */
-.sheet.away { visibility: hidden; transition: transform .35s var(--ease), visibility 0s .35s; }
-
 /* The iPhone app (js/native-boot.js marks it .native). There's no Safari toolbar to tuck away, so the phone-sideways
    page is exactly the screen's height (no extra pixel to swipe); the notch and home bar are already kept clear by
    the safe-area insets used throughout. */
@@ -1378,26 +1371,7 @@ html body .pane-body h3 { font-family: "Instrument Serif", Georgia, serif; font-
 @media (max-width: 600px) { html body .pane-body h3 { font-size: 28px; line-height: 30px; } }
 @media (max-height: 500px) { html body .pane-body h3 { font-size: 24px; line-height: 26px; } }   /* short windows: it shrinks too */
 
-/* Phones, the end of a hand: a scrim over the table, under the Coach, her bubble, the buttons (New game, Settings) and
-   the bottom sheet with Start new game, so she and her summary stand out. It fades in with the end of the hand and
-   out as the next one starts. */
-@media (max-width: 600px) {
-  body::after { content: ""; position: fixed; inset: 0; z-index: 19; background: rgba(28, 28, 26, .32); opacity: 0; visibility: hidden;
-    pointer-events: none; transition: opacity .4s ease, visibility 0s .4s; }   /* (the sheet is 20) */
-  body.hand-over::after { opacity: 1; visibility: visible; transition: opacity .4s ease; }
-}
 
-/* ("Learn to play", ?start=learn-inline) in the coach's sheet, a line under each group of your hand: green a finished
-   set, gold your pair, dotted still short of tiles; a small key under them says which is which */
-.foot-shape.lined { row-gap: 18px; padding-bottom: 4px; }
-.foot-shape.lined .fs-tiles { position: relative; }
-.foot-shape.lined .fs-tiles::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: -9px; height: 3px; border-radius: 2px; }
-.foot-shape.lined .set::after, .fs-key .set::before { background: #2f7d57; }
-.foot-shape.lined .pair::after, .fs-key .pair::before { background: #c79a2e; }
-.foot-shape.lined .part::after, .fs-key .part::before { height: 0; border-top: 3px dotted #9a958c; border-radius: 0; background: none; }
-.pane-body .pane-foot .fs-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; line-height: 16px; }
-.fs-key span { display: inline-flex; align-items: center; gap: 6px; }
-.fs-key span::before { content: ""; width: 16px; height: 3px; border-radius: 2px; }
 
 /* ("Learn to play", ?start=learn: js/learn.js) the walkthrough before the first game: its own screen on the page's
    beige, the coach and her bubble at the top, the tiles for this step in the middle, one button at the bottom */
@@ -1408,57 +1382,239 @@ html body .pane-body h3 { font-family: "Instrument Serif", Georgia, serif; font-
 .nux-dots i { flex: 1; height: 4px; border-radius: 2px; background: rgba(0, 0, 0, .1); transition: background .3s ease; }
 .nux-dots i.on { background: #114e38; }
 .nux-skip { border: 0; background: none; padding: 8px 4px; font: inherit; font-size: 15px; color: #6c6c6c; cursor: pointer; }
+.nux-x { display: none; }
+.nux-board.slotted { flex-direction: column; align-items: center; gap: 28px; }   /* (the outlines above, the hand below) */
+.nux-row { display: flex; justify-content: center; align-items: flex-start; gap: inherit; column-gap: 12px; }
+.nux-board.slotted .nux-row { column-gap: 12px; }
+.nux-hand { min-height: calc(var(--nux-w) * var(--tile-r) + 12px); }
+@media (max-width: 600px) { .nux-board.slotted .nux-row { column-gap: 6px; } }
+.nux.in-pane .nux-board.slotted .nux-row { column-gap: 6px; }
+/* computers: a full-screen modal over the table, the table showing faintly through, closed with the X in the corner */
+@media (min-width: 601px) {
+  .nux { background: color-mix(in srgb, var(--page) 90%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .nux-skip { display: none; }
+  .nux-x { display: grid; position: absolute; top: 20px; right: 20px; }
+}
 .nux-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; width: 100%; max-width: 720px; margin: 0 auto; min-height: 0; }
-.nux-say { display: flex; align-items: flex-end; gap: 14px; width: 100%; max-width: 520px; }
-.nux-coach { flex: none; padding-bottom: 14px; }
+.nux-say { --focus: 64px; flex: none; display: flex; align-items: flex-start; gap: 14px; width: 100%; max-width: 520px; }
+.nux-coach { flex: none; padding-top: var(--focus); }
+/* her lines stack like messages in a space of fixed height (newest at the bottom; older ones scroll up out of view),
+   so the tiles under it stay put from step to step */
+/* the newest always sits in the same place, beside her (`--focus` down from the top); the ones before it move up
+   above it, dimmed, fading out at the top (the space after them lets the newest scroll up to its place) */
+.nux-msgs { --msgs-h: 236px; position: relative; flex: 0 1 auto; width: 100%; height: var(--msgs-h); box-sizing: content-box; display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  overflow: hidden; padding: 8px 10px 16px; margin: -8px -10px -16px;
+  -webkit-mask-image: linear-gradient(transparent, #000 calc(var(--focus) - 12px)); mask-image: linear-gradient(transparent, #000 calc(var(--focus) - 12px)); }
+.nux-msgs::before { content: ""; flex: none; height: calc(var(--focus) - 8px); }
+@media all { .nux:not(.in-pane) .nux-msgs::before { height: var(--msgs-h); } }   /* (room above, so a short first line can still sit level with her) */
+.nux-msgs::after { content: ""; flex: none; height: var(--msgs-h); }
+.nux-bubble { transition: opacity .4s ease; }
+.nux-bubble:not(:last-of-type) { opacity: .45; }
 .nux-coach .coach-tile { --w: 56px; }
-.nux-bubble { flex: 1; margin: 0; padding: 16px 20px; border-radius: 22px 22px 22px 6px; background: #fff; color: var(--text);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .08); font-size: 17px; line-height: 24px; transform-origin: bottom left; }
-.nux-play { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; }
+.nux-bubble { flex: none; margin: 0; padding: 16px 20px; border-radius: 22px; background: #fff; color: var(--text);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .08); font-size: 17px; line-height: 24px; transform-origin: top left; }
+.nux-bubble:last-of-type { border-top-left-radius: 6px; }   /* (the newest points at her) */
+/* the tiles' area keeps the height of its tallest step (outlines above, hand below), its rows from the top */
+.nux-play { --n: 14; --gap: 4px; --nux-w: clamp(20px, calc((min(100vw, 720px) - 40px - 6 * 10px - var(--n) * var(--gap)) / var(--n)), 60px);
+  flex: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 18px; width: 100%;
+  height: calc(22px + 18px + 2 * (var(--nux-w) * (var(--tile-r) + var(--depth)) + 1px + 24px) + 28px + 16px + 36px); }
+.nux-pond:empty { display: none; }
 .nux-task { min-height: 22px; margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; color: var(--text); text-align: center; }
-.nux-task.nope { font-weight: 400; color: #8a5a00; }
+.nux-err { min-height: 22px; margin: -4px 0 0; font-size: 16px; line-height: 22px; color: #8a5a00; text-align: center; }
+.nux-err.show { animation: nux-err .3s ease both; }
+@keyframes nux-err { from { opacity: 0; transform: translateY(-4px); } }
 .nux-pond { min-height: 0; display: flex; justify-content: center; }
 .nux-pond:not(:empty) { margin-bottom: 8px; }
 /* tiles: as big as fits the row (up to 60px; 14 across on a phone) */
-.nux-board { --gap: 4px; --nux-w: clamp(20px, calc((min(100vw, 720px) - 40px - 6 * 10px - var(--n, 5) * var(--gap)) / var(--n, 5)), 60px);
-  display: flex; flex-wrap: nowrap; justify-content: center; align-items: flex-start; gap: 12px; }
+.nux-board { display: flex; flex-wrap: nowrap; justify-content: center; align-items: flex-start; gap: 12px; }
 .tile.nuxt { --w: var(--nux-w, 48px); }
 .nux-pond .tile.nuxt { --w: clamp(36px, 12vw, 56px); }
 .nux-g { position: relative; display: flex; gap: var(--gap, 4px); padding-bottom: 12px; }
-.nux-g::after { content: ""; position: absolute; left: 3px; right: 3px; bottom: 0; height: 3px; border-radius: 2px; }
-.nux-g.set::after { background: #2f7d57; }
-.nux-g.pair::after { background: #c79a2e; }
+/* under each group of the winning hand, its name: Set or Pair */
+.nux-g::after { position: absolute; left: 0; right: 0; bottom: 0; font-size: 12px; line-height: 14px; font-weight: 600; color: #6c6c6c; text-align: center; }
+/* above each group of the winning hand, its name: Set 1 to Set 4, Pair (Figma 2678:89743); while the hand is there to
+   pick from, they're hidden but keep their room, so the outlines don't move */
+.nux-board, .nux-row { counter-reset: nux-set; }
+.nux-g.set, .nux-g.pair { padding-top: 22px; }
+.nux-g.set { counter-increment: nux-set; }
+.nux-g.set::before, .nux-g.pair::before { position: absolute; left: -20px; right: -20px; top: 0; font-size: 12px; line-height: 14px; font-weight: 600; color: #6c6c6c; text-align: center; white-space: nowrap; animation: nux-label .4s ease both; }
+.nux-g.set::before { content: "Set " counter(nux-set); }
+.nux-g.pair::before { content: "Pair"; }
+.nux-board.slotted:has(.nux-hand .nux-t) .nux-g::before { visibility: hidden; }
+@keyframes nux-label { from { opacity: 0; } }
 .nux-g.part::after { height: 0; border-top: 3px dotted #9a958c; border-radius: 0; }
 .nux-g.rest { opacity: .45; transition: opacity .4s ease; }
 .nux-t { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+/* (an outline under a tile on its way into it: stays until the tile rests there) */
+.nux-t:has(> .nux-under) { position: relative; }
+.nux-under { position: absolute; top: 0; left: 50%; translate: -50% 0; margin: 0; }
+.nux-t > .nux-under + .tile { position: relative; z-index: 1; }
+/* (the Set / Pair labels fade in with their outlines once; redrawn as tiles go in, they don't fade again) */
+.nux-board.settled .nux-g::before { animation: none; }
+/* an outline is a whole tile's footprint, face and 3D edge; a tile keeps the same room below for its edge, so the
+   Set / Pair labels sit at one height on every step, empty or filled */
+.nux-t .tile.nuxt { margin-bottom: calc(var(--w) * var(--depth) + 1px); }
+.nux-slot { display: block; box-sizing: border-box; width: var(--nux-w); height: calc(var(--nux-w) * 1.75); margin-bottom: calc(var(--nux-w) * (var(--tile-r) + var(--depth) - 1.75) + 1px);
+  border: 1.8px dashed rgba(154, 149, 140, .6); border-radius: calc(var(--nux-w) * .16); }   /* (an empty place in the hand) */
 .nux-t small { font-size: 12px; line-height: 14px; color: #6c6c6c; }
 .nux-t .tile { transition: translate .2s ease; }
 button.tile.nuxt { cursor: pointer; }
 .nux-t.picked .tile { translate: 0 -10px; box-shadow: inset 0 0 0 2px #2f7d57, var(--sides), var(--drop); }
 .nux-foot { display: flex; justify-content: center; }
-.nux-next { min-width: 200px; background: #d7251c; transition: opacity .3s ease; }
-.nux-next.nux-wait { opacity: 0; pointer-events: none; }
+.nux-next { min-width: 200px; background: #d7251c; transition: opacity .3s ease, background .3s ease, color .3s ease; }
+.nux .nux-next.nux-wait, .nux:not(.in-pane) .nux-next.nux-wait { background: #e4e1da; color: #a8a49b; cursor: default; pointer-events: none; }   /* (always there; greyed out until she's ready, or the step is done) */
 .nux.nux-end .nux-play { display: none; }
 @media (max-width: 600px) {
-  .nux-main { gap: 28px; justify-content: flex-start; padding-top: 6vh; }
-  .nux-say { flex-direction: column; align-items: flex-start; }
-  .nux-bubble { border-radius: 6px 22px 22px 22px; font-size: 16px; line-height: 22px; transform-origin: top left; }
+  .nux-main { gap: 24px; justify-content: flex-start; padding-top: 4vh; }
+  .nux-say { flex-direction: column; align-items: stretch; gap: 10px; }
+  .nux-msgs { --msgs-h: clamp(110px, calc(100dvh - 590px), 300px); }
+  .nux-bubble { font-size: 16px; line-height: 22px; }
+  .nux-say { --focus: 44px; }
   .nux-coach { padding: 0 0 0 6px; }
   .nux-coach .coach-tile { --w: 48px; }
-  .nux-board { --gap: 2px; gap: 6px; margin: 0 -12px; --nux-w: clamp(18px, calc((100vw - 16px - 5 * 6px - var(--n, 5) * var(--gap)) / var(--n, 5)), 60px); }
+  .nux-play { --gap: 2px; --nux-w: clamp(18px, calc((100vw - 16px - 5 * 6px - var(--n) * var(--gap)) / var(--n)), 60px); }
+  .nux-board { gap: 6px; margin: 0 -12px; }
   .nux-next { width: 100%; }
 }
 
-/* (first visit) the coach's offer to teach you, in a bubble beside her on the start screen; she can be tapped too */
-.landing-offer { position: fixed; z-index: 61; max-width: min(240px, calc(100vw - 48px)); padding: 12px 16px; border: 0; border-radius: 20px 20px 6px 20px;
-  background: rgba(255, 255, 255, .96); color: var(--text); font: inherit; font-size: 15px; line-height: 20px; text-align: left; cursor: pointer;
-  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .08), 0 8px 24px rgba(0, 0, 0, .12); -webkit-tap-highlight-color: transparent; }
-.landing-offer b { font-weight: 600; }
-.landing-coach.offering { pointer-events: auto; cursor: pointer; }
-@media (max-width: 600px) { .landing-offer { border-radius: 20px; text-align: center; } }
+/* (first-visit offer) the walkthrough inside her panel: no screen of its own, no second coach (the panel is hers),
+   the tiles sized to the panel's width */
+.nux.in-pane { position: static; inset: auto; z-index: auto; background: none; padding: 0 0 4px; container-type: inline-size; }
+.nux.in-pane .nux-coach { display: none; }
+.nux.in-pane .nux-skip { display: none; }   /* (closing her panel skips it) */
+.nux.in-pane .nux-top { padding-right: 48px; min-height: 36px; }   /* (clear of the panel's close button on phones) */
+@media (min-width: 601px) { .nux.in-pane .nux-top { padding-right: 0; } }
+.nux.in-pane .nux-main { flex: none; gap: 24px; padding: 20px 0 24px; justify-content: flex-start; }
+.nux.in-pane .nux-say { flex-direction: column; }
+.nux.in-pane .nux-say { --focus: 40px; }
+.nux.in-pane .nux-msgs { --msgs-h: 200px; }
+.nux.in-pane .nux-bubble { padding: 12px 16px; background: #f1eee8; box-shadow: none; font-size: 16px; line-height: 22px; }
+.nux.in-pane .nux-play { --gap: 2px; --nux-w: clamp(16px, calc((100cqw - 5 * 6px - var(--n) * var(--gap)) / var(--n)), 52px); }
+.nux.in-pane .nux-board { margin: 0; gap: 6px; }
+.nux.in-pane .nux-next { width: 100%; }
+.nux-title, .nux-foot .nux-dots { display: none; }
 
-/* her sheet's last section: the walkthrough, and the Extra help switch */
-.pane-learn { display: flex; flex-direction: column; gap: 4px; margin: 20px 0 0; padding-top: 12px; border-top: 1px solid var(--hair); }
-.pane-tour { align-self: flex-start; padding: 8px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; line-height: 20px; cursor: pointer; }
-.pane-tour b { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.pane-learn .set-toggle { width: 100%; padding: 8px 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+/* (Figma 2725:97351, on phones and computers alike): a page of its own, no chat bubbles. Her tile at the top in the
+   middle, her line under it as large text (one at a time, the next taking its place); then the winning hand's outlines
+   with Set 1 to Set 4 and Pair under them, the task, and the hand; the progress bar and Continue along the bottom.
+   The close button sits in the top right corner. */
+.nux:not(.in-pane) { --main-gap: clamp(20px, 100vh - 640px, 32px); --hdr: calc(64px + env(safe-area-inset-top)); --main-pt: clamp(0px, 100vh - 750px, 63px); --gg: 14px; --line: 24px; --line-h: 30px; --line-w: 279px; --coach-w: 52px;
+  background: #f2efe8; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; display: flex; flex-direction: column; }
+.nux:not(.in-pane) .nux-top { position: absolute; top: 0; left: 0; right: 0; z-index: 1; max-width: none; margin: 0; height: var(--hdr); box-sizing: border-box;
+  padding: calc(19px + env(safe-area-inset-top)) 16px 0; justify-content: flex-end; align-items: flex-start; pointer-events: none; }
+.nux:not(.in-pane) .nux-title { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* (for screen readers) */
+.nux:not(.in-pane) .nux-top .nux-dots, .nux:not(.in-pane) .nux-skip { display: none; }
+.nux:not(.in-pane) .nux-x { display: grid; position: static; width: 36px; height: 36px; border-radius: 50%; background: #f2f2f2; color: #222; mix-blend-mode: multiply; place-items: center; pointer-events: auto; }
+.nux:not(.in-pane) .nux-main { position: static; flex: 1; min-height: 0; max-width: none; margin: 0; padding: calc(var(--hdr) + var(--main-pt)) 0 32px; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: var(--main-gap); }   /* (from the top, so nothing moves when the hand comes in) */
+/* her, and her line under her */
+.nux:not(.in-pane) .nux-say { --focus: 0px; position: static; flex: none; flex-direction: column; align-items: center; gap: 15px; width: auto; max-width: none; }
+.nux:not(.in-pane) .nux-coach { padding-top: 0; }
+.nux:not(.in-pane) .nux-coach .coach-tile { --w: var(--coach-w); }
+.nux:not(.in-pane) .nux-msgs { --msgs-h: auto; position: relative; display: grid; width: min(var(--line-w), calc(100vw - 48px)); height: auto;
+  position: relative; min-height: 0; margin: 0; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }   /* (as tall as the line showing: the tiles centre under what you see, and glide when it changes, js/learn.js) */
+.nux:not(.in-pane) .nux-msgs::before, .nux:not(.in-pane) .nux-msgs::after { display: none; }
+/* (each sentence its own centred block: one still to come never pulls the one showing off centre) */
+.nux-line > span { display: block; }
+.nux-line { grid-area: 1 / 1; align-self: start; margin: 0; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: var(--line); line-height: var(--line-h);
+  letter-spacing: -.78px; color: #222; text-align: center; text-wrap: balance; }
+/* the tiles: the outlines, with their labels under them, across the width; the hand a little bigger */
+.nux:not(.in-pane) .nux-play { --gap: 2px; --nux-w: min(48px, calc((100vw - 32px - 4 * var(--gg) - 9 * var(--gap)) / 14), calc((100vh - 520px) / 3.2));
+  --nux-hw: min(calc(var(--nux-w) * 1.1), calc((100vw - 32px - 13 * 3px) / 14));   /* (16px from each side, as Continue) */ height: auto; gap: 0; max-width: none; }
+.nux:not(.in-pane) .nux-board { gap: 16px; margin: 0; }
+.nux:not(.in-pane) .nux-board.slotted { display: contents; }   /* (its rows go in the column: outlines, the task, the hand) */
+.nux:not(.in-pane) .nux-board.slotted .nux-row { column-gap: var(--gg); }
+/* (her line, then the task and your tiles, then the outlines they go into, lowest: Figma, Dec 20) */
+.nux:not(.in-pane) .nux-board.slotted .nux-row:first-child { order: 4; margin-top: var(--out-gap); }
+.nux:not(.in-pane) .nux-play { --out-gap: clamp(20px, 100vh - 640px, 40px); --hand-h: calc(var(--nux-hw) * (var(--tile-r) + var(--depth)) + 1px + 12px); }
+/* The tiles fill the room between her line and the progress bar, centred in it. With no task or tiles to tap (the
+   first step, the last, and once your tiles are all in), `solo`: just the outlines, in the middle; the task and your
+   tiles come in above them, pushing them down (js/learn.js) */
+.nux:not(.in-pane) .nux-play { position: relative; flex: 1 1 auto; min-height: 0; justify-content: center; }   /* (relative: held in place for a small move, js/learn.js hold) */
+.nux:not(.in-pane) .nux-board:not(.slotted) { order: 4; }
+.nux:not(.in-pane) .nux-play.solo :is(.nux-task, .nux-err, .nux-hand) { display: none; }
+.nux:not(.in-pane) .nux-play.solo .nux-board.slotted .nux-row:first-child { margin-top: 0; }
+.nux:not(.in-pane) .nux-board:not(.slotted) .nux-g.set, .nux:not(.in-pane) .nux-board:not(.slotted) .nux-g.pair { margin: 0 calc(var(--gg) / 2 - 8px); }
+.nux:not(.in-pane) .nux-task { order: 1; min-height: 20px; margin-bottom: 24px; padding: 0 20px; font-size: 15px; line-height: 20px; font-weight: 500; letter-spacing: -.2px; color: #222; text-align: center; }
+.nux:not(.in-pane) .nux-hand { order: 2; min-height: var(--hand-h); }
+.nux:not(.in-pane) .nux-hand .nux-g { --gap: 3px; }
+.nux:not(.in-pane) .nux-hand .tile.nuxt { --w: var(--nux-hw); }
+.nux:not(.in-pane) .nux-err { order: 3; min-height: 18px; margin-top: 16px; padding: 0 20px; font-size: 14px; line-height: 18px; text-align: center; }
+.nux:not(.in-pane) .nux-g.set, .nux:not(.in-pane) .nux-g.pair { padding-top: 0; padding-bottom: 28px; }
+.nux:not(.in-pane) .nux-g.set::before, .nux:not(.in-pane) .nux-g.pair::before { top: auto; bottom: 0; font-size: 12px; line-height: 14px; }
+.nux:not(.in-pane) .nux-board.slotted:has(.nux-hand .nux-t) .nux-g::before { visibility: visible; }
+/* the progress bar, then Continue */
+.nux:not(.in-pane) .nux-foot { position: static; flex: none; display: block; }
+.nux:not(.in-pane) .nux-foot .nux-dots { display: flex; gap: 4px; }
+.nux:not(.in-pane) .nux-foot .nux-dots i { border-radius: 0; background: #ddd; }
+.nux:not(.in-pane) .nux-foot .nux-dots i.on { background: #222; }
+/* (a segment behind the one you're on goes back to it: a taller strip to tap than the 4px it shows) */
+.nux:not(.in-pane) .nux-foot .nux-dots { padding: 10px 0; margin: -10px 0; background-clip: content-box; }
+.nux:not(.in-pane) .nux-foot .nux-dots i.back { cursor: pointer; }
+.nux:not(.in-pane) .nux-buttons { display: flex; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+.nux:not(.in-pane) .nux-next { flex: 1; min-width: 0; width: auto; height: 48px; padding: 0 24px; border-radius: 12px; background: #222; color: #fff;
+  font-size: 16px; line-height: 20px; font-weight: 500; }
+/* computers: the same page, larger; Continue on the right */
+@media (min-width: 601px) {
+  .nux:not(.in-pane) { --hdr: 88px; --main-pt: clamp(0px, 100vh - 760px, 48px); --gg: 28.8px; --line: 32px; --line-h: 38px; --line-w: 560px; --coach-w: 56px; }
+  .nux:not(.in-pane) .nux-top { padding: 24px 40px 0; }
+  .nux:not(.in-pane) .nux-x { width: 40px; height: 40px; }
+  .nux:not(.in-pane) .nux-play { --out-gap: clamp(16px, 100vh - 740px, 32px); }
+  .nux:not(.in-pane) { --main-gap: clamp(16px, 100vh - 740px, 32px); }
+  .nux:not(.in-pane) .nux-play { --gap: 9.6px; --nux-w: max(26px, min(48px, calc((100vw - 298px) / 14), calc((100vh - 718px - var(--main-pt)) / 3.2))); --nux-hw: calc(var(--nux-w) * 1.1); }
+  .nux:not(.in-pane) .nux-hand .nux-g { --gap: 5.6px; }
+  .nux:not(.in-pane) .nux-task { font-size: 16px; }
+  .nux:not(.in-pane) .nux-buttons { height: 96px; box-sizing: border-box; padding: 0 40px; align-items: center; justify-content: flex-end; }
+  .nux:not(.in-pane) .nux-next { flex: none; min-width: 112px; height: auto; padding: 14px 48px; }
+}/* (a short computer window, a laptop's browser: a smaller header, line and button row, so the outlines stay clear of
+   the progress bar) */
+@media (min-width: 601px) and (max-height: 780px) {
+  .nux:not(.in-pane) { --hdr: 64px; --line: 26px; --line-h: 32px; --coach-w: 44px; }
+  .nux:not(.in-pane) .nux-buttons { height: 72px; }
+  .nux:not(.in-pane) .nux-play { --nux-w: max(26px, min(48px, calc((100vw - 298px) / 14), calc((100vh - 580px - var(--main-pt)) / 3.2))); }
+}
+
+
+/* her own lines (not a note: guide, first-visit offer, help): she isn't grown, so the bubble sits on her resting size */
+.bubble.rest { --bubble-lift: calc(6px + (var(--coach-tw) * (1.5 + var(--depth)) + 1px) + 16px);   /* (clear of her tilted tile) */ translate: calc(-1 * var(--coach-nudge) - 6px + var(--coach-dx, 0px)) calc(var(--ride, 0px) + var(--coach-dy, 0px)); }
+
+/* the dice step: the coach in her corner can be tapped, and her bubble (her first-visit offer) shows */
+body.dealing.dice-seated .coach { pointer-events: auto; }
+body.dealing.dice-seated .bubble { opacity: 1; pointer-events: auto; }
+
+
+/* Practice mode (the hand after the walkthrough), from Figma 2679:99480: a red wash from the top of the window fading into
+   the table, with "Practice mode" and a small Exit pill centered in it; the banner pushes all three other players down */
+.practice-tag { position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 21px;
+  padding: calc(23px + env(safe-area-inset-top)) 16px 16px; color: #fff; white-space: nowrap;
+  font-size: 14px; font-weight: 500; letter-spacing: -.028px; line-height: 18px;
+  animation: practice-in .45s ease both; }
+.practice-tag > span { display: inline-flex; align-items: center; gap: 4px; }
+.practice-tag > span::before { content: ""; width: 6px; height: 6px; margin: 3px; border-radius: 50%; background: #fff;
+  animation: practice-dot 1.3s ease-in-out infinite alternate; }
+body.in-practice { --wash-top: calc(env(safe-area-inset-top) + 12px);   /* (solid red as far as the status-bar strip reaches: Safari paints that strip one flat colour, so the fade starts where it ends) */
+  --practice-wash: linear-gradient(#d8241e var(--wash-top), rgba(222, 60, 52, .55) calc(var(--wash-top) + 80px), rgba(232, 140, 130, .18) calc(var(--wash-top) + 160px), rgba(244, 242, 236, 0) calc(var(--wash-top) + 228px));
+  background: var(--practice-wash) top / 100% calc(var(--wash-top) + 228px) no-repeat, var(--page); }
+.practice-tag[hidden] { display: none; }
+/* (and up behind the phone's status bar: Safari colours it from a bar fixed along the top of the page, and from the
+   theme colour, js/practice.js) */
+body.in-practice::after { content: ""; position: fixed; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top) + 12px); z-index: 3; pointer-events: none;
+  background: #d8241e; }   /* (the same red the wash starts with, so no edge where it ends) */
+/* its way out: a translucent white pill (ends practice and starts a real game) */
+.practice-exit { min-width: 64px; padding: 8px 16px; border: 0; border-radius: 100px; background: rgba(255, 255, 255, .7); color: #222;
+  font: inherit; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0; cursor: pointer; transition: background .2s ease; }
+.practice-exit:hover { background: #fff; }
+.practice-exit:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@keyframes practice-in { from { opacity: 0; } }
+@keyframes practice-dot { from { opacity: .45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .practice-tag, .practice-tag > span::before { animation: none; } }
+
+/* the Coach's speech bubbles are hidden for now (2026-12-10), on every screen; Settings → Developer → Speech bubbles
+   (or ?bubbles) brings them back (js/ui.js). She still has her tips when you tap her. */
+html:not(.bubbles-on) #bubble:not([data-id="practice"]) { display: none !important; }   /* (practice mode's lines always show: js/practice.js) */
+/* in their place, a red dot on the corner of her tile while she has a tip you haven't read (gone once you open her);
+   it rides on the tile, so it bobs and tilts with her */
+html:not(.bubbles-on) .coach.has-unread .ct-body::after { content: ""; position: absolute; z-index: 3; pointer-events: none;
+  top: calc(var(--w) * -.13); right: calc(var(--w) * -.13); width: max(12px, calc(var(--w) * .26)); aspect-ratio: 1; border-radius: 50%;
+  background: var(--red); box-shadow: 0 0 0 2px var(--page); animation: coachDot .35s var(--spring) both; }
+@keyframes coachDot { from { transform: scale(0); } }

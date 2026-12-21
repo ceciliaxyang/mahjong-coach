@@ -5,19 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script>
   // Phones (600px wide or less): the phone layout, js/phone-layout.js + css/phone-layout.css, laid over the game's own
-  // phone layout (the bottom sheet). Settings -> Developer -> "Bottom sheet layout" turns it off on this device;
-  // ?phone=sheet or ?phone=new picks one just for that visit. Right after the viewport line (before
-  // it, an iPhone reads the page as 980px wide), and before every stylesheet and the game.
+  // phone rules in css/style.css. Right after the viewport line (before it, an iPhone reads the page as 980px wide),
+  // and before every stylesheet and the game.
   (function () {
-    var q = new URLSearchParams(location.search).get("phone"), sheet = false;
-    try { sheet = localStorage.getItem("mahjong-coach:dev-sheet") === "1"; } catch (e) { /* storage unavailable */ }
-    if (q === "sheet" || q === "new") sheet = q === "sheet";
-    if (sheet) return;
     var mq = matchMedia("(max-width: 600px)"), picked = mq.matches;
-    if (picked) document.write('<script src="js/phone-layout.js?v=6"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=5">');
-    // (the layout is picked as the page loads, so crossing 600px reloads it; but never twice within a few seconds, in
-    // case a browser reports the width late and it would go round and round: a reload that comes too soon waits, and
-    // happens then if the width is still on the other side, so turning a phone back and forth never strands a layout)
+    if (picked) document.write('<script src="js/phone-layout.js?v=585e0ca5"><\/script><link rel="stylesheet" href="css/phone-layout.css?v=63daec67">');
+    // (the layout is picked as the page loads, so crossing 600px reloads it: once the window has stopped changing
+    // size, so dragging a window's edge back and forth reloads it once, at the end, not partway through and again
+    // later. Never twice within a few seconds either, in case a browser reports the width late and it would go round
+    // and round: a reload that comes too soon waits, and happens then if the width is still on the other side, so
+    // turning a phone back and forth never strands a layout. Just before it, the game saves where you are
+    // ("mc:layout-reload", ui.js), so the reload comes back to the table, not the start screen.)
     var wait = 0;
     function check() {
       wait = 0;
@@ -26,9 +24,13 @@
       var left = 4000 - (Date.now() - last);
       if (left > 0) { wait = setTimeout(check, left + 50); return; }
       try { sessionStorage.setItem("mc-phone-reload", String(Date.now())); } catch (e) {}
+      try { dispatchEvent(new Event("mc:layout-reload")); } catch (e) {}
+      try { sessionStorage.setItem("mc-layout-back", "1"); } catch (e) {}   // (this reload only: the game comes back, ui.js LAYOUT_BACK)
       location.reload();
     }
-    mq.addEventListener("change", function () { if (!wait) check(); });
+    function soon() { clearTimeout(wait); wait = setTimeout(check, 400); }
+    mq.addEventListener("change", soon);
+    addEventListener("resize", function () { if (wait) soon(); });
   })();
 </script>
 <meta name="theme-color" content="#f2efe8">
@@ -61,15 +63,71 @@
   if (!/Macintosh|Mac OS X|iPhone|iPad|iPod/.test(navigator.userAgent)) document.documentElement.classList.add("no-sf");
 </script>
 <!-- the tile style, shared with the other Mahjong projects (generated from mahjong-setup/design/tile-materials.json) -->
-<link rel="stylesheet" href="css/tile-materials.css">
+<link rel="stylesheet" href="css/tile-materials.css?v=fc6ce315">
+<!-- stamp:start (made by scripts/stamp.mjs on each commit: don't edit by hand) -->
 <script type="importmap">
 { "imports": {
-  "three": "./js/lib/three.module.min.js",
-  "three/addons/geometries/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js",
-  "rapier": "./js/lib/rapier.es.js"
+  "three": "./js/lib/three.module.min.js?v=282d1087",
+  "three/addons/geometries/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
+  "rapier": "./js/lib/rapier.es.js?v=c710863f",
+  "./js/coach-art-guanyin-v1.js": "./js/coach-art-guanyin-v1.js?v=8f2077b9",
+  "./js/coach-art-guanyin-v2.js": "./js/coach-art-guanyin-v2.js?v=daeed5a7",
+  "./js/coach-art.js": "./js/coach-art.js?v=07a58de2",
+  "./js/coach-tuner.js": "./js/coach-tuner.js?v=91d65cf9",
+  "./js/coach.js": "./js/coach.js?v=2fe28716",
+  "./js/confetti.js": "./js/confetti.js?v=0905928b",
+  "./js/deal-anim.js": "./js/deal-anim.js?v=e7e88257",
+  "./js/dice3d.js": "./js/dice3d.js?v=fcd928f2",
+  "./js/engine.js": "./js/engine.js?v=95c7b3f7",
+  "./js/game.js": "./js/game.js?v=507af7cc",
+  "./js/lang.js": "./js/lang.js?v=66409b1b",
+  "./js/learn.js": "./js/learn.js?v=3e6d6d7e",
+  "./js/native-boot.js": "./js/native-boot.js?v=7abcb3f9",
+  "./js/native.js": "./js/native.js?v=c7b146e6",
+  "./js/phone-layout.js": "./js/phone-layout.js?v=585e0ca5",
+  "./js/practice.js": "./js/practice.js?v=a098fe37",
+  "./js/sound.js": "./js/sound.js?v=9c342a48",
+  "./js/spring.js": "./js/spring.js?v=bf911f40",
+  "./js/strategy.js": "./js/strategy.js?v=7b5f8ce7",
+  "./js/swipe.js": "./js/swipe.js?v=d782fe84",
+  "./js/tile-look3d.js": "./js/tile-look3d.js?v=17f35be2",
+  "./js/tile-style.js": "./js/tile-style.js?v=8d3367be",
+  "./js/tiles.js": "./js/tiles.js?v=8b4f364b",
+  "./js/tiles3d.js": "./js/tiles3d.js?v=0d94a45f",
+  "./js/ui.js": "./js/ui.js?v=1116839d",
+  "./js/lib/RoundedBoxGeometry.js": "./js/lib/RoundedBoxGeometry.js?v=8baa1682",
+  "./js/lib/rapier.es.js": "./js/lib/rapier.es.js?v=c710863f",
+  "./js/lib/three.module.min.js": "./js/lib/three.module.min.js?v=282d1087"
 } }
 </script>
-<link rel="stylesheet" href="css/style.css?v=125">
+<!-- stamp:end -->
+<!-- ?3d: the page's own tiles are see-through from the very first paint (the solid ones, js/tiles3d.js, are drawn over
+     them), so the flat ones never flash up first. If 3D hasn't drawn within 8 seconds, or can't, they come back.
+     (The selectors match TILES and SKIP in js/tiles3d.js.) -->
+<style>
+  html.t3 :is(.table, #sheet, .deal-layer) .tile:not(:is(.modal-card, .pane, .coach, .nux, .btn, .say, .landing-intro) .tile) { background: none !important; box-shadow: none !important; }
+  html.t3 :is(.table, #sheet, .deal-layer) .tile:not(:is(.modal-card, .pane, .coach, .nux, .btn, .say, .landing-intro) .tile) svg { visibility: hidden !important; }
+  html.t3 :is(.table, #sheet) .dcount { visibility: hidden; }
+  /* (the walkthrough's tiles too: js/tiles3d.js, NUX) */
+  html.t3 .nux:not(.in-pane) .tile { background: none !important; box-shadow: none !important; }
+  html.t3 .nux:not(.in-pane) .tile svg { visibility: hidden !important; }
+  /* (the page's own flat tile thrown onto the pile, and its shadow: the solid tile makes that flight, so the flat one
+     never shows on top of it, thicker, and then vanishes as it lands) */
+  html.t3 body > .tile, html.t3 body > .fly-shadow { visibility: hidden !important; }
+  /* the Coach tile: her drawing stays, on the solid tile's top; its drawn side and shadow go */
+  /* (and until the solid tile is ready, no flat one either: she'd show flat, then change into the solid one) */
+  html.t3:not(.t3ok) :is(.coach, .landing-coach, .nux-coach) .coach-tile { visibility: hidden; }
+  html.t3.t3ok :is(.coach, .landing-coach, .nux-coach) :is(.ct-rim, .ct-edge, .ct-shadow) { visibility: hidden; }
+  html.t3.t3ok :is(.coach, .landing-coach, .nux-coach) .ct-face { background: none; box-shadow: none; opacity: 0; }   /* (her drawing is painted into the solid tile) */
+</style>
+<script>
+  if (new URLSearchParams(location.search).has("3d")) {
+    document.documentElement.classList.add("t3");
+    import("./js/tiles3d.js?v=0d94a45f");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
+    setTimeout(function () { if (!document.documentElement.classList.contains("t3ok")) document.documentElement.classList.remove("t3"); }, 8000);
+  }
+</script>
+<link rel="stylesheet" href="css/style.css?v=22b58032">
 </head>
 <body>
 <script>
@@ -77,12 +135,18 @@
   // landing pile appears. ui.js / deal-anim.js take over these classes once they load (same check as ui.js load())
   (function () {
     var q = new URLSearchParams(location.search);
-    if (q.has("autoplay")) return;
+    if (q.has("autoplay") || q.has("style")) return;   // (?style: a table in play, js/tile-style.js)
     var key = q.has("sandbox") || q.has("start") ? "mahjong-coach:test" : "mahjong-coach:v1", s = null;
     try { s = JSON.parse(localStorage.getItem(key)); } catch (e) { /* storage unavailable */ }
-    if (q.has("start") || !(s && s.version === 1 && s.players)) document.body.classList.add("dealing", "dealing-hide", "landing");
+    var saved = !!(s && s.version === 1 && s.players), back = false;
+    // (just reloaded for the other layout: the game comes back even with ?start, as in ui.js LAYOUT_BACK)
+    try { back = saved && sessionStorage.getItem("mc-layout-back") === "1"; } catch (e) {}
+    if ((q.has("start") && !back) || !saved) document.body.classList.add("dealing", "dealing-hide", "landing");
   })();
 </script>
+  <!-- (practice mode, the hand after the walkthrough: a banner across the top of the window, with its way out;
+       it pushes the whole table down) -->
+  <div class="practice-tag" id="practiceTag" hidden><span>Practice mode</span><button type="button" class="practice-exit">Exit</button></div>
   <div class="page">
     <h1 class="visually-hidden">Mahjong coach</h1>
 
@@ -106,8 +170,8 @@
       <section class="seat seat-right" data-p="1"></section>
     </main>
 
-    <!-- phones: your part of the game (latest move + your tiles) lives in this bottom sheet -->
-    <div class="sheet" id="sheet" aria-label="Your move and your hand"><button type="button" class="sheet-grab" id="sheetGrab" aria-label="Collapse your hand" aria-expanded="true"></button><hr class="sheet-div"></div>
+    <!-- phones: your part of the game (your tiles and the move's buttons) lives here, along the bottom -->
+    <div class="sheet" id="sheet" aria-label="Your move and your hand"></div>
 
     <!-- floating actions, bottom left -->
     <div class="fab">
@@ -168,6 +232,14 @@
                   <svg class="set-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.75" y="1.75" width="12.5" height="12.5" rx="3" stroke="currentColor" stroke-width="1.3"/><circle cx="5.25" cy="5.25" r="1.1" fill="currentColor"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/><circle cx="10.75" cy="10.75" r="1.1" fill="currentColor"/></svg><span class="set-text"><b>Determine dealer</b><small>Roll the dice for who goes first</small></span><span class="switch" aria-hidden="true"></span>
                 </button>
               </div>
+              <!-- Learning: the walkthrough (js/learn.js) -->
+              <hr class="set-sep">
+              <div class="set-heading" id="learnLabel">Learning</div>
+              <div role="group" aria-labelledby="learnLabel">
+                <button type="button" class="set-row" id="tourBtn">
+                  <svg class="set-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="2.25" y="1.75" width="7.5" height="11" rx="1.5"/><path d="M9.75 4.25h2.5c.83 0 1.5.67 1.5 1.5v7c0 .83-.67 1.5-1.5 1.5h-5c-.83 0-1.5-.67-1.5-1.5v0"/></svg><span class="set-text"><b>Learn to play</b><small>A short tour of the basics</small></span>
+                </button>
+              </div>
               <!-- Start over: the game from the very beginning, the start screen first (your settings stay) -->
               <hr class="set-sep">
               <button type="button" class="set-row" id="startOverBtn">
@@ -183,7 +255,7 @@
                   <button type="button" class="set-row" id="devAdviceReplayBtn"><span class="set-text"><b>Replay her advice move</b><small>Back to rest, then into advice again</small></span></button>
                   <button type="button" class="set-row" id="devCheerBtn"><span class="set-text"><b>Play her win celebration</b><small>What she does when you win a hand</small></span></button>
                   <label class="set-row set-range"><span class="set-text"><b>Coach grows with advice</b><small id="devGrowVal">1.6× her resting size</small></span><input type="range" id="devGrow" min="1" max="2.6" step="0.05" value="1.6"></label>
-                  <button type="button" class="set-row set-toggle" id="devSheetBtn" role="switch" aria-checked="false"><span class="set-text"><b>Bottom sheet layout</b><small>On phones, the earlier layout with your hand in a sheet</small></span><span class="switch" aria-hidden="true"></span></button>
+                  <button type="button" class="set-row set-toggle" id="devBubblesBtn" role="switch" aria-checked="false"><span class="set-text"><b>Speech bubbles</b><small>Her tips beside the Coach tile (hidden for now)</small></span><span class="switch" aria-hidden="true"></span></button>
                   <button type="button" class="set-row" id="devBubbleBtn"><span class="set-text"><b>Show a coach bubble</b><small>A sample tip beside the Coach tile</small></span></button>
                 </div>
               </div>
@@ -210,6 +282,6 @@
     <div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div>
   </div>
 
-  <script type="module" src="js/ui.js?v=105"></script>   <!-- (bump with each ui.js change, so phones get it at once) -->
+  <script type="module" src="js/ui.js?v=1116839d"></script>   <!-- (?v= on every file: scripts/stamp.mjs, run on each commit) -->
 </body>
 </html>
