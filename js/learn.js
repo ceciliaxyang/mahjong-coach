@@ -57,7 +57,7 @@ const STEPS = [
     then: "To get there, each turn you draw a tile, then discard one you don't need. Let's practice at the table.",
     tiles: HAND,
     slots: [...RUNS.map((g) => g.is), [9, 10, 11], [12, 13]],
-    next: "Let's play",
+    next: "Let's practice",
   },
 ];
 
