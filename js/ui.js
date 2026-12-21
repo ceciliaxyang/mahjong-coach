@@ -55,7 +55,7 @@ RULES.special = prefs.specialHands;
 setLang(prefs.lang);
 // never been here (or ?start=offer): at the table's first step (the dice, if there are dice) the coach offers to teach you
 // (not in the phone layout yet: the walkthrough was made for the bottom sheet. Decided 9 Dec 2026)
-let offerTour = FEATURES.learn && (START === "offer" || START === "offer-page" || (START === null && !NEW_PHONE && !savedPrefs.learnTaken && !load()));   // (she keeps offering, each new start with no saved game, until you open the walkthrough)
+let offerTour = false && FEATURES.learn && (START === "offer" || START === "offer-page" || (START === null && !NEW_PHONE && !savedPrefs.learnTaken && !load()));   // (off, 2026-12-20: the walkthrough is only for Menu → Learn to play. When on, she kept offering, each new start with no saved game, until you opened it)
 // ?style (trying tile looks, js/tile-style.js): always the same table in play, on the test save (your game is untouched)
 if (QS.has("style")) try { localStorage.setItem(KEY, await (await fetch("lab/phones-game-called.json")).text()); } catch { /* the usual start instead */ }
 // (just reloaded for the other layout, the window having crossed 600px: index.html. The game was saved just before,
@@ -1190,10 +1190,15 @@ function showBubble(n, ms = 6000) {
 }
 function hideBubble() { $("bubble").hidden = true; }
 // (practice mode's lines, js/practice.js: each stays up until the next one)
+// (each of her practice lines comes out after a short pause, so the table settles first)
+let practiceSoon = null;
 Practice.init({
-  show(text) { showBubble({ id: "practice", bubble: text }, 1e9); clearTimeout(bubbleTimer); },
-  hide() { clearTimeout(bubbleTimer); hideBubble(); },
-  shown: () => $("bubble").dataset.id === "practice",
+  show(text) {
+    clearTimeout(practiceSoon); clearTimeout(bubbleTimer);
+    practiceSoon = setTimeout(() => { practiceSoon = null; showBubble({ id: "practice", bubble: text }, 1e9); clearTimeout(bubbleTimer); }, 1000);
+  },
+  hide() { clearTimeout(practiceSoon); practiceSoon = null; clearTimeout(bubbleTimer); hideBubble(); },
+  shown: () => !!practiceSoon || $("bubble").dataset.id === "practice",
 });
 
 function openNote(id) {

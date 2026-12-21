@@ -344,7 +344,7 @@ function show(n) {
     // (from one task to the next, the line changes in place: out, then the new one in)
     const swapTask = (t) => task.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: "ease-in", fill: "forwards" }).finished
       .then(() => { if (!here()) return; task.getAnimations().forEach((x) => x.cancel()); setTask(t); task.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" }); });
-    // left a while without a tap, the tiles she means give a little hop (one group not yet found, a tile at a time),
+    // left a while without a tap, the tiles she means jump up and down together (one set or pair not yet found),
     // and again every few seconds until you tap
     let idle = 0;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -355,10 +355,10 @@ function show(n) {
         if (!here() || p >= step.parts.length) return;
         const g = part().find.findIndex((_, k) => !found.has(k));
         if (g < 0) return;
-        part().find[g].is.forEach((j, n) => host.querySelector(`.nux-t[data-i="${j}"] .tile`)?.animate(
-          [{ transform: "none" }, { transform: "translateY(-10px)", offset: .3 }, { transform: "none", offset: .55 },
-            { transform: "translateY(-3px)", offset: .75 }, { transform: "none" }],
-          { duration: 650, delay: n * 90, easing: "ease-in-out" }));
+        part().find[g].is.forEach((j) => host.querySelector(`.nux-t[data-i="${j}"] .tile`)?.animate(
+          [{ transform: "none" }, { transform: "translateY(-12px)", offset: .2 }, { transform: "none", offset: .4 },
+            { transform: "translateY(-12px)", offset: .6 }, { transform: "none", offset: .8 }, { transform: "none" }],
+          { duration: 900, easing: "ease-in-out" }));
         idle = setTimeout(hop, 3500);
       }, wait);
     };
