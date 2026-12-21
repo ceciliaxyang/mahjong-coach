@@ -570,6 +570,8 @@ async function dealFromPile(layer, ghosts, pile, startNew, hooks) {
 
 /* New game: clear the table, gather every tile into the swirl, flip it face down, then deal. */
 export async function dealAnimation(startNew, hooks = {}) {
+  // (after the walkthrough's Let's practice: no shuffle or deal, straight to the practice hand, ui.js)
+  if (hooks.straight?.()) { document.body.classList.add("dealing"); return diceStart(newLayer(), startNew, hooks); }
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     if (hooks.useDice?.()) { document.body.classList.add("dealing"); return diceStart(newLayer(), startNew, hooks); }
     startNew(); return;
@@ -704,6 +706,7 @@ export async function introDeal(startNew, hooks = {}) {
     // ("learn") the walkthrough for someone who has never played (js/learn.js), then a pile and the deal
     if (hooks.walkthrough) await hooks.walkthrough();
     body.classList.replace("landing", "from-landing");   // (what the start screen and the game share stays: css)
+    if (hooks.straight?.()) return diceStart(layer, startNew, hooks);   // (Let's practice: straight to the practice hand)
     return dealNewPile(layer, startNew, hooks);
   } else if (START === "pile" || START === "learn-inline") {
     // the landing: a pile of tiles in the middle of the table with the Coach tile resting against it, then the name,

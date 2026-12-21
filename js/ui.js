@@ -838,9 +838,10 @@ function compassHtml() {
   // "Player 1's turn"; between hands, just the name)
   // (with the dice: "Roll the dice" before the roll, "Get started" once they've landed, then whose turn it is)
   const name = who === 0 ? "You" : state.players[who].name, corner = document.documentElement.classList.contains("pm-corner");
-  // (and "Roll the dice" already while the tiles are dealt, before the dice come in)
+  // (and "Roll the dice" already while the tiles are dealt, before the dice come in; never on the way into practice,
+  // which skips them)
   const b = document.body.classList, preDice = !diceSeats && !noDice && prefs.rollDealer && b.contains("dealing") && !b.contains("dice-rolled");
-  const label = !corner ? name : diceSeats === "before" || preDice ? "Rolling the dice…" : diceSeats === "after" ? "Get started"
+  const label = !corner ? name : (diceSeats === "before" || preDice) && !practiceNext && !Practice.on() ? "Rolling the dice…" : diceSeats === "after" ? "Get started"
     : turnHolder() == null ? name : who === 0 ? "Your turn" : `${name}'s turn`;
   // (the dice start screen: no name under the circles until the roll, as they already say who's who; the corner
   // layout's title always shows)
@@ -1919,7 +1920,7 @@ const flipHand = async () => {
   tiles.forEach((t) => t.getAnimations().forEach((a) => a.cancel()));
 };
 function diceHooks() {
-  return { holdBack, setDealer, diceAsk, diceFadeOut, handFaceDown, flipHand, setDiceSeats, useDice: () => practiceNext || (!!prefs.rollDealer && START !== "learn-inline" && START !== "learn"),   // (practice: the dice step, which it skips)
+  return { holdBack, setDealer, diceAsk, diceFadeOut, handFaceDown, flipHand, setDiceSeats, straight: () => practiceNext, useDice: () => practiceNext || (!!prefs.rollDealer && START !== "learn-inline" && START !== "learn"),   // (practice: the dice step, which it skips)
     walkthrough: () => runTour(false, true) };
 }
 
