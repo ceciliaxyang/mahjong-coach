@@ -921,7 +921,8 @@ export async function introDeal(startNew, hooks = {}) {
     return { stop: async () => { stopping = true; await ready; if (mixing) await mixing.stop(); } };
   })();
   await started;
-  await Promise.all([idle.stop(), comeOut()]);
+  // (straight to the practice hand: no waiting for the mixing to settle, it's taken away)
+  if (hooks.straight?.()) { idle.stop(); comeOut(); } else await Promise.all([idle.stop(), comeOut()]);
   // the words and the button slide up off the top of the screen together
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // (the phone layout: Start new game is where the game's own buttons are, so it stays there and fades as theirs come)
@@ -948,6 +949,13 @@ export async function introDeal(startNew, hooks = {}) {
       .finished.then(() => coachArrived(coach));
   }
   body.classList.replace("landing", "from-landing");   // (what the start screen and the game share stays: css)
+  // (Learn to play, finished from the start screen: the start screen goes at once, under the walkthrough as it
+  // closes, and the practice hand is there, no deal; only the Coach tile moves, to her corner)
+  if (hooks.straight?.()) {
+    layer.remove();
+    words?.forEach((w) => w.remove());
+    return diceStart(newLayer(), startNew, hooks);
+  }
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     if (hooks.useDice?.()) return diceStart(layer, startNew, hooks);
     startNew();

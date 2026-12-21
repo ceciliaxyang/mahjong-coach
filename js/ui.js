@@ -1306,7 +1306,13 @@ async function runTour(midGame = false, beforeDeal = false) {
   // (?start=learn: the walkthrough before the first deal; the deal that follows is the practice hand, no dice)
   if (how === "done" && beforeDeal) { practiceNext = true; return how; }
   // (from Settings, mid-game: finishing still goes to the practice hand, in a new game whose dice it skips)
-  if (how === "done") { practiceNext = true; newGame(); return how; }
+  if (how === "done") {
+    practiceNext = true;
+    // (from the start screen: as if Start new game was pressed, which then goes straight to the practice hand)
+    const start = document.body.classList.contains("landing") && document.querySelector(".deal-start");
+    if (start) start.click(); else newGame();
+    return how;
+  }
   if (how !== "back") { helpLinePending = true; sayHelpLine(); }
   if (midGame) render();
   return how;
