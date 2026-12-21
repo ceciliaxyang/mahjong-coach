@@ -115,6 +115,8 @@
      never shows on top of it, thicker, and then vanishes as it lands) */
   html.t3 body > .tile, html.t3 body > .fly-shadow { visibility: hidden !important; }
   /* the Coach tile: her drawing stays, on the solid tile's top; its drawn side and shadow go */
+  /* (and until the solid tile is ready, no flat one either: she'd show flat, then change into the solid one) */
+  html.t3:not(.t3ok) :is(.coach, .landing-coach, .nux-coach) .coach-tile { visibility: hidden; }
   html.t3.t3ok :is(.coach, .landing-coach, .nux-coach) :is(.ct-rim, .ct-edge, .ct-shadow) { visibility: hidden; }
   html.t3.t3ok :is(.coach, .landing-coach, .nux-coach) .ct-face { background: none; box-shadow: none; opacity: 0; }   /* (her drawing is painted into the solid tile) */
 </style>
