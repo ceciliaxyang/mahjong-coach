@@ -1592,13 +1592,14 @@ body.dealing.dice-seated .bubble { opacity: 1; pointer-events: auto; }
 .practice-tag > span { display: inline-flex; align-items: center; gap: 4px; }
 .practice-tag > span::before { content: ""; width: 6px; height: 6px; margin: 3px; border-radius: 50%; background: #fff;
   animation: practice-dot 1.3s ease-in-out infinite alternate; }
-body.in-practice { --practice-wash: linear-gradient(#d8241e, rgba(222, 60, 52, .55) 38%, rgba(232, 140, 130, .18) 70%, rgba(244, 242, 236, 0));
-  background: var(--practice-wash) top / 100% 240px no-repeat, var(--page); }
+body.in-practice { --wash-top: calc(env(safe-area-inset-top) + 12px);   /* (solid red as far as the status-bar strip reaches: Safari paints that strip one flat colour, so the fade starts where it ends) */
+  --practice-wash: linear-gradient(#d8241e var(--wash-top), rgba(222, 60, 52, .55) calc(var(--wash-top) + 80px), rgba(232, 140, 130, .18) calc(var(--wash-top) + 160px), rgba(244, 242, 236, 0) calc(var(--wash-top) + 228px));
+  background: var(--practice-wash) top / 100% calc(var(--wash-top) + 228px) no-repeat, var(--page); }
 .practice-tag[hidden] { display: none; }
 /* (and up behind the phone's status bar: Safari colours it from a bar fixed along the top of the page, and from the
    theme colour, js/practice.js) */
 body.in-practice::after { content: ""; position: fixed; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top) + 12px); z-index: 3; pointer-events: none;
-  background: var(--practice-wash) top / 100% 240px no-repeat; }   /* (the wash itself, so no edge where it ends) */
+  background: #d8241e; }   /* (the same red the wash starts with, so no edge where it ends) */
 /* its way out: a translucent white pill (ends practice and starts a real game) */
 .practice-exit { min-width: 64px; padding: 8px 16px; border: 0; border-radius: 100px; background: rgba(255, 255, 255, .7); color: #222;
   font: inherit; font-size: 12px; font-weight: 500; line-height: 16px; letter-spacing: 0; cursor: pointer; transition: background .2s ease; }
