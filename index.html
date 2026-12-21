@@ -101,7 +101,7 @@
 } }
 </script>
 <!-- stamp:end -->
-<!-- ?3d: the page's own tiles are see-through from the very first paint (the solid ones, js/tiles3d.js, are drawn over
+<!-- 3D tiles (on unless ?no3d): the page's own tiles are see-through from the very first paint (the solid ones, js/tiles3d.js, are drawn over
      them), so the flat ones never flash up first. If 3D hasn't drawn within 8 seconds, or can't, they come back.
      (The selectors match TILES and SKIP in js/tiles3d.js.) -->
 <style>
@@ -121,7 +121,7 @@
   html.t3.t3ok :is(.coach, .landing-coach, .nux-coach) .ct-face { background: none; box-shadow: none; opacity: 0; }   /* (her drawing is painted into the solid tile) */
 </style>
 <script>
-  if (new URLSearchParams(location.search).has("3d")) {
+  if (!new URLSearchParams(location.search).has("no3d")) {   // (3D tiles always, unless ?no3d)
     document.documentElement.classList.add("t3");
     import("./js/tiles3d.js?v=0d94a45f");   // (started now, while the rest of the page loads: through the import map above, so it's versioned)
     setTimeout(function () { if (!document.documentElement.classList.contains("t3ok")) document.documentElement.classList.remove("t3"); }, 8000);

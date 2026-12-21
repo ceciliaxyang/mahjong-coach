@@ -15,8 +15,8 @@ cp js/*.js www/js/
 cp sfx/*.mp3 www/sfx/   # the tile, mixing and dice recordings (js/sound.js)
 cp js/lib/*.js js/lib/room.png www/js/lib/   # Three.js and Rapier (the 3D tiles and dice) and the room the tiles reflect
 cp -R img www/img   # the coaches' pictures (js/coach-art.js)
-# the app always has the 3D tiles (the website has them only with ?3d)
-perl -pi -e 's|if \(new URLSearchParams\(location.search\).has\("3d"\)\) \{|if (true) {   // (the app: always 3D)|' www/index.html
+# the app always has the 3D tiles (the website has them unless ?no3d)
+perl -pi -e 's|if \(!new URLSearchParams\(location.search\).has\("no3d"\)\) \{|if (true) {|; s|// \(3D tiles always, unless \?no3d\)|// (the app: always 3D)|' www/index.html
 # the app-only start-up script goes first in <head>: it marks the page .native and keeps a copy of every save
 perl -0pi -e 's|<head>\n|<head>\n<script src="js/native-boot.js"></script>\n|' www/index.html
 grep -q "native-boot.js" www/index.html || { echo "build-app: native-boot.js is missing from www/index.html" >&2; exit 1; }
