@@ -29,7 +29,7 @@ const START = PREVIEW ? QS.get("start") : null;
 // Features still being worked on: on the preview site (and this computer) only, or anywhere with ?<name> in the
 // address. Going live is a matter of turning one on here.
 //   learn: "Learn to play" (js/learn.js): her first-visit offer, the Settings row and the practice hand after it
-const FEATURES = { learn: PREVIEW || APP || QS.has("learn") };   // (the iPhone app has the preview's features)
+const FEATURES = { learn: true };   // (on everywhere since 2026-12-21: live, preview and the iPhone app)
 // The phone layout (js/phone-layout.js, which index.html loads on phones and which marks the page .pm): the table is
 // laid out as on a phone held sideways (the move stays on the table, with the phone's compass), not in the bottom sheet
 const NEW_PHONE = document.documentElement.classList.contains("pm");
