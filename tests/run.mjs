@@ -130,6 +130,13 @@ check("rule 19: on phones Start new game sits where the game's bottom buttons do
   for (const prop of ["left", "right", "bottom"]) assert(val(game[1], prop) === val(start[1], prop), `Start new game's ${prop} (${val(start[1], prop)}) must be the game buttons' (${val(game[1], prop)})`);
   assert(val(start[1], "height") === (ph.match(/html\.pm\.pm2 \.bar \.act-right \.btn \{[^}]*height:\s*([^;]+)/) || [])[1]?.trim(), "Start new game must be as tall as the game's buttons");
 });
+check("rule 26: on the start screen the Coach tile is placed in an open space between the words and Start new game, and shrinks to fit it", () => {
+  const d = read("js/deal-anim.js");
+  assert(/RULES\.md 26/.test(d), "js/deal-anim.js: the start screen's Coach placement must name rule 26");
+  assert(/const boxes = \(words \|\| \[\]\)[^\n]*getBoundingClientRect/.test(d) && /edges\[i \+ 1\] - edges\[i\] > bottom - top/.test(d), "js/deal-anim.js: the Coach tile must be placed in the biggest gap between the words and the button");
+  assert(/if \(H > bottom - top\) \{ W = /.test(d), "js/deal-anim.js: the Coach tile must shrink to fit the gap");
+  assert(/coach\.style\.top = `\$\{\(top \+ bottom - H\) \/ 2\}px`/.test(d), "js/deal-anim.js: the Coach tile must sit in the middle of that gap");
+});
 check("rule 8: in 3D the page's flat thrown tile is hidden", () => {
   assert(/html\.t3 body > \.tile, html\.t3 body > \.fly-shadow \{ visibility: hidden !important; \}/.test(read("index.html")), "index.html: the flat flying tile and its shadow must be hidden in 3D");
 });

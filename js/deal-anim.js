@@ -1001,16 +1001,25 @@ export async function introDeal(startNew, hooks = {}) {
     const name = words?.find((w) => w.classList?.contains("landing-title"));
     const place = () => {
       if (coachSlot) {
-        // her place once out is the middle of the screen; while she's still in
-        // the pile she's held at her tile's spot there, at the pile's size
-        // (since 2026-12-21: once out she floats extra big in the very middle of the screen, across and up and down)
-        // (computers too, since 2026-12-21, though there she floats over the line and Start new game)
-        const W = Math.round(Math.min(innerWidth * 0.52, innerHeight * 0.3));
-        coach.style.setProperty("--lc-w", `${W}px`);
-        const gw = document.querySelector("#coach .coach-tile")?.getBoundingClientRect().width || 40;
-        coach.style.setProperty("--lc-k", `${W / gw}`);
-        Object.assign(coach.style, { left: `${(innerWidth - W) / 2}px`, right: "auto", top: "0px", bottom: "auto", transform: "none" });
-        coach.style.top = `${(innerHeight - coach.getBoundingClientRect().height) / 2}px`;
+        // her place once out: extra big, in the middle across, and in the middle of the biggest open space up and down
+        // between the words, Start new game and the screen's edges, shrunk to fit it: she never covers the words or the
+        // button, at any size (RULES.md 26); while she's still in the pile she's held at her tile's spot there, at the pile's size
+        const boxes = (words || []).filter(Boolean).map((w) => w.getBoundingClientRect()).filter((b) => b.height).sort((p, q) => p.top - q.top);
+        const edges = [0, ...boxes.flatMap((b) => [b.top, b.bottom]), innerHeight];
+        let top = 0, bottom = -Infinity;
+        for (let i = 0; i < edges.length; i += 2) if (edges[i + 1] - edges[i] > bottom - top) [top, bottom] = [edges[i], edges[i + 1]];
+        top += 20; bottom -= 20;
+        const size = (w) => {
+          coach.style.setProperty("--lc-w", `${w}px`);
+          const gw = document.querySelector("#coach .coach-tile")?.getBoundingClientRect().width || 40;
+          coach.style.setProperty("--lc-k", `${w / gw}`);
+          return coach.querySelector(".lc-spin").getBoundingClientRect().height;
+        };
+        Object.assign(coach.style, { right: "auto", top: "0px", bottom: "auto", transform: "none" });
+        let W = Math.round(Math.min(innerWidth * 0.52, innerHeight * 0.3)), H = size(W);
+        if (H > bottom - top) { W = Math.max(8, Math.floor(W * Math.max(0, bottom - top) / H)); H = size(W); }
+        coach.style.left = `${(innerWidth - W) / 2}px`;
+        coach.style.top = `${(top + bottom - H) / 2}px`;
         const r = coach.getBoundingClientRect();
         // (lean: her own 5° lean, which she only has once she floats, taken off so she doesn't jump as it comes on)
         coachIn = (lean) => `translate(${coachSlot.x - (r.left + r.width / 2)}px, ${coachSlot.y - (r.top + r.height / 2)}px) rotate(${coachSlot.rot + lean}deg) scale(${coachSlot.w / W})`;
