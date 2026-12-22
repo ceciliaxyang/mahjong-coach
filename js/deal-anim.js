@@ -1009,17 +1009,22 @@ export async function introDeal(startNew, hooks = {}) {
         let top = 0, bottom = -Infinity;
         for (let i = 0; i < edges.length; i += 2) if (edges[i + 1] - edges[i] > bottom - top) [top, bottom] = [edges[i], edges[i + 1]];
         top += 20; bottom -= 20;
-        const size = (w) => {
+        // (what she looks like, not her box on the page: her drawing, plus in 3D the solid tile's thickness, tipped
+        // towards you, which shows above it (about 0.11 of her width; 0.15 kept), and her bob up and down)
+        const solid = document.documentElement.classList.contains("t3");
+        const look = (w) => {
           coach.style.setProperty("--lc-w", `${w}px`);
           const gw = document.querySelector("#coach .coach-tile")?.getBoundingClientRect().width || 40;
           coach.style.setProperty("--lc-k", `${w / gw}`);
-          return coach.querySelector(".lc-spin").getBoundingClientRect().height;
+          const c = coach.getBoundingClientRect(), f = coach.querySelector(".lc-front .ct-face").getBoundingClientRect();
+          const up = f.top - c.top - (solid ? 0.15 * w : 0) - 6, down = f.bottom - c.top + 0.04 * w + 6;
+          return { up, H: down - up };
         };
         Object.assign(coach.style, { right: "auto", top: "0px", bottom: "auto", transform: "none" });
-        let W = Math.round(Math.min(innerWidth * 0.52, innerHeight * 0.3)), H = size(W);
-        if (H > bottom - top) { W = Math.max(8, Math.floor(W * Math.max(0, bottom - top) / H)); H = size(W); }
+        let W = Math.round(Math.min(innerWidth * 0.52, innerHeight * 0.3)), L = look(W);
+        if (L.H > bottom - top) { W = Math.max(8, Math.floor(W * Math.max(0, bottom - top) / L.H)); L = look(W); }
         coach.style.left = `${(innerWidth - W) / 2}px`;
-        coach.style.top = `${(top + bottom - H) / 2}px`;
+        coach.style.top = `${(top + bottom - L.H) / 2 - L.up}px`;
         const r = coach.getBoundingClientRect();
         // (lean: her own 5° lean, which she only has once she floats, taken off so she doesn't jump as it comes on)
         coachIn = (lean) => `translate(${coachSlot.x - (r.left + r.width / 2)}px, ${coachSlot.y - (r.top + r.height / 2)}px) rotate(${coachSlot.rot + lean}deg) scale(${coachSlot.w / W})`;
