@@ -134,8 +134,9 @@ check("rule 26: on the start screen the Coach tile is placed in an open space be
   const d = read("js/deal-anim.js");
   assert(/RULES\.md 26/.test(d), "js/deal-anim.js: the start screen's Coach placement must name rule 26");
   assert(/const boxes = \(words \|\| \[\]\)[^\n]*getBoundingClientRect/.test(d) && /edges\[i \+ 1\] - edges\[i\] > bottom - top/.test(d), "js/deal-anim.js: the Coach tile must be placed in the biggest gap between the words and the button");
-  assert(/if \(H > bottom - top\) \{ W = /.test(d), "js/deal-anim.js: the Coach tile must shrink to fit the gap");
-  assert(/coach\.style\.top = `\$\{\(top \+ bottom - H\) \/ 2\}px`/.test(d), "js/deal-anim.js: the Coach tile must sit in the middle of that gap");
+  assert(/if \(L\.H > bottom - top\) \{ W = /.test(d), "js/deal-anim.js: the Coach tile must shrink to fit the gap");
+  assert(/coach\.style\.top = `\$\{\(top \+ bottom - L\.H\) \/ 2 - L\.up\}px`/.test(d), "js/deal-anim.js: the Coach tile must sit in the middle of that gap");
+  assert(/solid \? 0\.15 \* w : 0/.test(d), "js/deal-anim.js: in 3D the solid tile's thickness, which shows above her drawing, must be counted");
 });
 check("rule 8: in 3D the page's flat thrown tile is hidden", () => {
   assert(/html\.t3 body > \.tile, html\.t3 body > \.fly-shadow \{ visibility: hidden !important; \}/.test(read("index.html")), "index.html: the flat flying tile and its shadow must be hidden in 3D");

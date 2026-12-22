@@ -76,6 +76,8 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
 26. ✓ **The Coach tile never covers Start new game** (or the name and the line), on any platform or window size: phone,
     computer, the app. Once out of the pile she floats big in the middle across, in the biggest open space between the
     words, the button and the screen's edges, and shrinks to fit it when it's short.
+    Measure what you see, not the page's box: in 3D the solid tile's thickness shows above her drawing (`tiles3d.coachBox()`
+    gives her real outline on the screen), and check every frame of her spin out, not just where she lands.
 
 ## Game
 
