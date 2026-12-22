@@ -1023,6 +1023,7 @@ export async function introDeal(startNew, hooks = {}) {
         Object.assign(coach.style, { right: "auto", top: "0px", bottom: "auto", transform: "none" });
         let W = Math.round(Math.min(innerWidth * 0.52, innerHeight * 0.3)), L = look(W);
         if (L.H > bottom - top) { W = Math.max(8, Math.floor(W * Math.max(0, bottom - top) / L.H)); L = look(W); }
+        W = Math.max(8, Math.round(W * 0.75)); L = look(W);   // (then 0.75 of that, as asked 2026-12-21)
         coach.style.left = `${(innerWidth - W) / 2}px`;
         coach.style.top = `${(top + bottom - L.H) / 2 - L.up}px`;
         const r = coach.getBoundingClientRect();
