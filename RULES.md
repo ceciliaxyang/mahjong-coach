@@ -73,6 +73,9 @@ add a rule here (with a check in `tests/run.mjs` where one can be automated) whe
 18. **The Coach tile on the start screen**: she lies in the pile a good few seconds (about three) before she comes
     out; in the pile she is never upside down (no more than about 40° off upright, so her picture reads); once out
     she is turned to face you, like a tile held face up, with little of her side showing.
+26. ✓ **The Coach tile never covers Start new game** (or the name and the line), on any platform or window size: phone,
+    computer, the app. Once out of the pile she floats big in the middle across, in the biggest open space between the
+    words, the button and the screen's edges, and shrinks to fit it when it's short.
 
 ## Game
 
