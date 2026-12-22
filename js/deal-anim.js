@@ -1059,9 +1059,6 @@ export async function introDeal(startNew, hooks = {}) {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches, t = { duration: still ? 1 : 900, easing: "cubic-bezier(.3, .1, .2, 1)" };
     const lean = parseFloat(getComputedStyle(coach).getPropertyValue("--lc-lean")), from = coachIn(-(isNaN(lean) ? 0 : lean));
     coach.classList.remove("lc-in");
-    // (resting in the pile; as she spins up out of it she goes into her advice pose, and once landed holds it a
-    // moment, then settles back to resting)
-    coach.classList.add("lc-advise");
     coach.style.transform = "none";
     coach.style.setProperty("--lc-lift", 1);
     coach.style.setProperty("--lc-face", 1);
@@ -1071,7 +1068,13 @@ export async function introDeal(startNew, hooks = {}) {
     const fly = coach.animate([{ transform: from }, { transform: from, offset: 0.12 }, { transform: "none" }], t);
     if (!still) coach.querySelector(".lc-spin").animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(360deg)" }], t);
     await fly.finished;
-    setTimeout(() => coach.classList.remove("lc-advise"), still ? 0 : 2600);
+    // (resting in the pile and as she spins out; a beat after she lands she goes into her advice pose, holds it a
+    // moment, then settles back to resting. Start pressed meanwhile: she stays resting, js below)
+    if (!still) setTimeout(() => {
+      if (coach.style.zIndex === "70") return;   // (already on her way to her corner)
+      coach.classList.add("lc-advise");
+      setTimeout(() => coach.classList.remove("lc-advise"), 3000);
+    }, 600);
   })());
   // (a good few seconds in the pile first, so you find her there)
   const left = coachSlot ? Promise.race([wait(3200), started]).then(comeOut) : null;
