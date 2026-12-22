@@ -1001,20 +1001,16 @@ export async function introDeal(startNew, hooks = {}) {
     const name = words?.find((w) => w.classList?.contains("landing-title"));
     const place = () => {
       if (coachSlot) {
-        // her place once out is the middle of the screen (phones); while she's still in
+        // her place once out is the middle of the screen; while she's still in
         // the pile she's held at her tile's spot there, at the pile's size
         // (since 2026-12-21: once out she floats extra big in the very middle of the screen, across and up and down)
-        // (phones only: on computers the middle of the screen is where the line and Start new game are, so there she
-        // still goes to the lower right corner)
-        const mid = matchMedia("(max-width: 760px)").matches;
-        const W = mid ? Math.round(Math.min(innerWidth * 0.52, innerHeight * 0.3)) : PM ? 64 : 120;
+        // (computers too, since 2026-12-21, though there she floats over the line and Start new game)
+        const W = Math.round(Math.min(innerWidth * 0.52, innerHeight * 0.3));
         coach.style.setProperty("--lc-w", `${W}px`);
         const gw = document.querySelector("#coach .coach-tile")?.getBoundingClientRect().width || 40;
         coach.style.setProperty("--lc-k", `${W / gw}`);
-        if (mid) {
-          Object.assign(coach.style, { left: `${(innerWidth - W) / 2}px`, right: "auto", top: "0px", bottom: "auto", transform: "none" });
-          coach.style.top = `${(innerHeight - coach.getBoundingClientRect().height) / 2}px`;
-        } else Object.assign(coach.style, PM ? { left: "auto", right: "16px", top: "", bottom: "calc(76px + env(safe-area-inset-bottom))", transform: "none" } : { left: "", right: "", top: "", bottom: "", transform: "none" });
+        Object.assign(coach.style, { left: `${(innerWidth - W) / 2}px`, right: "auto", top: "0px", bottom: "auto", transform: "none" });
+        coach.style.top = `${(innerHeight - coach.getBoundingClientRect().height) / 2}px`;
         const r = coach.getBoundingClientRect();
         // (lean: her own 5° lean, which she only has once she floats, taken off so she doesn't jump as it comes on)
         coachIn = (lean) => `translate(${coachSlot.x - (r.left + r.width / 2)}px, ${coachSlot.y - (r.top + r.height / 2)}px) rotate(${coachSlot.rot + lean}deg) scale(${coachSlot.w / W})`;
