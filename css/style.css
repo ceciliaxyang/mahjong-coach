@@ -617,11 +617,11 @@ body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(calc(-3px 
 .gya-eyes { opacity: 0; transition: opacity .4s ease; }   /* her eyes open only while she has advice */
 .gya-body, .gya-head { transition: transform .8s ease; }
 .gya-head { transform-origin: 45.8% 72.2%; }   /* her neck */
-.coach.has-note .gya-halo { opacity: 1; }
-.coach.has-note .gya-eyes { opacity: 1; transition-delay: .2s; }   /* a beat after the rest starts, like the studio */
+:is(.coach.has-note, .landing-coach.lc-advise) .gya-halo { opacity: 1; }
+:is(.coach.has-note, .landing-coach.lc-advise) .gya-eyes { opacity: 1; transition-delay: .2s; }   /* a beat after the rest starts, like the studio */
 /* she rises a little and her head tilts and lifts (her studio settings: rise .4, lift .6, tilt 4.2) */
-.coach.has-note .gya-body { transform: translateY(-.36%); }
-.coach.has-note .gya-head { transform: translateY(-.89%) rotate(4.2deg); }
+:is(.coach.has-note, .landing-coach.lc-advise) .gya-body { transform: translateY(-.36%); }
+:is(.coach.has-note, .landing-coach.lc-advise) .gya-head { transform: translateY(-.89%) rotate(4.2deg); }
 /* with advice, her halo takes the place of the warm glow behind the tile (it still shows on hover) */
 .coach.has-note .gya .ct-glow { opacity: 0; animation: none; }
 @media (prefers-reduced-motion: reduce) { .gya-part { transition: none; } }
@@ -636,9 +636,9 @@ body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(calc(-3px 
 .lqz-head { transform-origin: 35.17% 58.81%; }   /* her neck */
 .lqz-scroll { transform-origin: 56% 57.32%; transform: translate(-18%, 9.78%) rotate(-30deg);   /* resting: lower by the game tile's extra height (1.5 vs 1.333), so only the curl shows here too */
   transition: transform .8s cubic-bezier(.34, 1.56, .64, 1); }
-.coach.has-note .lqz-body { transform: translateY(-2.133%); }
-.coach.has-note .lqz-head { transform: translateY(-2.044%) rotate(4.3deg); }
-.coach.has-note .lqz-scroll { transform: translate(-10.5%, -16.44%) rotate(-13deg); }
+:is(.coach.has-note, .landing-coach.lc-advise) .lqz-body { transform: translateY(-2.133%); }
+:is(.coach.has-note, .landing-coach.lc-advise) .lqz-head { transform: translateY(-2.044%) rotate(4.3deg); }
+:is(.coach.has-note, .landing-coach.lc-advise) .lqz-scroll { transform: translate(-10.5%, -16.44%) rotate(-13deg); }
 .coach.has-note .lqz .ct-glow { opacity: 0; animation: none; }
 @media (prefers-reduced-motion: reduce) { .lqz-part { transition: none; } }
 /* Grandma (Cecilia's second drawing, baked from art/studio-li-qingzhao.html's Grandma switch, 2026-12-07): every
@@ -658,10 +658,10 @@ body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(calc(-3px 
 /* her glasses (and the chain's lower part, in her body): they wait for her hand, then slide; going back, they rise first */
 .gm-specs, .gm-specsb { transform-origin: 49% 52.25%; transform: translateY(0%) rotate(0deg); transition: transform .7s ease; }
 .gm-hand { transform: translateY(40%); opacity: 0; transition: transform .7s ease .7s, opacity .25s linear 1.15s; }
-.coach.has-note .gm-body { transform: translate(9.7%, 0%) rotate(-.8deg); }   /* she slides right as she leans in */
-.coach.has-note .gm-head { transform: translate(9.7%, 0%) translate(9.1%, 27.11%) rotate(-.8deg) translate(-9.1%, -27.11%) translate(0%, -.178%) rotate(-1.5deg); }
-.coach.has-note .gm-specs, .coach.has-note .gm-specsb { transform: translateY(2.4%) rotate(-1.5deg); transition: transform .7s ease .7s; }
-.coach.has-note .gm-hand { transform: translateY(0%); opacity: 1; transition: transform .7s ease, opacity .25s linear; }
+:is(.coach.has-note, .landing-coach.lc-advise) .gm-body { transform: translate(9.7%, 0%) rotate(-.8deg); }   /* she slides right as she leans in */
+:is(.coach.has-note, .landing-coach.lc-advise) .gm-head { transform: translate(9.7%, 0%) translate(9.1%, 27.11%) rotate(-.8deg) translate(-9.1%, -27.11%) translate(0%, -.178%) rotate(-1.5deg); }
+:is(.coach.has-note, .landing-coach.lc-advise) :is(.gm-specs, .gm-specsb) { transform: translateY(2.4%) rotate(-1.5deg); transition: transform .7s ease .7s; }
+:is(.coach.has-note, .landing-coach.lc-advise) .gm-hand { transform: translateY(0%); opacity: 1; transition: transform .7s ease, opacity .25s linear; }
 /* the glint: a white band across the lenses only (masked by their shape), once, as she settles */
 .gm-glint { position: absolute; left: calc(var(--w) * .0344); top: calc(var(--w) * .5125); width: calc(var(--w) * .2466); height: calc(var(--w) * .1703);
   -webkit-mask-image: var(--lens); mask-image: var(--lens); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
@@ -669,10 +669,10 @@ body:has(#bubble:not([hidden])) .coach .ct-body { filter: drop-shadow(calc(-3px 
   -webkit-mask-position: calc(var(--w) * -.3844) calc(var(--w) * -.8625); mask-position: calc(var(--w) * -.3844) calc(var(--w) * -.8625);
   background: linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.9) 50%, rgba(255,255,255,0) 62%) no-repeat;
   background-size: 250% 100%; background-position: 100% 0; opacity: 0; pointer-events: none; }
-.coach.has-note .gm-glint { animation: gmGlint .65s ease 1.4s 1 both; }
+:is(.coach.has-note, .landing-coach.lc-advise) .gm-glint { animation: gmGlint .65s ease 1.4s 1 both; }
 @keyframes gmGlint { 0% { opacity: 1; background-position: 100% 0; } 100% { opacity: 1; background-position: 0% 0; } }
 .coach.has-note .gma .ct-glow { opacity: 0; animation: none; }
-@media (prefers-reduced-motion: reduce) { .gm-part { transition: none !important; } .coach.has-note .gm-glint { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gm-part { transition: none !important; } :is(.coach.has-note, .landing-coach.lc-advise) .gm-glint { animation: none; } }
 /* (her lean in the game: --coach-lean, -5deg; ?tune: js/coach-tuner.js) */
 @keyframes ctFloat { 0%, 100% { transform: translateY(0) rotate(var(--coach-lean, -5deg)); } 50% { transform: translateY(calc(-3px * var(--coach-g, 1))) rotate(var(--coach-lean, -5deg)); } }
 @keyframes ctShadow { 0%, 100% { transform: scaleX(1); opacity: .55; } 50% { transform: scaleX(.82); opacity: .35; } }
@@ -1114,6 +1114,8 @@ html, body { transition: background-color .5s ease; }
 /* while she lies in the pile (before she spins out of it): flat on the table like the rest, no float, no shadow */
 .landing-coach .lc-shadow { opacity: var(--lc-lift, 1); }
 .landing-coach.lc-in .ct-body { animation: none; transform: none; }
+/* her advice pose (the figure only: she rises, her head tilts, the scroll or her glasses come up) as she spins out of the
+   pile, then back to resting: .lc-advise, deal-anim.js */
 @keyframes lcFloat { 0%, 100% { transform: translateY(0) rotate(var(--lc-lean, 0deg)); } 50% { transform: translateY(calc(-3px * var(--coach-g, 1))) rotate(var(--lc-lean, 0deg)); } }
 @keyframes ctFloatBack { 0%, 100% { transform: translateY(0) rotate(calc(-1 * var(--lc-lean, 0deg))); } 50% { transform: translateY(-3px) rotate(calc(-1 * var(--lc-lean, 0deg))); } }
 @media (prefers-reduced-motion: reduce) { .landing-coach .ct-body { transform: rotate(var(--lc-lean, 0deg)); } .landing-coach .lc-back .ct-body { transform: rotate(calc(-1 * var(--lc-lean, 0deg))); } }

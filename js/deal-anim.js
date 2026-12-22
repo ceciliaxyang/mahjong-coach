@@ -1059,6 +1059,9 @@ export async function introDeal(startNew, hooks = {}) {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches, t = { duration: still ? 1 : 900, easing: "cubic-bezier(.3, .1, .2, 1)" };
     const lean = parseFloat(getComputedStyle(coach).getPropertyValue("--lc-lean")), from = coachIn(-(isNaN(lean) ? 0 : lean));
     coach.classList.remove("lc-in");
+    // (resting in the pile; as she spins up out of it she goes into her advice pose, and once landed holds it a
+    // moment, then settles back to resting)
+    coach.classList.add("lc-advise");
     coach.style.transform = "none";
     coach.style.setProperty("--lc-lift", 1);
     coach.style.setProperty("--lc-face", 1);
@@ -1068,6 +1071,7 @@ export async function introDeal(startNew, hooks = {}) {
     const fly = coach.animate([{ transform: from }, { transform: from, offset: 0.12 }, { transform: "none" }], t);
     if (!still) coach.querySelector(".lc-spin").animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(360deg)" }], t);
     await fly.finished;
+    setTimeout(() => coach.classList.remove("lc-advise"), still ? 0 : 2600);
   })());
   // (a good few seconds in the pile first, so you find her there)
   const left = coachSlot ? Promise.race([wait(3200), started]).then(comeOut) : null;
@@ -1101,6 +1105,7 @@ export async function introDeal(startNew, hooks = {}) {
   // the Coach tile goes to her corner, where she waits for the game (the real one fades in after the deal)
   if (coach) {
     coach.style.zIndex = "70";   // (over everything while she flies to her corner)
+    coach.classList.remove("lc-advise");   // (resting as she goes to her corner, as she is there)
     // (phones: her spot in the game is measured once the page is the game's, not the start screen's, where it sits
     // higher: otherwise she'd land short and drop into place)
     // (and straight there, not partway through her slide down to it)
