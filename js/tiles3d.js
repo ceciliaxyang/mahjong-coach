@@ -126,12 +126,15 @@ async function start() {
   const art = artMaterial(THREE, { tex, COLS, ROWS, U: stuff.U });
   function set(mat = art, fw = TW * 0.86, fl = fw * 4 / 3) {
     const body = new RoundedBoxGeometry(TW, TT, TL, 3, 0.022); body.setAttribute("tone", new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1));
+    // (each tile's own pattern in the material, its clouds and grain: kept by the tile, not by its place in the list,
+    // which changes with every move)
+    const seeds = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1); body.setAttribute("seed", seeds);
     const bodies = new THREE.InstancedMesh(body, stuff.mat, MAX); bodies.castShadow = true; bodies.frustumCulled = false;
     const face = new THREE.PlaneGeometry(fw, fl); face.rotateX(-Math.PI / 2); face.translate(0, TT / 2 + 0.0015, 0);
     const cells = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 2), 2); face.setAttribute("cell", cells);
     const faces = new THREE.InstancedMesh(face, mat, MAX); faces.instanceMatrix = bodies.instanceMatrix; faces.frustumCulled = false; faces.renderOrder = 2;
     scene.add(bodies, faces);
-    return { bodies, faces, cells, show(v) { bodies.visible = faces.visible = v; } };
+    return { bodies, faces, cells, seeds, show(v) { bodies.visible = faces.visible = v; } };
   }
   // each layer twice: tiles on the table (they cast the sun's shadow) and tiles in the air (they don't: a soft
   // shadow of their own lies under them instead, fainter, wider and blurrier the higher they are)
@@ -382,7 +385,7 @@ async function start() {
       const away = el.matches("#hand .tile:is(.sel, .picked)");
       const region = regionOf(el);
       if (!o) {
-        o = { el, k, down, to, cur: pose(), fly: null, mine: !!el.closest(MINE), follow, away, region };
+        o = { el, k, down, to, cur: pose(), fly: null, mine: !!el.closest(MINE), follow, away, region, byId: el.dataset.id !== undefined, seed: el.dataset.id !== undefined ? 1 + (+el.dataset.id * 37.13) % 90 : 1 + Math.random() * 90 };   // (a tile the game numbers keeps its own pattern for good; others carry theirs over as the page redraws them)
         if (nux) o.cur = { p: to.p.clone(), q: to.q.clone(), s: to.s.clone() };   // (the walkthrough's: simply there, as the page has it)
         else if (!cut) fresh.push(o);
       }
@@ -413,7 +416,7 @@ async function start() {
     const source = (o, late) => {
       if (o.away || o.back) return null;
       const mine = picked.find((a) => a.k === o.k && !a.used);
-      if (mine && o.el.closest("#bar")) { mine.used = true; return { p: mine.to, mine: true }; }
+      if (mine && o.el.closest("#bar")) { mine.used = true; return { p: mine.to, mine: true, seed: mine.seed }; }
       // (a set another player calls is turned up out of their own row; the discard they called stays in the white box)
       const p = o.el.closest(".seat .meld") && !o.down ? +o.el.closest(".seat").dataset.p : +o.el.dataset.from;
       if (p >= 1 && p <= 3 && (late || !o.el.closest("#discards"))) {
@@ -444,13 +447,13 @@ async function start() {
         if (o.done) continue;
         if (pass === -2) {
           const g = dealt(o);
-          if (g) { o.done = true; o.cur = g.cur; o.fly = g.fly || null; o.from = g.mine; }
+          if (g) { o.done = true; o.cur = g.cur; o.fly = g.fly || null; o.from = g.mine; if (g.seed && !o.byId) o.seed = g.seed; }
           continue;
         }
         if (pass === -1) {
           const m = take(o, (g) => g.region === o.region && sameKind(g, o));
           if (!m) continue;
-          o.done = true; o.cur = m.g.cur; if (m.g.fly) o.fly = m.g.fly;
+          o.done = true; o.cur = m.g.cur; if (m.g.fly) o.fly = m.g.fly; if (m.g.seed && !o.byId) o.seed = m.g.seed;
           o.c = m.g.c; o.carried = m.g.carried;   // (a tile you were carrying, redrawn as you let go: it settles from where it was)
           if (m.d > 6) fly(o, m.g.cur, m.d, false);
           o.from = m.g.mine;
@@ -460,7 +463,7 @@ async function start() {
           const s = source(o, pass === 2);
           if (s) {
             o.done = true; o.cur = pose(); o.cur.p.copy(s.p.p); o.cur.q.copy(s.p.q); o.cur.s.copy(s.p.s);
-            fly(o, s.p, px(s.p, o.to), s.p.q.dot(o.to.q) ** 2 < .5); o.from = s.mine;
+            fly(o, s.p, px(s.p, o.to), s.p.q.dot(o.to.q) ** 2 < .5); o.from = s.mine; if (s.seed && !o.byId) o.seed = s.seed;
             continue;
           }
           if (pass === 0) continue;
@@ -469,7 +472,7 @@ async function start() {
           : pass === 2 ? take(o, (g) => allowed(g, o) && (g.k === o.k || g.k === -1 || o.k === -1)) : null;
         if (pass < 3 && !m) continue;
         o.done = true;
-        if (m) { o.cur = m.g.cur; o.c = m.g.c; o.carried = m.g.carried; if (m.g.fly) { o.fly = m.g.fly; } if (m.d > 6 || m.g.down !== o.down) fly(o, m.g.cur, m.d, m.g.down !== o.down); o.from = m.g.mine; }
+        if (m) { o.cur = m.g.cur; if (m.g.seed && !o.byId) o.seed = m.g.seed; o.c = m.g.c; o.carried = m.g.carried; if (m.g.fly) { o.fly = m.g.fly; } if (m.d > 6 || m.g.down !== o.down) fly(o, m.g.cur, m.d, m.g.down !== o.down); o.from = m.g.mine; }
         else if (o.region === "box" && objs.size) drop(o);   // (a called set's copy in the white box)
         else if (o.region === "hand" && !o.back && !o.away && wall && objs.size) fly(o, wall.to, px(wall.to, o.to), wall.down !== o.down);   // (drawn from the wall: only your own draws are shown, never an opponent's)
       }
@@ -509,6 +512,7 @@ async function start() {
       const layer = o.mine || (o.fly && o.from) ? 1 : 0, s = sets[layer][air], i = n[layer][air]++;
       if (i >= MAX) continue;
       s.bodies.setMatrixAt(i, M.compose(P.p, P.q, P.s));
+      s.seeds.setX(i, o.seed);
       // (its own soft shadow, once it's off the table: under it, thrown away from the sun, and fading in as it rises
       // so it takes over from the sun's shadow smoothly)
       if (up > AIR - 0.1 && nb < MAX * 2) {
@@ -575,7 +579,7 @@ async function start() {
     const sig = busy ? "" : key.join("|");
     if (!busy && sig === last && !moved) return;
     last = sig;
-    sets.forEach((l, j) => l.forEach((s, a) => { s.bodies.count = s.faces.count = Math.min(n[j][a], MAX); s.bodies.instanceMatrix.needsUpdate = true; s.cells.needsUpdate = true; }));
+    sets.forEach((l, j) => l.forEach((s, a) => { s.bodies.count = s.faces.count = Math.min(n[j][a], MAX); s.bodies.instanceMatrix.needsUpdate = true; s.cells.needsUpdate = true; s.seeds.needsUpdate = true; }));
     blobs.mesh.count = nb; blobs.mesh.instanceMatrix.needsUpdate = true; blobs.shade.needsUpdate = true;
     coachSet.bodies.count = coachSet.faces.count = nc; coachSet.bodies.instanceMatrix.needsUpdate = true;
     renderer.clear();

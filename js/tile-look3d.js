@@ -25,9 +25,9 @@ export function tileMaterial(THREE, { TW, TT, TL, sun }) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     const vary = 'varying vec3 vP;\nvarying vec3 vN;\nvarying vec3 vLook;\nvarying vec3 vLit;\nvarying float vSeed;\nvarying float vUp;\nvarying float vTone;\n';
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${vary}attribute float tone;\nuniform vec3 uSun;`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${vary}attribute float tone;\nattribute float seed;\nuniform vec3 uSun;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vP = position; vN = normal; vSeed = float(gl_InstanceID); vTone = tone;
+        vP = position; vN = normal; vSeed = seed;   /* (each tile's own, so its pattern stays with it: js/tiles3d.js) */ vTone = tone;
         { mat3 R = mat3(normalize(instanceMatrix[0].xyz), normalize(instanceMatrix[1].xyz), normalize(instanceMatrix[2].xyz));
           vLook = (cameraPosition - (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz) * R; vLit = uSun * R;
           vUp = smoothstep(0.3, 0.8, (R * normal).y) * (1.0 - smoothstep(0.25, 0.8, normal.y)); }`);
