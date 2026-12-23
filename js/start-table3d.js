@@ -70,13 +70,19 @@ export async function table3d({ stage, coach, clock, fig }) {
     const a = along(i, 13);
     track(1, [[0, stand(sx ? sx : a, sx ? a : sz, yaw)]]);
   }
-  // the walls, two high, face down (your side's two top right tiles are the ones you draw)
+  // the walls, two high, face down, as they are once the hands have been dealt: going round the table (left wall from
+  // your end to the far end, then the far wall left to right, then the right wall), the deal took a run of stacks from
+  // the break in the left wall, so the left wall is cut short and the far wall is mostly gone. Every draw in the loop
+  // comes from the end of that gap, top tile first, so it eats on into the far wall and round the corner
+  const DEALT = new Set(["2:5", "2:6", "2:7", "1:0", "1:1", "1:2", "1:3", "1:4", "1:5"]);
+  const NEXT = [[1, 6, 1], [1, 6, 0], [1, 7, 1], [1, 7, 0], [3, 0, 1], [3, 0, 0], [3, 1, 1], [3, 1, 0]];   // (side, stack, level), in turn
+  const drawn = new Set(NEXT.map((n) => n.join(":")));
   const wallAt = (side, j, level) => {
     const a = (j - 3.5) * (TW + 0.006);
     return side === 0 ? lie(a, WALL, 0, level, true) : side === 1 ? lie(a, -WALL, 0, level, true) : side === 2 ? lie(-WALL, -a, 90, level, true) : lie(WALL, a, 90, level, true);
   };
   for (let side = 0; side < 4; side++) for (let j = 0; j < 8; j++) for (const level of [0, 1]) {
-    if (side === 0 && level === 1 && j >= 6) continue;
+    if (DEALT.has(`${side}:${j}`) || drawn.has(`${side}:${j}:${level}`)) continue;
     track(0, [[0, wallAt(side, j, level)]]);
   }
   // your hand: 13 standing, leaning back towards you, and a gap for the tile you draw
@@ -94,17 +100,24 @@ export async function table3d({ stage, coach, clock, fig }) {
     track(k, [[0, mine(12)], [8.0, mine(12, LIFT), true, 0.3], [8.7, mine(12), true, 0.3], [11.2, mine(12, LIFT * 1.3), true, 0.4], [12.3, lie(-0.45, 0.62), true, 0.6, 0.35]]);
   });
   // your draws, from the wall: the 9 Bamboo at 5.6 (it slots in when the North wind goes); the 1 Character at 17.5, thrown at 18.3
-  track(26, [[0, wallAt(0, 7, 1)], [5.6, mine(13), true, 0.6, 0.3], [12.9, mine(10), true, 0.5, 0.12]]);
-  track(0, [[0, wallAt(0, 6, 1)], [17.5, mine(13), true, 0.6, 0.3], [18.3, lie(-0.05, 0.62), true, 0.6, 0.35]]);
+  const fromWall = (n) => wallAt(...NEXT[n]);
+  track(26, [[0, fromWall(3)], [5.6, mine(13), true, 0.6, 0.3], [12.9, mine(10), true, 0.5, 0.12]]);
+  track(0, [[0, fromWall(7)], [17.5, mine(13), true, 0.6, 0.3], [18.3, lie(-0.05, 0.62), true, 0.6, 0.35]]);
   // their throws: each comes out of their hand and lands in front of them, face up, the right way up for them
   const from = (s) => { const [x, z, yaw] = seats[s]; return { ...stand(x * 0.92, z * 0.92, yaw, 90, 0.2) }; };
-  const thrown = (k, s, x, z, t) => track(k, [[0, from(s), false], [t, lie(x, z, seats[s][2]), true, 0.7, 0.45]]);
-  thrown(27, 2, 0.92, -0.45, 1.4);    // right: East wind
-  thrown(31, 0, -0.3, -0.9, 2.8);     // across: Red dragon
-  thrown(9, 1, -0.92, -0.1, 4.2);     // left: 1 Circle
-  thrown(16, 2, 0.92, 0.0, 13.6);     // right: 8 Circles
-  thrown(28, 0, 0.12, -0.9, 14.8);    // across: South wind
-  thrown(20, 1, -0.92, 0.3, 16.0);    // left: 3 Bamboo
+  // (each takes a tile from the wall first: it flies to the end of their hand and goes in among the others)
+  const end = (s) => { const [x, z, yaw] = seats[s], a = along(13.4, 13); return stand(x ? x : a * (s ? 1 : -1), x ? a * (s === 1 ? 1 : -1) : z, yaw); };
+  // (w: which of the wall's next tiles they take; yours are the 4th and 8th, above)
+  const thrown = (k, s, x, z, t, w) => {
+    track(1, [[0, fromWall(w)], [t - 0.75, end(s), false, 0.6, 0.3]]);
+    track(k, [[0, from(s), false], [t, lie(x, z, seats[s][2]), true, 0.7, 0.45]]);
+  };
+  thrown(27, 2, 0.92, -0.45, 1.4, 0);    // right: East wind
+  thrown(31, 0, -0.3, -0.9, 2.8, 1);     // across: Red dragon
+  thrown(9, 1, -0.92, -0.1, 4.2, 2);     // left: 1 Circle
+  thrown(16, 2, 0.92, 0.0, 13.6, 4);     // right: 8 Circles
+  thrown(28, 0, 0.12, -0.9, 14.8, 5);    // across: South wind
+  thrown(20, 1, -0.92, 0.3, 16.0, 6);    // left: 3 Bamboo
 
   const P = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1);
   const ease = (u) => u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2;
