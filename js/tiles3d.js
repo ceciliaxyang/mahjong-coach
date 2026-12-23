@@ -4,7 +4,7 @@
    seen from a little in front so its near side shows, with a real shadow. Your own tiles are drawn last, on top of the
    other players' (memory: your tiles always above opponents'). The start screen, the coach's panels and cards keep the
    page's drawn tiles. If 3D can't start, or the phone takes it away, the page's own tiles simply come back. */
-import { faceSvg } from "./tiles.js";
+import { COLS, ROWS, image, faceSheet, roomLight } from "./tile-kit3d.js";
 import { PICK, LOOKS, tileMaterial, artMaterial, shadowOf } from "./tile-look3d.js";
 
 const K = 100;                    // px to one of the scene's units
@@ -15,7 +15,7 @@ const COACH_FACE = 10 * Math.PI / 180;
 const COACH_TURN = 3 * Math.PI / 180;   // and turned this far about her long side (a little of her right side shows)   // on the start screen, out of the pile, she is turned this far towards face-on (of the view's 30°)
 const COACH_TIP = 0;   // (no longer tipped: at the table's 30° she already shows as much of her side as the rest; was 16° more)  // the Coach tile is tipped towards you by this much more than the table's tiles, so she reads as seen from a slightly different angle
 let DEPTH = 0.9 * Math.sin(SIDE);               // how thick a tile looks, as a share of its width (the page's --depth)
-const COLS = 7, ROWS = 6, FS = 4, MAX = 220;
+const MAX = 220;
 // the tiles drawn here: on the table, in hands and in the air; not in the coach's panels, cards, buttons or words
 const TILES = ":is(.table, #sheet, .deal-layer) .tile";
 const SKIP = ".modal-card, .pane, .coach, .nux, .btn, .say, .landing-intro";
@@ -25,34 +25,6 @@ const NUX = ".nux:not(.in-pane) .tile";
 const MINE = "#sheet, .me, #hand, #meExposed, .deal-layer.flying";
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
-
-/* every kind of tile on one sheet, art on pure white (it's multiplied onto the tile, so only the ink shows) */
-async function faceSheet() {
-  await Promise.race([document.fonts.load("700 42px 'LXGW WenKai TC'", "一二三四五六七八九萬東南西北中發梅蘭菊竹春夏秋冬东发兰"), wait(2500)]).catch(() => {});
-  const c = document.createElement("canvas"); c.width = COLS * 60 * FS; c.height = ROWS * 80 * FS;
-  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
-  await Promise.all(Array.from({ length: 42 }, async (_, k) => {
-    const el = new DOMParser().parseFromString(faceSvg(k).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '), "image/svg+xml").documentElement;
-    const ox = (k % COLS) * 60 * FS, oy = Math.floor(k / COLS) * 80 * FS;
-    // the characters are drawn by the canvas, which can use the page's fonts (an svg drawn as a picture can't)
-    const texts = $$("text", el).map((t) => {
-      const a = (n, d) => t.getAttribute(n) || d;
-      t.remove();
-      return { x: +a("x", 0), y: +a("y", 0), size: +a("font-size", 12), weight: a("font-weight", 400), fam: a("font-family", "serif").replace(/-apple-system,?/g, ""), fill: a("fill", "#111"), anchor: a("text-anchor", "start"), halo: +a("stroke-width", 0), s: t.textContent };
-    });
-    el.setAttribute("width", 60 * FS); el.setAttribute("height", 80 * FS);
-    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(el)], { type: "image/svg+xml" }));
-    const img = await image(url); URL.revokeObjectURL(url);
-    g.drawImage(img, ox, oy);
-    for (const t of texts) {
-      g.font = `${t.weight} ${t.size * FS}px ${t.fam}`; g.textAlign = t.anchor === "middle" ? "center" : t.anchor === "end" ? "right" : "left";
-      if (t.halo) { g.lineWidth = t.halo * FS; g.strokeStyle = "#fff"; g.lineJoin = "round"; g.strokeText(t.s, ox + t.x * FS, oy + t.y * FS); }
-      g.fillStyle = t.fill; g.fillText(t.s, ox + t.x * FS, oy + t.y * FS);
-    }
-  }));
-  return c;
-}
 
 async function start() {
   const [THREE, { RoundedBoxGeometry }, sheet, room] = await Promise.all([
@@ -71,13 +43,7 @@ async function start() {
   canvas.addEventListener("webglcontextlost", () => { gone = true; root.classList.remove("t3"); canvas.remove(); badges.remove(); });
 
   const scene = new THREE.Scene();
-  {   // a soft room to reflect, worked out beforehand (js/lib/README.md)
-    const c = Object.assign(document.createElement("canvas"), { width: room.width, height: room.height }), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(room, 0, 0);
-    const from = g.getImageData(0, 0, c.width, c.height).data, half = Uint16Array.from({ length: 256 }, (_, v) => THREE.DataUtils.toHalfFloat((2 ** (v / 255 * 9.8162) - 1) / 16)), to = new Uint16Array(from.length), one = THREE.DataUtils.toHalfFloat(1);
-    for (let i = 0; i < from.length; i++) to[i] = i % 4 === 3 ? one : half[from[i]];
-    const t = new THREE.DataTexture(to, c.width, c.height, THREE.RGBAFormat, THREE.HalfFloatType, THREE.CubeUVReflectionMapping);
-    t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; scene.environment = t;
-  }
+  scene.environment = roomLight(THREE, room);
   scene.environmentIntensity = 0.38;
   scene.add(new THREE.HemisphereLight("#ffffff", "#b5b0a4", 1.35));
   const sun = new THREE.DirectionalLight("#ffffff", 2.1);   // from the top left, as in Setup

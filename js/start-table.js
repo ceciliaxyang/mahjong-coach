@@ -1,18 +1,21 @@
 /* ("ask", a start screen to try on the preview: ?start=ask) A pretend game at a real table, seen from a chair: a
    tilted table with the walls two high, the others' hands standing with their backs to you, and your hand standing in
    front. It plays a 21-second loop on its own, drawn in its own way (CSS 3D, not the game's own tiles), so it looks
-   unlike the real game that follows. The Coach sits by your hand and stays quiet unless she's asked: you draw,
+   unlike the real game that follows. With 3D on (as it is unless ?no3d), the same table is drawn with the game's own
+   solid tiles instead (js/start-table3d.js), and this page's drawn tiles are only kept for when 3D can't start. The Coach sits by your hand and stays quiet unless she's asked: you draw,
    hesitate between two tiles, a small dot comes up on her tile, you tap her, and she only says she can help. Then a
    whole round goes by with her saying nothing. Start new game ends it (js/deal-anim.js deals the real game). */
 import { faceSvg } from "./tiles.js";
 import { otherCoach } from "./coach-art.js";
 import { say } from "./coach.js";
+import { table3d } from "./start-table3d.js";
 
 const T = 21;   // seconds, one loop
 
 // tiles: a stack of rounded layers (so the corners stay round from every side), a thin jade-green back under an ivory
 // body with a white face; face-down tiles show their cloudy jade back
 const CSS = `@property --so{syntax:"<number>";inherits:true;initial-value:1}
+.st-gl{position:fixed;left:0;top:0;pointer-events:none}
 .st-stage{position:absolute;left:0;top:0;width:390px;height:320px;transform-origin:0 0}
 .st-her{position:absolute;left:0;top:0;width:390px;height:110px;transform-origin:0 0}
 .st-wide .st-her{left:auto;top:auto;right:max(26px, env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));transform-origin:100% 100%}
@@ -36,7 +39,8 @@ const CSS = `@property --so{syntax:"<number>";inherits:true;initial-value:1}
 .st-tap{position:absolute;left:50%;top:55%;width:44px;height:44px;margin:-22px;border-radius:50%;border:2px solid rgba(20,20,20,.55);background:rgba(20,20,20,.3)}
 @media (prefers-reduced-motion: reduce){.st-stage,.st-stage *{animation:none!important}}`;
 
-function tile(w, inner, { h = w * 4 / 3, d = w * 0.6, n = Math.max(5, Math.round(d / 2.2)), shadow = false } = {}) {
+// (n layers through its thickness: close enough that no gap shows between them, even with the table drawn big)
+function tile(w, inner, { h = w * 4 / 3, d = w * 0.6, n = Math.max(6, Math.round(d / 0.8)), shadow = false } = {}) {
   const down = inner == null, L = [];
   for (let i = 0; i < n; i++) {
     const frac = i / (n - 1);
@@ -136,19 +140,20 @@ ${els.join("")}${hand.join("")}
   const fig = `img/${otherCoach() === "grandma" ? "li-qingzhao" : "grandma"}/fig.png`;
   const her = tile(60, `<img src="${fig}" alt="">`, { h: 90, d: 24, n: 16 });
   const line = say("Not sure which tile to throw? I can help with that.", "Stuck, dear? Grandma can help you pick.");
+  const coachTile = `<div class="st-p" style="transform:perspective(700px) rotateX(12deg) rotateY(-22deg)">${her}</div>`;
   const herHtml = `<p class="st-bub" style="left:20px;right:100px;bottom:34px;transform-origin:85% 100%;${window2(ASK[0], ASK[1], "opacity:1;transform:none", "opacity:0;transform:scale(.7)")}">${line}</p>
 <div style="position:absolute;right:20px;bottom:6px;${window2(ASK[0], ASK[1], "transform:translateY(-10px) scale(1.06)", "transform:none")}">
-<div class="st-bob"><div class="st-p" style="transform:perspective(700px) rotateX(12deg) rotateY(-22deg)">${her}</div></div>
+<div class="st-bob"><div class="st-coach" style="width:60px;height:90px"></div></div>
 <span class="st-dot" style="${anim([[0, "opacity:0;transform:scale(0)"], [6.4, "opacity:0;transform:scale(0)"], [6.8, "opacity:1;transform:scale(1)"], [8.9, "opacity:1;transform:scale(1)"], [9.2, "opacity:0;transform:scale(0)"]])}"></span>
 <span class="st-tap" style="${anim([[0, "opacity:0;transform:scale(.5)"], [8.4, "opacity:0;transform:scale(.5)"], [8.7, "opacity:1;transform:scale(.85)"], [9.1, "opacity:1;transform:scale(.75)"], [9.7, "opacity:0;transform:scale(1.9)"]])}"></span>
 </div>`;
-  return { css: kfs.join("\n"), scene, herHtml };
+  return { css: kfs.join("\n"), scene, herHtml, coachTile, fig };
 }
 
 /* The start screen: the name, the line, the pretend game and Start new game. Resolves once Start is pressed and
    the start screen has gone (the name and the line slide up off the top, the rest fades). */
 export async function askScreen(layer) {
-  const { css, scene, herHtml } = build();
+  const { css, scene, herHtml, coachTile, fig } = build();
   const style = document.createElement("style");
   style.textContent = CSS + "\n" + css;
   document.head.append(style);
@@ -165,11 +170,17 @@ export async function askScreen(layer) {
   btn.textContent = "Start new game";
   const stage = document.createElement("div");
   stage.className = "st-stage";
-  stage.innerHTML = scene;
   const her = document.createElement("div");
   her.className = "st-her";
   her.innerHTML = herHtml;
   layer.append(title, sub, stage, her, btn);
+  // the table in the game's own solid tiles; or, if 3D can't start, in this page's own drawn ones
+  const slot = her.querySelector(".st-coach"), bub = her.querySelector(".st-bub");
+  const flat = () => { stage.innerHTML = scene; slot.innerHTML = coachTile; };
+  let solid = null;
+  const going = new URLSearchParams(location.search).has("no3d") ? (flat(), null)
+    : table3d({ stage, coach: slot, fig, clock: () => bub.getAnimations()[0]?.currentTime })
+      .then((t) => { solid = t; }, (e) => { console.warn("start table: no 3D, drawn tiles instead", e); flat(); });
   const started = new Promise((resolve) => btn.addEventListener("click", resolve, { once: true }));
   try { await document.fonts.load('200px "Instrument Serif"'); } catch { /* fine without it */ }
   // the name and the line near the top; the pretend game as big as fits between them and Start new game
@@ -203,6 +214,7 @@ export async function askScreen(layer) {
     ...[title, sub].map((el) => el.animate([{ translate: "0 0" }, { translate: `0 ${-up}px` }], { duration: 520, easing: "cubic-bezier(.5, 0, .75, .4)", fill: "forwards" }).finished),
     ...[stage, her, btn].map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" }).finished),
   ]);
+  await going; solid?.stop();
   [title, sub, stage, her, btn].forEach((el) => el.remove());
   layer.classList.remove("st-wide");
   style.remove();
