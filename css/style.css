@@ -1106,11 +1106,6 @@ body.demo :is(#newBtn, #settingsBtn, #undoBtn, #bar, .plate, .pname, .compass) {
 .demo-tap { position: absolute; left: 50%; top: 55%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; pointer-events: none;
   background: rgba(20, 20, 20, .25); border: 2px solid rgba(20, 20, 20, .5); animation: demoTap .7s ease-out forwards; }
 @keyframes demoTap { 0% { transform: scale(.5); opacity: 0; } 25% { transform: scale(.85); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
-/* ("hello", a start screen to try: ?start=hello) her hello, in a bubble to the left of her, in place of the line
-   under the name (js/deal-anim.js places it) */
-.landing-hello { position: absolute; margin: 0; padding: 12px 16px; border-radius: 20px 20px 6px 20px; background: rgba(255, 255, 255, .96);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .12); color: var(--text); font-size: 15px; line-height: 20px;
-  font-weight: 500; text-align: left; transform-origin: bottom right; pointer-events: none; }
 /* the Coach tile in the bottom right corner, where she is in the game (--lc-w: its width, set by deal-anim.js) */
 /* (over the bubble, dice, Settings and the sheet; under the coach in her corner) */
 .landing-coach { position: fixed; z-index: 60; pointer-events: none; right: calc(max(26px, env(safe-area-inset-right)) + var(--coach-nudge, 22px) + 6px);

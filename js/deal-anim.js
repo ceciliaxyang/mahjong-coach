@@ -6,7 +6,6 @@
 import { clack, shuffleRattle } from "./sound.js";
 import { faceSvg, tileHtml } from "./tiles.js";
 import { coachTileHtml } from "./coach-art.js";
-import { say } from "./coach.js";
 
 const GHOST_W = 40;  // every flying tile is drawn at this width and scaled to fit where it is or goes
 /* A loose tile's 3D edge (see .deal-layer .tile in style.css) is drawn straight down the screen whatever its
@@ -798,10 +797,10 @@ export async function introDeal(startNew, hooks = {}) {
   const pickSlot = (slots, near) => { const by = slots.slice().sort((a, b) => near(a) - near(b)); return by.slice(0, 12).find((p) => Math.abs(upright(p.rot)) <= 40) || by[0]; };
   let coachIn = () => "none", coachOut = null;   // (her place in the pile as a move from her own spot; her way out, once begun)
   let coachSlot = null, keepOut = null;   // where the Coach tile lies in the pile, until she comes out of it
-  // ("hello", a start screen to try: ?start=hello) no line under the name: she says what the game is herself, in a
-  // bubble, from her corner above Start new game, where she rises in once the pile is down (she isn't in the pile)
+  // ("hello", a start screen to try: ?start=hello) she isn't in the pile: once it's down she rises in her corner, on
+  // phones just above Start new game (the name and the line as usual)
   const HELLO = START === "hello";
-  let hello = null, helloW = 0;
+  let helloW = 0;
   if (START === "tip") {
     // ("tip") the coach's first tip as the start screen: the name, a small hand with the coach pointing out the
     // tile to throw away, three short lines on what the game is, and Start new game. The pile only appears on Start.
@@ -910,20 +909,12 @@ export async function introDeal(startNew, hooks = {}) {
     const title = document.createElement("h1");
     title.className = "landing-title";
     title.textContent = "Mahjong Coach";
-    if (!HELLO) title.classList.add("with-sub");
+    title.classList.add("with-sub");
     const sub = document.createElement("p");
     sub.className = "landing-sub";
     sub.innerHTML = "Play Hong&nbsp;Kong mahjong with a coach who shows you better moves as you&nbsp;go";
-    layer.append(...(HELLO ? [title, btn] : [title, sub, btn]));
-    if (HELLO) {
-      hello = document.createElement("p");
-      hello.className = "landing-hello";
-      hello.textContent = say("Hello, I'm Li! Let's play Hong Kong mahjong. I'll sit beside you and show you better moves as you go.",
-        "Hello, dear, I'm Grandma! Let's play Hong Kong mahjong. I'll sit right beside you and tell you the better move.");
-      layer.append(hello);
-    }
-    // (what the pile starts under: the line, or with "hello" the name itself)
-    const above = HELLO ? title : sub;
+    layer.append(title, sub, btn);
+    const above = sub;   // (what the pile starts under)
     // listen from the moment the button shows: a tap while the title font is still loading still starts the game
     started = new Promise((resolve) => btn.addEventListener("click", resolve, { once: true }));
     try { await document.fonts.load('200px "Instrument Serif"'); } catch { /* fine without it */ }
@@ -935,14 +926,9 @@ export async function introDeal(startNew, hooks = {}) {
       title.style.bottom = sub.style.bottom = "auto";
       title.style.top = `${72 + safeTop()}px`;
       sub.style.top = `${title.getBoundingClientRect().bottom + 12}px`;
-      // ("hello") she stands at the right just above Start new game, her bubble to her left; the pile stops above both
+      // ("hello") she stands at the right just above Start new game; the pile stops above her
       let foot = btn.getBoundingClientRect().top;
-      if (HELLO) {
-        helloW = 88;
-        const bt = foot, coachH = helloW * 1.8;   // (her tile and its thickness, with a little air)
-        Object.assign(hello.style, { left: "20px", right: `${22 + helloW + 10}px`, bottom: `${innerHeight - bt + 30}px` });
-        foot = Math.min(hello.getBoundingClientRect().top, bt - 14 - coachH);
-      }
+      if (HELLO) helloW = 88;
       const k = 2, y0 = above.getBoundingClientRect().bottom + 44, y1 = foot - 24;
       const ox = innerWidth / 2, oy = (y0 + y1) / 2, w = innerWidth * 1.2 / k, h = Math.max(120, y1 - y0) / k;
       pile = pileLayout(60, true, { left: ox - w / 1.8, top: oy - h / 2, width: w / 0.9, height: h });
@@ -953,6 +939,10 @@ export async function introDeal(startNew, hooks = {}) {
       // (no tile pushed under the words or Start new game while the pile is mixed, as on computers)
       const sb = above.getBoundingClientRect().bottom, bt = foot;
       keepOut = (p) => p.y < sb + pile.w * 0.8 || p.y > bt - pile.w * 0.8;
+      if (HELLO) {   // (and none where she stands: her tile and its thickness, with a little air)
+        const ko = keepOut, x0 = innerWidth - 22 - helloW - pile.w * 0.8, y1 = bt - 14 - helloW * 1.8 - pile.w * 0.8;
+        keepOut = (p) => ko(p) || (p.x > x0 && p.y > y1);
+      }
       pile.slots = pile.slots.filter((p) => !keepOut(p));
       // the Coach tile takes the place of the tile nearest the pile's middle that's wholly on the screen
       const near = (p) => Math.hypot(p.x - ox, p.y - oy);
@@ -979,12 +969,10 @@ export async function introDeal(startNew, hooks = {}) {
       // (no tile under the words or the button, now or while the pile is mixed)
       const hw = Math.max(b.width, sb.width) / 2 + 16 + pile.w * 0.8, yb = b.bottom + 16 + pile.w * 0.8;
       keepOut = (p) => Math.abs(p.x - innerWidth / 2) < hw && p.y < yb;
-      // ("hello") she's in her corner, her bubble to her left: no tile under either
+      // ("hello") she's in her corner: no tile under her
       if (HELLO) {
         helloW = 120;
-        const cr = 26 + 22 + 6;   // (her right edge, as .landing-coach's in css)
-        Object.assign(hello.style, { right: `${cr + helloW + 12}px`, bottom: `${32 + 40}px`, maxWidth: "300px" });
-        const hb = hello.getBoundingClientRect(), x0 = hb.left - pile.w, y1 = Math.min(hb.top, innerHeight - 32 - helloW * 1.6) - pile.w;
+        const x0 = innerWidth - (26 + 22 + 6) - helloW - pile.w, y1 = innerHeight - 32 - helloW * 1.6 - pile.w;   // (her box, as .landing-coach's in css)
         const ko = keepOut;
         keepOut = (p) => ko(p) || (p.x > x0 && p.y > y1);
       }
@@ -1007,7 +995,7 @@ export async function introDeal(startNew, hooks = {}) {
       pile.cx = pile.x; pile.cy = pile.y;
     }
     }
-    words = HELLO ? [title, btn] : [title, sub, btn];
+    words = [title, sub, btn];
   }
   // the tiles start face up, like a set just tipped out of its box (a fair random mix of the 136 playable tiles)
   const kinds = shuffle(Array.from({ length: 136 }, (_, i) => i >> 2));
@@ -1089,10 +1077,9 @@ export async function introDeal(startNew, hooks = {}) {
     started.then(() => removeEventListener("resize", place));
     // she's in her place from the start, floating, and fades in with the pile
     if (coachSlot) coach.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 200, fill: "backwards" });
-    else if (hello) {
-      // ("hello") once the pile is down she rises in her corner, and a moment later says hello
+    else if (HELLO) {
+      // ("hello") once the pile is down she rises in her corner
       coach.animate([{ opacity: 0, transform: "translateY(48px)" }, { opacity: 1, offset: 0.4 }, { opacity: 1, transform: "none" }], { duration: 900, delay: 1400, easing: "cubic-bezier(.25, .8, .25, 1)", fill: "backwards" });
-      hello.animate([{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "none" }], { duration: 450, delay: 2500, easing: "cubic-bezier(.3, 1.4, .5, 1)", fill: "backwards" });
     }
     else coach.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 500, delay: 350, easing: "ease-out", fill: "backwards" });
   }
@@ -1138,8 +1125,6 @@ export async function introDeal(startNew, hooks = {}) {
     return { stop: async () => { stopping = true; await ready; if (mixing) await mixing.stop(); } };
   })();
   await started;
-  // ("hello") her bubble goes as the game starts; she flies to her corner with the rest
-  if (hello) { const h = hello; h.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => h.remove()); }
   // (straight to the practice hand: no waiting for the mixing to settle, it's taken away)
   if (hooks.straight?.()) { idle.stop(); comeOut(); } else await Promise.all([idle.stop(), comeOut()]);
   // the words and the button slide up off the top of the screen together

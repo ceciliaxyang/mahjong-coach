@@ -1993,8 +1993,8 @@ document.addEventListener("pointerdown", (e) => {
 
 /* ("ask", a start screen to try on the preview: ?start=ask) A real game plays itself under the name and Start new
    game, so you see the table in action. The Coach stays quiet unless she's asked: on some of your turns a small dot
-   on her tile says she has a thought, you hesitate between two tiles, tap her, and only then does she say what
-   she'd throw. On the turns in between she says nothing at all. Start new game deals a fresh game from this table. */
+   on her tile, you hesitate between two tiles, tap her, and only then does she speak: just that she can help
+   (no real tip here). On the turns in between she says nothing at all. Start new game deals a fresh game from this table. */
 let demo = null;
 function demoStart() {
   const body = document.body;
@@ -2040,16 +2040,11 @@ function demoMyTurn() {
   const ask = demo.turns++ % 3 === 0;
   const hand = state.players[0].hand;
   if (!ask) { demoLater(700, () => demoLift(a.id)); demoLater(1400, () => throwIt(a.id)); return; }
-  const h = Coach.hint(state), k = h?.pick?.k ?? kindOf(a.id);
-  const best = hand.find((id) => kindOf(id) === k) ?? a.id;
-  const other = hand.filter((id) => kindOf(id) !== k);
+  // (she doesn't give a tip here: only that she's there to help when you ask)
+  const best = a.id;
+  const other = hand.filter((id) => kindOf(id) !== kindOf(best));
   const maybe = other[Math.floor(other.length / 2)] ?? best;
-  // (what she says: what she'd throw, and her first reason, in a sentence or two)
-  // (a tie, "these are equally good", says nothing about this tile: then just which one)
-  const first = (h?.html.match(/<p>(.*?)<\/p>/)?.[1] || "").replace(/<[^>]+>/g, "");
-  const why = /^These are/.test(first) ? "" : first.replace(/^It's /, "it's ");
-  const name = tileName(k);
-  const line = Coach.say(`I'd let the ${name} go${why ? `: ${why}` : "."}`, `Throw the ${name}, dear${why ? `: ${why}` : "."}`);
+  const line = Coach.say("Not sure which tile to throw? I can help with that.", "Stuck, dear? Grandma can help you pick.");
   const coach = $("coach");
   demoLater(500, () => coach.classList.add("demo-dot"));
   demoLater(1100, () => demoLift(maybe));
