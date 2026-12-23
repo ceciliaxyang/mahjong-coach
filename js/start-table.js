@@ -13,7 +13,11 @@ const T = 21;   // seconds, one loop
 // tiles: a stack of rounded layers (so the corners stay round from every side), a thin jade-green back under an ivory
 // body with a white face; face-down tiles show their cloudy jade back
 const CSS = `@property --so{syntax:"<number>";inherits:true;initial-value:1}
-.st-stage{position:absolute;left:0;top:0;width:390px;height:430px;transform-origin:0 0}
+.st-stage{position:absolute;left:0;top:0;width:390px;height:320px;transform-origin:0 0}
+.st-her{position:absolute;left:0;top:0;width:390px;height:110px;transform-origin:0 0}
+.st-wide .st-her{left:auto;top:auto;right:max(26px, env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));transform-origin:100% 100%}
+.st-wide .st-plane{display:none}
+.st-wide .st-bub{left:auto!important;right:6px!important;bottom:118px!important;width:220px;transform-origin:90% 100%!important}
 .st-p,.st-p *{transform-style:preserve-3d}
 .st-a{position:absolute;left:0;top:0}
 .st-t{position:relative;width:var(--w);height:var(--h)}
@@ -124,7 +128,7 @@ function build() {
   handTile(tileK(0, HW), [[0, at(hx(13) + 6, HY - 60, 30), 0], [17.0, at(hx(13) + 6, HY - 60, 30), 0, 0.1], [17.5, at(hx(13) + 6, HY), 1, 0.5], [18.2, at(hx(13) + 6, HY - 40, 40), 0, 0.4]]);
 
   const scene = `<div class="st-p" style="position:absolute;left:15px;top:12px;width:${P}px;height:${P}px;transform:translateY(-22px) scale(.8) perspective(520px) rotateX(48deg)">
-<div class="st-a" style="width:${P}px;height:${P}px;border-radius:14px;background:#e9e5da"></div>
+<div class="st-a st-plane" style="width:${P}px;height:${P}px;border-radius:14px;background:#e9e5da"></div>
 ${els.join("")}${hand.join("")}
 </div>`;
   // her: resting all along; a small dot when she has a thought (6.8); your tap (8.9); her answer (9.3 to 12.0)
@@ -132,20 +136,19 @@ ${els.join("")}${hand.join("")}
   const fig = `img/${otherCoach() === "grandma" ? "li-qingzhao" : "grandma"}/fig.png`;
   const her = tile(60, `<img src="${fig}" alt="">`, { h: 90, d: 24, n: 16 });
   const line = say("Not sure which tile to throw? I can help with that.", "Stuck, dear? Grandma can help you pick.");
-  const html = `${scene}
-<p class="st-bub" style="left:20px;right:100px;bottom:34px;transform-origin:85% 100%;${window2(ASK[0], ASK[1], "opacity:1;transform:none", "opacity:0;transform:scale(.7)")}">${line}</p>
+  const herHtml = `<p class="st-bub" style="left:20px;right:100px;bottom:34px;transform-origin:85% 100%;${window2(ASK[0], ASK[1], "opacity:1;transform:none", "opacity:0;transform:scale(.7)")}">${line}</p>
 <div style="position:absolute;right:20px;bottom:6px;${window2(ASK[0], ASK[1], "transform:translateY(-10px) scale(1.06)", "transform:none")}">
 <div class="st-bob"><div class="st-p" style="transform:perspective(700px) rotateX(12deg) rotateY(-22deg)">${her}</div></div>
 <span class="st-dot" style="${anim([[0, "opacity:0;transform:scale(0)"], [6.4, "opacity:0;transform:scale(0)"], [6.8, "opacity:1;transform:scale(1)"], [8.9, "opacity:1;transform:scale(1)"], [9.2, "opacity:0;transform:scale(0)"]])}"></span>
 <span class="st-tap" style="${anim([[0, "opacity:0;transform:scale(.5)"], [8.4, "opacity:0;transform:scale(.5)"], [8.7, "opacity:1;transform:scale(.85)"], [9.1, "opacity:1;transform:scale(.75)"], [9.7, "opacity:0;transform:scale(1.9)"]])}"></span>
 </div>`;
-  return { css: kfs.join("\n"), html };
+  return { css: kfs.join("\n"), scene, herHtml };
 }
 
 /* The start screen: the name, the line, the pretend game and Start new game. Resolves once Start is pressed and
    the start screen has gone (the name and the line slide up off the top, the rest fades). */
 export async function askScreen(layer) {
-  const { css, html } = build();
+  const { css, scene, herHtml } = build();
   const style = document.createElement("style");
   style.textContent = CSS + "\n" + css;
   document.head.append(style);
@@ -162,8 +165,11 @@ export async function askScreen(layer) {
   btn.textContent = "Start new game";
   const stage = document.createElement("div");
   stage.className = "st-stage";
-  stage.innerHTML = html;
-  layer.append(title, sub, stage, btn);
+  stage.innerHTML = scene;
+  const her = document.createElement("div");
+  her.className = "st-her";
+  her.innerHTML = herHtml;
+  layer.append(title, sub, stage, her, btn);
   const started = new Promise((resolve) => btn.addEventListener("click", resolve, { once: true }));
   try { await document.fonts.load('200px "Instrument Serif"'); } catch { /* fine without it */ }
   // the name and the line near the top; the pretend game as big as fits between them and Start new game
@@ -172,19 +178,32 @@ export async function askScreen(layer) {
     title.style.top = `calc(${Math.max(48, Math.round(innerHeight * 0.08))}px + env(safe-area-inset-top))`;
     sub.style.top = `${title.getBoundingClientRect().bottom + 12}px`;
     const y0 = sub.getBoundingClientRect().bottom + 8, y1 = btn.getBoundingClientRect().top - 12;
-    const s = Math.max(0.5, Math.min(innerWidth / 390, (y1 - y0) / 430, 1.8));
-    stage.style.transform = `translate(${(innerWidth - 390 * s) / 2}px, ${y0 + (y1 - y0 - 430 * s) / 2}px) scale(${s})`;
+    // computers: the table as big as fits between the line and the button (it only fills about 50 to 320 of its
+    // 320px box: the top of the box is air), and she sits in her corner, where she is in the game
+    const wide = innerWidth >= 761;
+    layer.classList.toggle("st-wide", wide);
+    if (wide) {
+      const s = Math.max(0.5, Math.min(innerWidth * 0.8 / 390, (y1 - y0) / 270));
+      stage.style.transform = `translate(${(innerWidth - 390 * s) / 2}px, ${y0 - 50 * s}px) scale(${s})`;
+      her.style.transform = "scale(1.25)";
+      return;
+    }
+    // phones: the table, then her and her bubble under it, together as big as fits
+    const s = Math.max(0.5, Math.min(innerWidth / 390, (y1 - y0) / 430, 1.8)), top = y0 + (y1 - y0 - 430 * s) / 2;
+    stage.style.transform = `translate(${(innerWidth - 390 * s) / 2}px, ${top}px) scale(${s})`;
+    her.style.transform = `translate(${(innerWidth - 390 * s) / 2}px, ${top + 320 * s}px) scale(${s})`;
   };
   place();
   addEventListener("resize", place);
-  [title, sub, stage, btn].forEach((el, i) => el.animate([{ opacity: 0, translate: "0 12px" }, { opacity: 1, translate: "0 0" }], { duration: 600, delay: i * 120, easing: "cubic-bezier(.2, .7, .2, 1)", fill: "backwards" }));
+  [title, sub, stage, her, btn].forEach((el, i) => el.animate([{ opacity: 0, translate: "0 12px" }, { opacity: 1, translate: "0 0" }], { duration: 600, delay: i * 120, easing: "cubic-bezier(.2, .7, .2, 1)", fill: "backwards" }));
   await started;
   removeEventListener("resize", place);
   const up = sub.getBoundingClientRect().bottom + 24;
   await Promise.all([
     ...[title, sub].map((el) => el.animate([{ translate: "0 0" }, { translate: `0 ${-up}px` }], { duration: 520, easing: "cubic-bezier(.5, 0, .75, .4)", fill: "forwards" }).finished),
-    ...[stage, btn].map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" }).finished),
+    ...[stage, her, btn].map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" }).finished),
   ]);
-  [title, sub, stage, btn].forEach((el) => el.remove());
+  [title, sub, stage, her, btn].forEach((el) => el.remove());
+  layer.classList.remove("st-wide");
   style.remove();
 }
