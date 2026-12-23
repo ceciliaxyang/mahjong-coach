@@ -186,7 +186,6 @@ function coachCheer(any = false) {
 
 function delay() {
   const ph = state.phase;
-  if (demo) return ph === "draw" ? 420 : ph === "act" ? (state.current === 0 ? 700 : 1300) : ph === "claim" ? 900 : ph === "over" ? 2500 : null;
   if (!AUTO && canAutoWin()) return 450;  // a moment to see the tile arrive, then the win
   if (ph === "draw") return state.current === 0 ? 280 : 260;
   if (AUTO && ph !== "over") return 120;
@@ -227,7 +226,6 @@ function autoMove() {
 
 function tick() {
   const ph = state.phase;
-  if (demo) return demoTick();
   if (AUTO && (myTurn() || G.claimPendingFor(state, 0))) return autoMove();
   if (AUTO && ph === "over") { (state.noFlowers = prefs.noFlowers, G.nextHand(state)); return update(); }
   if (canAutoWin()) return autoWin();
@@ -289,7 +287,7 @@ function guideStep() {
 /* After the walkthrough, one line from her: tap her for help (said once the table is showing). */
 let helpLinePending = false;
 function sayHelpLine() {
-  if (!helpLinePending || demo || (dealing && !document.body.classList.contains("dice-seated"))) return;
+  if (!helpLinePending || (dealing && !document.body.classList.contains("dice-seated"))) return;
   const line = typeof helpLinePending === "string" ? helpLinePending : "If you need any help, just tap me.";
   helpLinePending = false;
   if (Practice.on()) return void setTimeout(() => Practice.say(line), 600);   // (practice: it stays up until your discard)
@@ -305,7 +303,7 @@ setInterval(() => {
   const claim = G.claimPendingFor(state, 0) && !state.claim.options[0].none;
   const key = myTurn() || claim ? `${state.handNo}:${state.wall.length}:${state.phase}:${state.players[0].hand.length}` : "";
   if (key !== moveKey) { moveKey = key; moveStart = Date.now(); }
-  if (!key || key === stuckSaid || dealing || AUTO || demo || Practice.on() || handDown || pane.open || !$("settings").hidden || !$("bubble").hidden) return;
+  if (!key || key === stuckSaid || dealing || AUTO || Practice.on() || handDown || pane.open || !$("settings").hidden || !$("bubble").hidden) return;
   if (document.visibilityState !== "visible" || !document.hasFocus()) return;
   if (Date.now() - Math.max(lastInput, moveStart) < STUCK_MS) return;
   stuckSaid = key;
@@ -341,7 +339,7 @@ function resolveClaims() {
   const before = state.players.map((pl) => pl.melds.length);
   const from = state.lastDiscard?.from;
   G.resolveClaims(state);
-  if (AUTO || demo) return;
+  if (AUTO) return;
   for (const q of [1, 2, 3]) {
     if (state.players[q].melds.length > before[q]) {
       const m = state.players[q].melds[state.players[q].melds.length - 1];
@@ -1991,109 +1989,9 @@ document.addEventListener("pointerdown", (e) => {
   closePane();
 });
 
-/* ("ask", a start screen to try on the preview: ?start=ask) A real game plays itself under the name and Start new
-   game, so you see the table in action. The Coach stays quiet unless she's asked: on some of your turns a small dot
-   on her tile, you hesitate between two tiles, tap her, and only then does she speak: just that she can help
-   (no real tip here). On the turns in between she says nothing at all. Start new game deals a fresh game from this table. */
-let demo = null;
-function demoStart() {
-  const body = document.body;
-  body.classList.remove("dealing", "dealing-hide", "landing");   // (the table shows: the game is the start screen)
-  body.classList.add("demo");
-  const layer = document.createElement("div");
-  layer.className = "deal-layer demo-layer";
-  layer.innerHTML = `<h1 class="landing-title">Mahjong Coach</h1><button type="button" class="btn deal-start">Start new game</button>`;
-  body.append(layer);
-  demo = { turns: 0, timers: [], layer, key: "" };
-  layer.querySelector(".deal-start").addEventListener("click", demoEnd, { once: true });
-  resultClosed = true;
-  update();
-}
-const demoLater = (ms, f) => demo.timers.push(setTimeout(() => { if (demo) f(); }, ms));
-// one of your tiles lifted a little, as if you're about to throw it (the solid 3D tile follows it up)
-function demoLift(id) {
-  document.querySelectorAll("#sheet .tile.demo-lift").forEach((t) => t.classList.remove("demo-lift"));
-  if (id !== null) document.querySelector(`#sheet .tile[data-id="${id}"]`)?.classList.add("demo-lift");
-}
-function demoTick() {
-  const ph = state.phase;
-  if (ph === "over") { state = G.createGame({ noFlowers: prefs.noFlowers, points: prefs.showScores }); notes = []; return update(); }
-  if (ph === "draw") G.drawTurn(state);
-  else if (ph === "claim") { if (G.claimPendingFor(state, 0)) G.respond(state, 0, { type: "pass" }); botsRespond(); if (!G.claimPendingFor(state, 0)) resolveClaims(); }
-  else if (ph === "act" && state.current !== 0) {
-    const p = state.current, a = St.botAct(state, p, G.actOptions(state, p), prefs.difficulty);
-    if (a.type === "tsumo") G.tsumo(state, p); else if (a.type === "kong") G.declareKong(state, p, a.k, a.kongType); else G.discard(state, p, a.id);
-  } else if (myTurn()) return demoMyTurn();
-  update();
-}
-// your turn: every third one (from the first) you ask her; the others you play on your own and she says nothing
-function demoMyTurn() {
-  const key = `${state.handNo}:${state.wall.length}`;
-  if (demo.key === key) return;
-  demo.key = key;
-  const o = G.actOptions(state, 0), a = St.botAct(state, 0, o, prefs.difficulty);
-  const throwIt = (id) => { demoLift(null); G.discard(state, 0, id); update(); };
-  if (a.type === "tsumo" || a.type === "kong") {
-    demoLater(900, () => { if (a.type === "tsumo") G.tsumo(state, 0); else G.declareKong(state, 0, a.k, a.kongType); update(); });
-    return;
-  }
-  const ask = demo.turns++ % 3 === 0;
-  const hand = state.players[0].hand;
-  if (!ask) { demoLater(700, () => demoLift(a.id)); demoLater(1400, () => throwIt(a.id)); return; }
-  // (she doesn't give a tip here: only that she's there to help when you ask)
-  const best = a.id;
-  const other = hand.filter((id) => kindOf(id) !== kindOf(best));
-  const maybe = other[Math.floor(other.length / 2)] ?? best;
-  const line = Coach.say("Not sure which tile to throw? I can help with that.", "Stuck, dear? Grandma can help you pick.");
-  const coach = $("coach");
-  demoLater(500, () => coach.classList.add("demo-dot"));
-  demoLater(1100, () => demoLift(maybe));
-  demoLater(2000, () => demoLift(other[Math.floor(other.length / 4)] ?? maybe));
-  demoLater(2800, () => demoLift(null));
-  demoLater(3100, () => {
-    const r = document.createElement("span");
-    r.className = "demo-tap";
-    coach.append(r);
-    r.addEventListener("animationend", () => r.remove());
-  });
-  demoLater(3500, () => {
-    coach.classList.remove("demo-dot");
-    showBubble({ id: "demo", bubble: line }, 4200);
-    // (computers: your hand runs close to her corner, so her bubble sits just above your tiles, clear of them)
-    if (!document.documentElement.classList.contains("pm")) {
-      const top = Math.min(...[...document.querySelectorAll("#hand .tile")].map((t) => t.getBoundingClientRect().top));
-      if (isFinite(top)) $("bubble").style.bottom = `${Math.round(innerHeight - top + 14)}px`;
-    }
-  });
-  demoLater(7000, () => demoLift(best));
-  demoLater(7700, () => { hideBubble(); throwIt(best); });
-}
-function demoEnd() {
-  if (!demo) return;
-  const d = demo;
-  demo = null;
-  d.timers.forEach(clearTimeout);
-  epoch++;
-  demoLift(null);
-  hideBubble();
-  $("bubble").style.bottom = "";
-  $("coach").classList.remove("demo-dot");
-  // the name slides up off the top; Start new game stays where the game's buttons are and fades
-  const title = d.layer.querySelector(".landing-title"), btn = d.layer.querySelector(".deal-start");
-  const up = title.getBoundingClientRect().bottom + 24;
-  title.animate([{ translate: "0 0" }, { translate: `0 ${-up}px` }], { duration: 520, easing: "cubic-bezier(.5, 0, .75, .4)", fill: "forwards" });
-  btn.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "forwards" }).finished.then(() => d.layer.remove());
-  document.body.classList.remove("demo");
-  resultClosed = false;
-  newGame();
-}
-
 if (TEST) window.__mc = { tick, get state() { return state; }, get notes() { return notes; } };
 
-if (firstVisit && !AUTO && START === "ask") {
-  chooseCoach(Math.random() < 0.5 ? "liqingzhao" : "grandma");
-  demoStart();
-} else if (firstVisit && !AUTO) {
+if (firstVisit && !AUTO) {
   // First visit: the tiles wait face down in the middle until you press "Start new game", then get dealt.
   dealing = true;
   // a coach at random on each visit: the one on the start screen is the one who takes you through the game

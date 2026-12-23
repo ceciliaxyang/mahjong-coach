@@ -6,6 +6,7 @@
 import { clack, shuffleRattle } from "./sound.js";
 import { faceSvg, tileHtml } from "./tiles.js";
 import { coachTileHtml } from "./coach-art.js";
+import { askScreen } from "./start-table.js";   // ("ask": a pretend game at a real table)
 
 const GHOST_W = 40;  // every flying tile is drawn at this width and scaled to fit where it is or goes
 /* A loose tile's 3D edge (see .deal-layer .tile in style.css) is drawn straight down the screen whatever its
@@ -854,6 +855,12 @@ export async function introDeal(startNew, hooks = {}) {
     return dealNewPile(layer, startNew, hooks);
   } else if (START === "dice") {
     return diceStart(layer, startNew, hooks);
+  } else if (START === "ask") {
+    // ("ask", a start screen to try) a pretend game at a real table, where the Coach only speaks when asked
+    // (js/start-table.js); Start new game deals the real one from a fresh pile
+    await askScreen(layer);
+    body.classList.replace("landing", "from-landing");   // (what the start screen and the game share stays: css)
+    return dealNewPile(layer, startNew, hooks);
   } else if (START === "learn") {
     // ("learn") the walkthrough for someone who has never played (js/learn.js), then a pile and the deal
     if (hooks.walkthrough) await hooks.walkthrough();
