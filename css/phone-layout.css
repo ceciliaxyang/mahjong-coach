@@ -221,3 +221,10 @@ html.pm.pm2 body.in-practice .fab { top: calc(env(safe-area-inset-top) + 22px + 
 html.pm.pm2.pm-top body.in-practice .fab { top: calc(env(safe-area-inset-top) + 52px + 56px) !important; }
 html.pm.pm2.pm-corner body.in-practice .felt > .me-plate { top: calc(env(safe-area-inset-top) + 11px + 56px); }
 html.pm.pm2.pm-corner body.in-practice .me-plate .pname { top: calc(env(safe-area-inset-top) + 22px + 20px - 10px + 56px); }
+/* ("ask", a start screen to try: ?start=ask, js/ui.js demoStart) the name at the top, the table a little lower to
+   make room for it, and no compass, turn line or menu while the game plays itself */
+html.pm.pm2.pm-corner body.demo .page { padding-top: calc(env(safe-area-inset-top) + 104px); }
+html.pm body.demo .me-plate { visibility: hidden; }
+html.pm body.demo .fab { visibility: hidden; }
+html.pm .demo-layer > .landing-title { top: calc(env(safe-area-inset-top) + 22px); font-size: min(60px, 15vw); }
+html.pm body.demo #bubble { margin-bottom: 28px; }   /* (clear of your hand: the white box under it is hidden) */

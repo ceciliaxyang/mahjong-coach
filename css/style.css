@@ -1092,6 +1092,25 @@ html, body { transition: background-color .5s ease; }
 .landing-sub { position: absolute; left: 50%; bottom: calc(58px + 48px + 28px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   width: min(300px, calc(100% - 48px)); margin: 0; font-size: 16px; line-height: 20px; color: #6c6c6c; text-align: center; pointer-events: none; }
 :not(.landing-intro) > .landing-title.with-sub { bottom: calc(58px + 48px + 28px + 40px + 14px + env(safe-area-inset-bottom)); }
+/* ("ask", a start screen to try: ?start=ask) a real game plays itself under the name and Start new game, and the
+   Coach only speaks when she's asked (js/ui.js, demoStart): nothing on the table takes a tap meanwhile */
+.demo-layer { z-index: 50; }
+.demo-layer > .landing-title { bottom: auto; }
+body.demo :is(#table, #sheet, #coach, #bubble) { pointer-events: none; }
+body.demo :is(#newBtn, #settingsBtn, #undoBtn, #bar, .plate, .pname, .compass) { visibility: hidden; }   /* (no names, winds or menu: just the game) */
+.demo-layer > .landing-title { font-size: min(56px, 14vw); top: calc(12px + env(safe-area-inset-top)); }
+#sheet .tile { transition: translate .25s ease; }
+#sheet .tile.demo-lift { translate: 0 -12px; }
+#coach.demo-dot::after { content: ""; position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%; background: #e9b44c;
+  box-shadow: 0 0 0 2px #fff; animation: pop .35s var(--spring); }
+.demo-tap { position: absolute; left: 50%; top: 55%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; pointer-events: none;
+  background: rgba(20, 20, 20, .25); border: 2px solid rgba(20, 20, 20, .5); animation: demoTap .7s ease-out forwards; }
+@keyframes demoTap { 0% { transform: scale(.5); opacity: 0; } 25% { transform: scale(.85); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
+/* ("hello", a start screen to try: ?start=hello) her hello, in a bubble to the left of her, in place of the line
+   under the name (js/deal-anim.js places it) */
+.landing-hello { position: absolute; margin: 0; padding: 12px 16px; border-radius: 20px 20px 6px 20px; background: rgba(255, 255, 255, .96);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .12); color: var(--text); font-size: 15px; line-height: 20px;
+  font-weight: 500; text-align: left; transform-origin: bottom right; pointer-events: none; }
 /* the Coach tile in the bottom right corner, where she is in the game (--lc-w: its width, set by deal-anim.js) */
 /* (over the bubble, dice, Settings and the sheet; under the coach in her corner) */
 .landing-coach { position: fixed; z-index: 60; pointer-events: none; right: calc(max(26px, env(safe-area-inset-right)) + var(--coach-nudge, 22px) + 6px);
@@ -1613,7 +1632,7 @@ body.in-practice::after { content: ""; position: fixed; top: 0; left: 0; right: 
 
 /* the Coach's speech bubbles are hidden for now (2026-12-10), on every screen; Settings → Developer → Speech bubbles
    (or ?bubbles) brings them back (js/ui.js). She still has her tips when you tap her. */
-html:not(.bubbles-on) #bubble:not([data-id="practice"]) { display: none !important; }   /* (practice mode's lines always show: js/practice.js) */
+html:not(.bubbles-on) #bubble:not([data-id="practice"]):not([data-id="demo"]) { display: none !important; }   /* (practice mode's lines always show: js/practice.js; so does her one tip on the "ask" start screen, js/ui.js) */
 /* in their place, a red dot on the corner of her tile while she has a tip you haven't read (gone once you open her);
    it rides on the tile, so it bobs and tilts with her */
 html:not(.bubbles-on) .coach.has-unread .ct-body::after { content: ""; position: absolute; z-index: 3; pointer-events: none;
