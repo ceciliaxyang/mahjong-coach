@@ -939,7 +939,7 @@ export async function introDeal(startNew, hooks = {}) {
       let foot = btn.getBoundingClientRect().top;
       if (HELLO) {
         helloW = 88;
-        const bt = foot, coachH = helloW * 1.5;
+        const bt = foot, coachH = helloW * 1.8;   // (her tile and its thickness, with a little air)
         Object.assign(hello.style, { left: "20px", right: `${22 + helloW + 10}px`, bottom: `${innerHeight - bt + 30}px` });
         foot = Math.min(hello.getBoundingClientRect().top, bt - 14 - coachH);
       }
